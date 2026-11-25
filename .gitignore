@@ -1,0 +1,9 @@
+# Client sources (interview, inventory, photos) never enter the repository
+docs/fuentes/
+*.xlsx
+*.docx
+
+node_modules/
+.env
+.env.*
+.DS_Store
