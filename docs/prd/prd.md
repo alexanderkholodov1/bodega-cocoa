@@ -5,7 +5,8 @@
 - **Cliente:** Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ): Santiago, que administra la bodega,
   y su jefe Luis Daniel, que revisan, prueban y aprueban
 - **Fuentes y cómo se citan:**
-  - **A**: mis apuntes de la visita del cliente en clase. Pesan más que los resúmenes: si se contradicen, gana A.
+  - **A**: mis apuntes de la visita del cliente en clase, el 11 de noviembre de 2026. Pesan más que los resúmenes: si
+    se contradicen, gana A.
   - **R1 a R5**: los cinco resúmenes automáticos de la entrevista por Zoom.
   - **I**: el inventario que entregó el cliente (activos únicos, ítems por cantidad, kits y catálogo de fotos).
   - **S1, S2…**: supuestos declarados en la sección 7, con la pregunta que los confirma.
@@ -147,30 +148,30 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 
 ## 6. Decisiones del cliente
 
-Todas son de la visita del cliente en clase (A), salvo donde se indica.
+Todas son de la visita del cliente en clase, el 11 de noviembre de 2026 (A).
 
-| # | Decisión | Cambió o confirmó |
-| --- | --- | --- |
-| D1 | Una sola reserva para varios artículos a la vez | Confirma el problema central de R1–R5 |
-| D2 | Hay varios tipos de usuario, no solo estudiantes; algunos espacios son solo para profesores | Cambia R1–R5, que hablaban de estudiante y administrador |
-| D3 | Las cuentas se crean a mano; no hay registro abierto | Confirma R1–R5 |
-| D4 | Se reserva a cualquier hora, pero el retiro y la devolución van de 08:30 a 17:20 según el artículo; las computadoras de laboratorio se devuelven a cualquier hora | Precisa R3–R5, que hablaban de *usar* algunos equipos hasta la madrugada |
-| D5 | Entre 15 y 30 minutos de espera después de la hora de devolución; después se considera no devuelto | Nuevo |
-| D6 | Duración máxima de un semestre, según el caso y el motivo | Nuevo |
-| D7 | Se cancela hasta una hora antes | Nuevo |
-| D8 | Los modelos iguales se agrupan en un artículo, pero cada unidad se maneja por código para entregar la correcta | Nuevo |
-| D9 | Bloquear al usuario hasta que devuelva, y poder suspenderlo si devuelve algo dañado | Nuevo |
-| D10 | Mantenimiento (se quita a mano) y dañado (saca el artículo del sistema) | Nuevo |
-| D11 | El laboratorio se reserva con la computadora exacta; hay 7 espacios reservables | Nuevo |
-| D12 | La orden queda en proceso hasta su aprobación; el correo y el comprobante llegan al aprobarse | Precisa R1, que decía que el estudiante recibe un correo al aprobar o rechazar |
-| D13 | El comprobante se genera en la página, se imprime, se sella y el guardia lo revisa | Nuevo |
-| D14 | Puntaje de «5 estrellas», visible para el administrador | Nuevo |
-| D15 | El administrador puede modificar cualquier reserva, incluido su contenido | Nuevo |
-| D16 | Al menos dos administradores | Precisa R4 y R5 |
-| D17 | Colores de la USFQ y diseño de COCOA | Nuevo |
-| D18 | Español por defecto, inglés opcional | Nuevo |
-| D19 | El chatbot o bot de WhatsApp es opcional | Confirma R4 y R5 |
-| D20 | Registro de los accesorios de cada kit, como pilas y cables HDMI, bajo control del administrador | Nuevo |
+| # | Fecha | Decisión | Cambió o confirmó |
+| --- | --- | --- | --- |
+| D1 | 11 nov 2026 | Una sola reserva para varios artículos a la vez | Confirma el problema central de R1–R5 |
+| D2 | 11 nov 2026 | Hay varios tipos de usuario, no solo estudiantes; algunos espacios son solo para profesores | Cambia R1–R5, que hablaban de estudiante y administrador |
+| D3 | 11 nov 2026 | Las cuentas se crean a mano; no hay registro abierto | Confirma R1–R5 |
+| D4 | 11 nov 2026 | Se reserva a cualquier hora, pero el retiro y la devolución van de 08:30 a 17:20 según el artículo; las computadoras de laboratorio se devuelven a cualquier hora | Precisa R3–R5, que hablaban de *usar* algunos equipos hasta la madrugada |
+| D5 | 11 nov 2026 | Entre 15 y 30 minutos de espera después de la hora de devolución; después se considera no devuelto | Nuevo |
+| D6 | 11 nov 2026 | Duración máxima de un semestre, según el caso y el motivo | Nuevo |
+| D7 | 11 nov 2026 | Se cancela hasta una hora antes | Nuevo |
+| D8 | 11 nov 2026 | Los modelos iguales se agrupan en un artículo, pero cada unidad se maneja por código para entregar la correcta | Nuevo |
+| D9 | 11 nov 2026 | Bloquear al usuario hasta que devuelva, y poder suspenderlo si devuelve algo dañado | Nuevo |
+| D10 | 11 nov 2026 | Mantenimiento (se quita a mano) y dañado (saca el artículo del sistema) | Nuevo |
+| D11 | 11 nov 2026 | El laboratorio se reserva con la computadora exacta; hay 7 espacios reservables | Nuevo |
+| D12 | 11 nov 2026 | La orden queda en proceso hasta su aprobación; el correo y el comprobante llegan al aprobarse | Precisa R1, que decía que el estudiante recibe un correo al aprobar o rechazar |
+| D13 | 11 nov 2026 | El comprobante se genera en la página, se imprime, se sella y el guardia lo revisa | Nuevo |
+| D14 | 11 nov 2026 | Puntaje de «5 estrellas», visible para el administrador | Nuevo |
+| D15 | 11 nov 2026 | El administrador puede modificar cualquier reserva, incluido su contenido | Nuevo |
+| D16 | 11 nov 2026 | Al menos dos administradores | Precisa R4 y R5 |
+| D17 | 11 nov 2026 | Colores de la USFQ y diseño de COCOA | Nuevo |
+| D18 | 11 nov 2026 | Español por defecto, inglés opcional | Nuevo |
+| D19 | 11 nov 2026 | El chatbot o bot de WhatsApp es opcional | Confirma R4 y R5 |
+| D20 | 11 nov 2026 | Registro de los accesorios de cada kit, como pilas y cables HDMI, bajo control del administrador | Nuevo |
 
 ## 7. Supuestos y preguntas abiertas
 
