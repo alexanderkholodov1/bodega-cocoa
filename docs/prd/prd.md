@@ -1,7 +1,8 @@
 # PRD · El Arcón · Bodega COCOA
 
-- **Versión:** borrador para revisión · 25 de noviembre de 2026
+- **Versión:** 1.0 · aprobado · 25 de noviembre de 2026
 - **Autor:** Alexander Kholodov
+- **Equipo:** proyecto individual
 - **Cliente:** Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ): Santiago, que administra la bodega,
   y su jefe Luis Daniel, que revisan, prueban y aprueban
 - **Fuentes y cómo se citan:**

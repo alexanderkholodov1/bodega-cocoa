@@ -2,7 +2,7 @@
 
 La plataforma para reservar los equipos y espacios de la bodega COCOA de la USFQ.
 
-- **Integrante:** Alexander Kholodov
+- **Integrante:** Alexander Kholodov (proyecto individual)
 - **Materia:** Desarrollo Web 3, proyecto final
 
 ## Documentos
