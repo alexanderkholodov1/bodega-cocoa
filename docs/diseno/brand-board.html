@@ -167,7 +167,9 @@ section.block { padding: clamp(3.5rem, 7vw, 5.5rem) 0 0; }
 
 /* Depth & motion */
 .depth { grid-template-columns: repeat(3, 1fr); }
-.depth .sheet { padding: 1.3rem 1.4rem; }
+.depth .scene { margin: 0; overflow: hidden; display: grid; }
+.depth .scene iframe { display: block; width: 100%; aspect-ratio: 4 / 3; border: 0; background: var(--paper); }
+.depth .scene figcaption { padding: 1.1rem 1.3rem 1.3rem; }
 .depth h3 { font-size: 1.2rem; margin-bottom: .4rem; }
 .depth p { color: var(--ink-soft); font-size: .97rem; }
 .colorbar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; margin-top: 3rem; }
@@ -320,11 +322,11 @@ footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: .9rem; }
 
 <section class="block"><div class="wrap">
   <h2>Profundidad y movimiento</h2>
-  <p class="lead">El diseño final combina tres recursos en una sola escena, cada uno en su lugar y nunca detrás del texto.</p>
+  <p class="lead">El diseño final combina estos tres recursos en una sola escena, cada uno en su lugar y nunca detrás del texto. Aquí se ven vivos, cada uno por separado.</p>
   <div class="grid depth">
-    <div class="sheet"><h3>Volúmenes</h3><p>Cintas 3D en las tintas, en perspectiva real, protagonistas de la portada. Se mueven como una serpiente: la cola inicia, el cuerpo sigue y salen recorriendo su forma.</p></div>
-    <div class="sheet"><h3>Trama</h3><p>Una superficie de puntos de imprenta en 3D, el suelo de la escena. Ondula despacio y de lado, sin que los puntos se encimen.</p></div>
-    <div class="sheet"><h3>Tintas en calma</h3><p>Tinta que se difunde muy lento, en formas grandes, para los momentos tranquilos: estados vacíos, confirmaciones y el comprobante.</p></div>
+    <figure class="scene sheet"><iframe src="escenas/volumenes.html" title="Volúmenes, escena 3D en vivo" loading="lazy"></iframe><figcaption><h3>Volúmenes</h3><p>Cintas 3D en las tintas, en perspectiva real: vienen de lejos y pasan junto al lente. Protagonistas de la portada. Mueve el mouse sobre la escena.</p></figcaption></figure>
+    <figure class="scene sheet"><iframe src="escenas/trama.html" title="Trama, superficie de puntos 3D en vivo" loading="lazy"></iframe><figcaption><h3>Trama</h3><p>Una superficie de puntos de imprenta en 3D que ondula despacio y de lado: el suelo de la escena, bajo los volúmenes.</p></figcaption></figure>
+    <figure class="scene sheet"><iframe src="escenas/tintas.html" title="Tintas en calma, en vivo" loading="lazy"></iframe><figcaption><h3>Tintas en calma</h3><p>Tinta que se difunde muy lento, en formas grandes: estados vacíos, confirmaciones y el comprobante.</p></figcaption></figure>
   </div>
 </div></section>
 
@@ -343,7 +345,9 @@ footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: .9rem; }
 const root = document.documentElement, t = document.getElementById('theme');
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 const label = () => { t.textContent = dark() ? 'Papel' : 'Mesa de luz'; };
-t.addEventListener('click', () => { root.dataset.theme = dark() ? 'light' : 'dark'; label(); });
+const syncScenes = () => document.querySelectorAll('.scene iframe').forEach(f => { try { f.contentWindow.postMessage({ theme: dark() ? 'dark' : 'light' }, '*'); } catch (e) {} });
+t.addEventListener('click', () => { root.dataset.theme = dark() ? 'light' : 'dark'; label(); syncScenes(); });
+document.querySelectorAll('.scene iframe').forEach(f => f.addEventListener('load', syncScenes));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label); label();
 // the eight states of the PRD
 const S = [['review','En revisión','Tintas separadas · la bodega la está viendo'],['approved','Aprobada','Casi juntas · lista para retirar'],['active','En curso','En registro · los equipos están contigo'],['overdue','Vencida','El magenta se sale · pasó la hora de devolver'],

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volúmenes</title><script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root { --paper: #F5F6F8; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #0E1116; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #0E1116; color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+</style></head><body><canvas id="ink" aria-hidden="true"></canvas>
+<script>const p = new URLSearchParams(location.search).get('theme'); if (p) document.documentElement.dataset.theme = p;
+addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const cv = document.getElementById('ink');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .35;
+const camera = new THREE.PerspectiveCamera(52, 1, .1, 200); camera.position.set(0, 0, 9);
+
+// A ribbon: a rounded tube following a zigzag in depth, like the reference's folded strand.
+const ribbon = (pts, radius, color) => {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', .35);
+  const geo = new THREE.TubeGeometry(curve, 260, radius, 48, false);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: .62, metalness: 0 });
+  const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true;
+  // round caps
+  const cap = new THREE.SphereGeometry(radius, 48, 24);
+  [curve.getPoint(0), curve.getPoint(1)].forEach(p => { const c = new THREE.Mesh(cap, mat); c.position.copy(p); c.castShadow = true; m.add(c); });
+  return m;
+};
+const group = new THREE.Group(); scene.add(group);
+// strands folding from far behind (z -26) to right in front of the lens (z +5): the near folds are big, the far small
+const zig = (x0, y0, dx, h, n, z0, z1) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1); return [x0 + dx * k + (i % 2 ? .6 : 0), y0 + (i % 2 ? h : 0) + k * 1.2, z0 + (z1 - z0) * k]; });
+const M_ = 0xc2005f, C_ = 0x0083bf, Y_ = 0xf2b705;
+const r1 = ribbon(zig(5.5, -2.4, -2.8, 4.2, 9, -26, 3.2), .62, M_);
+const r2 = ribbon(zig(9.5, -3.6, -3.2, 3.6, 8, -30, -4), .5, C_);
+group.add(r1, r2);
+const ball = (r, c, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), new THREE.MeshStandardMaterial({ color: c, roughness: .6 })); m.position.set(x, y, z); m.castShadow = true; group.add(m); return m; };
+const b1 = ball(.42, M_, 3.6, 2.6, -6), b2 = ball(.26, Y_, 2.6, 1.9, -3);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .22, 48, 96, Math.PI * 1.55), new THREE.MeshStandardMaterial({ color: Y_, roughness: .6 }));
+ring.position.set(2.2, -2.4, 1.5); ring.rotation.set(.4, .3, 1.2); ring.castShadow = true; group.add(ring);
+scene.fog = new THREE.Fog(0x000000, 14, 40);
+
+const key = new THREE.DirectionalLight(0xfff4ea, 3.0); key.position.set(-5, 6, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 80 }); key.shadow.radius = 6; scene.add(key);
+const rim = new THREE.DirectionalLight(0x2a1030, 0.0); rim.position.set(7, -3, -4); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a1030, .55));
+
+const root = document.documentElement;
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const layout = () => {
+  const w = cv.clientWidth, h = cv.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // keep the volumes on the right, away from the text; on a phone they sit low and small
+  const narrow = w < 760; group.position.set(narrow ? .2 : .6, narrow ? -.6 : -.3, 0); group.scale.setScalar(narrow ? .7 : 1);
+};
+addEventListener('resize', layout); layout();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tx = 0, ty = 0, mx = 0, my = 0, sp = 0;
+addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
+const base = group.position.clone(), axis = new THREE.Vector3(-2.8, 2.4, 29.2).normalize();
+addEventListener('resize', () => base.copy(group.position));
+renderer.setAnimationLoop(() => {
+  if (document.hidden) return;
+  // the composition is authored and fixed: no automatic turning. The pointer only shifts the lens a little.
+  mx += (tx - mx) * .04; my += (ty - my) * .04;
+  // scroll: an exponential approach to the target, so the strands glide, then settle; they travel along their own axis
+  // toward the lens while the first screen scrolls away with the page
+  const target = 0; sp += (target - sp) * .09;
+  const e = sp < .5 ? 4 * sp * sp * sp : 1 - Math.pow(-2 * sp + 2, 3) / 2;
+  group.position.copy(base).addScaledVector(axis, e * 9);
+  camera.position.set(mx * .5, -my * .35, 9); camera.lookAt(mx * .25, 0, 0);
+  scene.fog.color.set(dark() ? 0x0e1116 : 0xf6f7f9); renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body></html>

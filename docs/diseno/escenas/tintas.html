@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tintas en calma</title>
+<style>
+:root { --paper: #F5F6F8; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #0E1116; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #0E1116; color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+</style></head><body><canvas id="ink" aria-hidden="true"></canvas>
+<script>const p = new URLSearchParams(location.search).get('theme'); if (p) document.documentElement.dataset.theme = p;
+addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
+<script>
+// Ink in water: cyan, magenta and yellow ink diffusing in the paper, rendered as subtractive ink (light theme)
+// or as light (dark theme). Three layers at different depths answer the pointer and the scroll by different amounts.
+(() => {
+  const cv = document.getElementById('ink'); const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  if (!gl) return;
+  const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }';
+  const fs = `precision highp float;
+uniform vec2 uRes; uniform float uT; uniform vec2 uM; uniform float uS; uniform float uDark;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+  return mix(mix(h(i),h(i+vec2(1,0)),u.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x), u.y); }
+float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int i=0;i<5;i++){ v+=a*n(p); p=r*p*2.02+3.1; a*=.5; } return v; }
+float ink(vec2 p, vec2 c, float sc, float t, float sd){
+  vec2 q=(p-c)*sc;
+  vec2 w=vec2(fbm(q*.9+sd+vec2(0.,t*.06)), fbm(q*.9+sd+vec2(5.2,1.3)-t*.05));
+  vec2 r=vec2(fbm(q+3.6*w+vec2(1.7,9.2)+t*.035), fbm(q+3.6*w+vec2(8.3,2.8)-t*.04));
+  float f=fbm(q*1.4+3.2*r+sd);
+  float body=smoothstep(1.15,.05,length(q+(r-.5)*1.9));
+  float fil=pow(1.-abs(f*2.-1.),7.);
+  float cloud=smoothstep(.38,.82,f);
+  return clamp(body*(.78*cloud+.22*fil),0.,1.);
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y);
+  float t=uT*.32;
+  vec2 cC=vec2(asp*.62,.64)+.05*vec2(sin(t*.05),cos(t*.04))+uM*.006+vec2(0.,uS*.10);
+  vec2 cM=vec2(asp*.40,.36)+.05*vec2(cos(t*.045),sin(t*.06))+uM*.012+vec2(0.,uS*.20);
+  vec2 cY=vec2(asp*.78,.22)+.05*vec2(sin(t*.03+1.),cos(t*.05))+uM*.018+vec2(0.,uS*.30);
+  float dC=ink(p,cC,1.05,t,0.), dM=ink(p,cM,1.25,t,3.1), dY=ink(p,cY,.95,t,7.7);
+  float m=1.;
+  vec3 col;
+  if(uDark<.5){
+    col=vec3(.985,.982,.976);
+    col*=mix(vec3(1.),vec3(0.,.64,.88),dC*m*.78);
+    col*=mix(vec3(1.),vec3(.90,0.,.50),dM*m*.7);
+    col*=mix(vec3(1.),vec3(1.,.84,0.),dY*m*.7);
+  } else {
+    col=vec3(.045,.05,.065);
+    col+=vec3(0.,.55,.95)*dC*m*.78+vec3(.95,.12,.55)*dM*m*.56+vec3(1.,.78,.12)*dY*m*.42;
+  }
+  col+=(h(gl_FragCoord.xy+t)-.5)*.018;
+  gl_FragColor=vec4(col,1.);
+}`;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n); const uRes = U('uRes'), uT = U('uT'), uM = U('uM'), uS = U('uS'), uDark = U('uDark');
+  const SCALE = .55; // ink is soft: half resolution keeps it smooth on every machine
+  const size = () => { cv.width = Math.round(innerWidth * SCALE); cv.height = Math.round(innerHeight * SCALE); gl.viewport(0, 0, cv.width, cv.height); };
+  addEventListener('resize', size); size();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mx = 0, my = 0, tx = 0, ty = 0;
+  addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = .5 - e.clientY / innerHeight; }, { passive: true });
+  const root = document.documentElement;
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const t0 = performance.now() - 20000; let last = 0;
+  const frame = now => {
+    requestAnimationFrame(frame);
+    if (document.hidden || now - last < 33) return; last = now;
+    mx += (tx - mx) * .02; my += (ty - my) * .02;
+    gl.uniform2f(uRes, cv.width, cv.height); gl.uniform1f(uT, reduce ? 20 : (now - t0) / 1000);
+    gl.uniform2f(uM, mx, my); gl.uniform1f(uS, Math.min(1.5, scrollY / innerHeight)); gl.uniform1f(uDark, dark() ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
