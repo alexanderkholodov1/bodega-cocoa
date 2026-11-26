@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Arcón · Brand board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Tokens: the same as DESIGN.md §9 */
+:root {
+  --paper: #F5F6F8; --sheet: #FFFFFF; --ink: #161A26; --ink-soft: #4B5163; --rule: #D9DCE3;
+  --magenta: #C2006A; --on-magenta: #FFFFFF; --cyan: #0A6E9C; --yellow: #F2B705;
+  --ink-c: #00A7E1; --ink-m: #E6007E; --ink-y: #FFD400;
+  --st-review: #8A5A00; --st-review-bg: #FBEFD0; --st-approved: #1B6B4F; --st-approved-bg: #DDF1E8;
+  --st-active: #0A6E9C; --st-active-bg: #DDEFF8; --st-overdue: #B0005E; --st-overdue-bg: #FBE0EE;
+  --st-returned: #4B5163; --st-returned-bg: #ECEEF2; --st-rejected: #9B1C1C; --st-rejected-bg: #F9E1E1;
+  --st-cancelled: #4B5163; --st-cancelled-bg: #ECEEF2; --st-noshow: #6B4A00; --st-noshow-bg: #F3EBDD;
+  --blend: multiply;
+  --f-display: 'Bricolage Grotesque', system-ui, sans-serif; --f-body: 'Atkinson Hyperlegible', system-ui, sans-serif; --f-code: 'JetBrains Mono', ui-monospace, monospace;
+  --r-print: 3px; --r-field: 8px; --r-button: 12px; --r-card: 14px;
+  --shadow: 0 1px 2px rgb(22 26 38 / .08), 0 18px 40px -22px rgb(22 26 38 / .35);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0E1116; --sheet: #171B22; --ink: #F1F2F5; --ink-soft: #B4B9C6; --rule: #2C313B;
+  --magenta: #FF5CA8; --on-magenta: #14070E; --cyan: #5CC8F2;
+  --ink-c: #FF2A4D; --ink-m: #19E07A; --ink-y: #3D6BFF;
+  --st-review: #F3CF7A; --st-review-bg: #3A2F17; --st-approved: #8FDCB2; --st-approved-bg: #173527;
+  --st-active: #8CC6E6; --st-active-bg: #17283D; --st-overdue: #FF8DC0; --st-overdue-bg: #3D1A2B;
+  --st-returned: #D4D6DC; --st-returned-bg: #2A2E36; --st-rejected: #FF9C9C; --st-rejected-bg: #3D1C1C;
+  --st-cancelled: #D4D6DC; --st-cancelled-bg: #2A2E36; --st-noshow: #E5C79A; --st-noshow-bg: #352A1A;
+  --blend: screen; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 22px 44px -24px rgb(0 0 0 / .8); color-scheme: dark; }}
+:root[data-theme="dark"] {
+  --paper: #0E1116; --sheet: #171B22; --ink: #F1F2F5; --ink-soft: #B4B9C6; --rule: #2C313B;
+  --magenta: #FF5CA8; --on-magenta: #14070E; --cyan: #5CC8F2;
+  --ink-c: #FF2A4D; --ink-m: #19E07A; --ink-y: #3D6BFF;
+  --st-review: #F3CF7A; --st-review-bg: #3A2F17; --st-approved: #8FDCB2; --st-approved-bg: #173527;
+  --st-active: #8CC6E6; --st-active-bg: #17283D; --st-overdue: #FF8DC0; --st-overdue-bg: #3D1A2B;
+  --st-returned: #D4D6DC; --st-returned-bg: #2A2E36; --st-rejected: #FF9C9C; --st-rejected-bg: #3D1C1C;
+  --st-cancelled: #D4D6DC; --st-cancelled-bg: #2A2E36; --st-noshow: #E5C79A; --st-noshow-bg: #352A1A;
+  --blend: screen; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 22px 44px -24px rgb(0 0 0 / .8); color-scheme: dark; }
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--f-body); overflow-x: hidden; }
+h1, h2, h3, .disp { font-family: var(--f-display); font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+.code { font-family: var(--f-code); font-weight: 500; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+section.block { padding: clamp(3.5rem, 7vw, 5.5rem) 0 0; }
+.block > .wrap > h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.05; }
+.block > .wrap > .lead { margin-top: .6rem; color: var(--ink-soft); max-width: 60ch; }
+.grid { display: grid; gap: 1.2rem; margin-top: 2rem; }
+.sheet { background: var(--sheet); border-radius: var(--r-card); box-shadow: var(--shadow); }
+
+/* Top */
+.top { display: flex; justify-content: space-between; align-items: center; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.brand { display: flex; align-items: center; gap: .55rem; font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; }
+.brand small { font-family: var(--f-body); font-weight: 700; font-size: .82rem; color: var(--ink-soft); }
+.theme { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--rule); background: var(--sheet); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.reg { width: 22px; height: 22px; flex: none; }
+
+/* Hero: the name in three plates coming into register */
+.hero { position: relative; margin: .5rem clamp(1rem, 4vw, 3rem) 0; padding: clamp(3rem, 8vw, 6rem) clamp(1.2rem, 5vw, 4rem); display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; }
+.crop { position: absolute; width: 30px; height: 30px; border-color: var(--ink); opacity: .5; }
+.crop.tl { top: 0; left: 0; border-top: 1px solid; border-left: 1px solid; } .crop.tr { top: 0; right: 0; border-top: 1px solid; border-right: 1px solid; }
+.crop.bl { bottom: 0; left: 0; border-bottom: 1px solid; border-left: 1px solid; } .crop.br { bottom: 0; right: 0; border-bottom: 1px solid; border-right: 1px solid; }
+.plates { position: relative; font-family: var(--f-display); font-weight: 800; font-size: clamp(3.2rem, 9vw, 8rem); line-height: .9; letter-spacing: -.045em; isolation: isolate; }
+.plates span { display: block; }
+.plates .key { visibility: hidden; }
+.plates .p { position: absolute; inset: 0; mix-blend-mode: var(--blend); transition: transform 1.2s var(--ease); }
+.plates .p1 { color: var(--ink-c); transform: translate(-.05em, .03em); } .plates .p2 { color: var(--ink-m); transform: translate(.04em, -.03em); } .plates .p3 { color: var(--ink-y); transform: translate(.02em, .05em); }
+.in .plates .p { transform: none; }
+.concept { margin-top: 1.2rem; font-family: var(--f-display); font-weight: 700; font-size: clamp(1.25rem, 2.3vw, 1.75rem); line-height: 1.2; max-width: 24ch; }
+.keys { display: flex; gap: 1.4rem; margin-top: 1.4rem; flex-wrap: wrap; }
+.keys span { font-weight: 700; display: inline-flex; align-items: center; gap: .45rem; }
+.keys span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; }
+.keys span:nth-child(1)::before { background: var(--ink-c); } .keys span:nth-child(2)::before { background: var(--ink-m); } .keys span:nth-child(3)::before { background: var(--ink-y); }
+.hero-photos { position: relative; aspect-ratio: 1; }
+.hero-photos img { position: absolute; width: 64%; aspect-ratio: 4 / 3; object-fit: cover; border: 7px solid #fff; border-bottom-width: 22px; box-shadow: var(--shadow); }
+.hero-photos .a { left: 0; top: 6%; rotate: -6deg; } .hero-photos .b { right: 0; top: 0; rotate: 5deg; } .hero-photos .c { left: 16%; bottom: 2%; rotate: -1.5deg; }
+
+/* Palette */
+.palette { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.sw { overflow: hidden; }
+.sw .chip { height: 96px; position: relative; }
+.sw .chip b { position: absolute; left: .9rem; bottom: .6rem; font-size: 1rem; }
+.sw .info { padding: .8rem .9rem 1rem; display: grid; gap: .2rem; font-size: .95rem; }
+.sw .info strong { font-family: var(--f-display); font-size: 1.1rem; }
+.sw .info span { color: var(--ink-soft); }
+
+/* Type */
+.type { grid-template-columns: 1fr 1fr; }
+.type .sheet { padding: 1.4rem 1.5rem; }
+.scale { display: grid; gap: .6rem; margin-top: 1rem; }
+.scale div { display: grid; grid-template-columns: 7rem 1fr; align-items: baseline; gap: 1rem; border-top: 1px solid var(--rule); padding-top: .5rem; }
+.scale small { color: var(--ink-soft); font-size: .85rem; }
+
+/* Components */
+.comps { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.comps > .sheet { padding: 1.4rem 1.5rem; display: grid; gap: 1rem; align-content: start; }
+.comps h3 { font-size: 1.25rem; }
+.row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.btn { min-height: 48px; border: 0; border-radius: var(--r-button); padding: 0 1.3rem; font: inherit; font-weight: 700; cursor: pointer; background: var(--magenta); color: var(--on-magenta); transition: transform .15s var(--ease), box-shadow .2s var(--ease); box-shadow: 0 10px 22px -12px var(--magenta); }
+.btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.98); }
+.btn.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule); }
+.btn[disabled] { opacity: .55; cursor: default; transform: none; }
+.field { display: grid; gap: .35rem; }
+.field label { font-weight: 700; font-size: .95rem; }
+.field input { min-height: 46px; border-radius: var(--r-field); border: 1.5px solid var(--rule); background: var(--sheet); color: var(--ink); font: inherit; padding: 0 .8rem; }
+.field.err input { border-color: var(--st-rejected); }
+.field .msg { font-size: .9rem; color: var(--st-rejected); }
+.field .help { font-size: .9rem; color: var(--ink-soft); }
+.card { border-radius: var(--r-card); overflow: hidden; background: var(--sheet); box-shadow: var(--shadow); display: grid; }
+.card .ph { position: relative; aspect-ratio: 4 / 3; isolation: isolate; background: #fff; overflow: hidden; }
+.card .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: transform 1s var(--ease); }
+.card .ph .pc { filter: url(#plateC); transform: translate(-5px, 4px); } .card .ph .pm { filter: url(#plateM); transform: translate(4px, -3px); } .card .ph .py { filter: url(#plateY); transform: translate(2px, 5px); }
+.card.in .ph img, .card:hover .ph img { transform: none; }
+.card .body { padding: 1rem 1.1rem 1.2rem; display: grid; gap: .45rem; }
+.card h4 { font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; }
+.card .meta { display: flex; justify-content: space-between; color: var(--ink-soft); font-size: .95rem; gap: .5rem; }
+.units { display: inline-flex; gap: 4px; align-items: center; } .units i { width: 10px; height: 10px; border-radius: 3px; background: var(--magenta); } .units i.out { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rule); }
+.slots { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; } .slots i { height: 22px; border-radius: 4px; background: var(--st-approved-bg); } .slots i.busy { background: var(--rule); } .slots i.mine { background: var(--magenta); }
+.slotlab { display: flex; justify-content: space-between; font-size: .8rem; color: var(--ink-soft); }
+
+/* States */
+.states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 2rem; border-top: 1px solid var(--rule); }
+.state { padding: 1.1rem 1rem 1.1rem 0; display: grid; gap: .5rem; align-content: start; }
+.state .name { font-weight: 700; display: inline-flex; width: fit-content; padding: .2rem .6rem; border-radius: var(--r-field); }
+.state small { color: var(--ink-soft); font-size: .9rem; }
+.tgt { width: 44px; height: 44px; isolation: isolate; overflow: visible; }
+.tgt circle.k { mix-blend-mode: var(--blend); }
+.tgt .c { fill: var(--ink-c); } .tgt .m { fill: var(--ink-m); } .tgt .y { fill: var(--ink-y); }
+.tgt .cross, .tgt .ring { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .55; }
+.s-review .c { transform: translate(-4px, 2px); } .s-review .m { transform: translate(4px, -2px); } .s-review .y { transform: translate(1px, 4px); }
+.s-approved .c { transform: translate(-1.5px, 0); } .s-approved .m { transform: translate(1.5px, -.5px); } .s-approved .y { transform: translate(0, 1.5px); }
+.s-overdue .m { transform: translate(6px, -3px); }
+.s-returned .tgt { filter: grayscale(1); opacity: .55; }
+.s-rejected .tgt { filter: grayscale(1); opacity: .45; } .s-rejected .strike { stroke: var(--st-rejected); stroke-width: 2.5; }
+.s-cancelled .k, .s-noshow .k { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; mix-blend-mode: normal; }
+.s-noshow .k { stroke: var(--st-noshow); }
+
+/* Real screen */
+.screen { margin-top: 2rem; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); background: var(--paper); border: 1px solid var(--rule); }
+.screen .bar { display: flex; align-items: center; gap: 1.2rem; padding: .8rem 1.2rem; background: var(--sheet); border-bottom: 1px solid var(--rule); font-weight: 700; font-size: .95rem; }
+.screen .bar nav { display: flex; gap: 1.2rem; color: var(--ink-soft); } .screen .bar nav b { color: var(--ink); }
+.screen .bar .me { margin-left: auto; color: var(--ink-soft); font-weight: 400; }
+.screen .inner { display: grid; grid-template-columns: 1fr 300px; gap: 1.4rem; padding: 1.4rem; }
+.screen .filters { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; margin-bottom: 1.2rem; }
+.screen .filters .field { min-width: 150px; }
+.screen .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.screen .cart { background: var(--sheet); border-radius: var(--r-card); padding: 1.1rem; display: grid; gap: .8rem; align-content: start; box-shadow: var(--shadow); }
+.screen .cart h4 { font-family: var(--f-display); font-size: 1.15rem; }
+.screen .cart li { display: flex; justify-content: space-between; gap: .5rem; font-size: .95rem; }
+.screen .cart ul { list-style: none; padding: 0; display: grid; gap: .45rem; }
+
+/* Voice */
+.voice { grid-template-columns: 1fr 1fr; }
+.voice .sheet { padding: 1.2rem 1.4rem; }
+.voice h3 { font-size: 1.15rem; margin-bottom: .6rem; }
+.voice li { padding: .45rem 0; border-top: 1px solid var(--rule); list-style: none; }
+.voice ul { padding: 0; }
+.yes h3 { color: var(--st-approved); } .no h3 { color: var(--st-rejected); }
+
+/* Depth & motion */
+.depth { grid-template-columns: repeat(3, 1fr); }
+.depth .sheet { padding: 1.3rem 1.4rem; }
+.depth h3 { font-size: 1.2rem; margin-bottom: .4rem; }
+.depth p { color: var(--ink-soft); font-size: .97rem; }
+.colorbar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; margin-top: 3rem; }
+.colorbar i { flex: 1; }
+footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: .9rem; }
+
+@media (max-width: 900px) {
+  .hero, .type, .voice, .depth, .screen .inner { grid-template-columns: 1fr; }
+  .hero-photos { max-width: 420px; }
+  .states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .screen .cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) { .crop { display: none; } .screen .cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .plates .p, .card .ph img { transition: none; transform: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="reg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 1v22M1 12h22" stroke="currentColor" stroke-width="1.4"/><path d="M12 5.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></symbol>
+  <filter id="plateC" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+  <filter id="plateM" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 0 0 0 1  0 0 0 1 0"/></filter>
+  <filter id="plateY" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0"/></filter>
+</svg>
+
+<header class="top">
+  <div class="brand"><svg class="reg"><use href="#reg"/></svg>El Arcón <small>Bodega COCOA · Brand board</small></div>
+  <button class="theme" id="theme" type="button">Mesa de luz</button>
+</header>
+
+<div class="hero" id="hero">
+  <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+  <div>
+    <h1 class="plates" aria-label="El Arcón"><span class="key" aria-hidden="true">El Arcón</span><span class="p p1" aria-hidden="true">El Arcón</span><span class="p p2" aria-hidden="true">El Arcón</span><span class="p p3" aria-hidden="true">El Arcón</span></h1>
+    <p class="concept">Préstamo de equipos y espacios del COCOA, donde lo que reservas es exactamente lo que recibes.</p>
+    <div class="keys"><span>Exacto</span><span>Creativo</span><span>Confiable</span></div>
+  </div>
+  <div class="hero-photos" aria-hidden="true"><img class="a" src="img/arc-sm7.jpg" alt=""><img class="b" src="img/arc-quest.jpg" alt=""><img class="c" src="img/arc-fx3.jpg" alt=""></div>
+</div>
+
+<section class="block"><div class="wrap">
+  <h2>Concepto: en registro</h2>
+  <p class="lead">En la imprenta, las tintas cian, magenta y amarillo deben coincidir exactas o la pieza se arruina. Reservar en El Arcón es igual: la unidad que reservas es la que recibes, por su código. La identidad usa el lenguaje del taller gráfico de un colegio de artes: tintas, marcas de corte, marcas de registro y la barra de color de una prueba.</p>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Paleta</h2>
+  <p class="lead">Tres tintas de marca sobre papel y tinta. El amarillo es solo decorativo. Contraste medido (WCAG) en tema claro; el oscuro está en DESIGN.md.</p>
+  <div class="grid palette">
+    <div class="sheet sw"><div class="chip" style="background:#F5F6F8;box-shadow:inset 0 -1px 0 #D9DCE3"></div><div class="info"><strong>Papel</strong><span class="code">#F5F6F8</span><span>Fondo de la página</span></div></div>
+    <div class="sheet sw"><div class="chip" style="background:#161A26"><b style="color:#F5F6F8">Aa 16.05:1</b></div><div class="info"><strong>Tinta</strong><span class="code">#161A26</span><span>Texto principal</span></div></div>
+    <div class="sheet sw"><div class="chip" style="background:#4B5163"><b style="color:#FFFFFF">Aa 7.31:1</b></div><div class="info"><strong>Tinta suave</strong><span class="code">#4B5163</span><span>Texto secundario</span></div></div>
+    <div class="sheet sw"><div class="chip" style="background:#C2006A"><b style="color:#FFFFFF">Aa 6.0:1</b></div><div class="info"><strong>Magenta</strong><span class="code">#C2006A</span><span>Acción principal y enlaces</span></div></div>
+    <div class="sheet sw"><div class="chip" style="background:#0A6E9C"><b style="color:#FFFFFF">Aa 5.64:1</b></div><div class="info"><strong>Cian</strong><span class="code">#0A6E9C</span><span>Información, «en curso»</span></div></div>
+    <div class="sheet sw"><div class="chip" style="background:#F2B705"></div><div class="info"><strong>Amarillo</strong><span class="code">#F2B705</span><span>Solo gráficas, nunca con texto</span></div></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Tipografía</h2>
+  <div class="grid type">
+    <div class="sheet">
+      <p class="disp" style="font-size:2.4rem;line-height:1">Bricolage Grotesque</p>
+      <p style="color:var(--ink-soft);margin-top:.4rem">Títulos · 700 y 800</p>
+      <p style="font-size:1.4rem;margin-top:1rem"><b>Atkinson Hyperlegible</b></p>
+      <p style="color:var(--ink-soft)">Texto · 400 y 700, diseñada para leerse bien</p>
+      <p class="code" style="font-size:1.2rem;margin-top:1rem">JetBrains Mono · FX3-02 · ARC-2614</p>
+      <p style="color:var(--ink-soft)">Códigos de unidad y de reserva</p>
+    </div>
+    <div class="sheet">
+      <div class="scale">
+        <div><small>Display · 8.6rem</small><span class="disp" style="font-size:3rem;line-height:1">El Arcón</span></div>
+        <div><small>H1 · 3.1rem</small><span class="disp" style="font-size:2.2rem;line-height:1.05">Qué puedes pedir</span></div>
+        <div><small>H2 · 1.6rem</small><span class="disp" style="font-size:1.6rem">Mis reservas</span></div>
+        <div><small>H3 · 1.3rem</small><span class="disp" style="font-size:1.3rem">Cámara Sony FX3</span></div>
+        <div><small>Texto · 17px</small><span>Retiras el jueves 3 de diciembre a las 09:00.</span></div>
+        <div><small>Pequeño · .92rem</small><span style="font-size:.92rem;color:var(--ink-soft)">Cine · 3 de 4 libres</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Componentes</h2>
+  <div class="grid comps">
+    <div class="sheet">
+      <h3>Botones</h3>
+      <div class="row"><button class="btn" type="button">Reservar equipo</button><button class="btn quiet" type="button">Ver otras fechas</button></div>
+      <div class="row"><button class="btn" type="button" disabled>Enviando…</button><button class="btn quiet" type="button" disabled>Cancelar reserva</button></div>
+      <h3>Campos</h3>
+      <div class="field"><label for="f1">Retiro</label><input id="f1" value="jue 3 dic · 09:00"><span class="help">Lunes a viernes, 08:30–17:20</span></div>
+      <div class="field err"><label for="f2">Devolución</label><input id="f2" value="mié 2 dic · 17:00"><span class="msg">La devolución debe ser después del retiro.</span></div>
+    </div>
+    <div class="card" id="card1">
+      <div class="ph"><img class="pc" src="img/arc-fx3.jpg" alt=""><img class="pm" src="img/arc-fx3.jpg" alt=""><img class="py" src="img/arc-fx3.jpg" alt="Cámara Sony FX3 de frente"></div>
+      <div class="body"><h4>Cámara Sony FX3</h4><div class="meta"><span>Cine y video · 3 de 4 libres</span><span class="units"><i></i><i></i><i></i><i class="out"></i></span></div><button class="btn" type="button" style="justify-self:start">Añadir a mi reserva</button></div>
+    </div>
+    <div class="card" id="card2">
+      <div class="ph"><img class="pc" src="img/arc-sm7.jpg" alt="" style="object-position:50% 45%"><img class="pm" src="img/arc-sm7.jpg" alt="" style="object-position:50% 45%"><img class="py" src="img/arc-sm7.jpg" alt="Micrófono de estudio" style="object-position:50% 45%"></div>
+      <div class="body"><h4>Estudio Podcast</h4><div class="meta"><span>Espacio · estudiantes y profesores</span></div>
+        <div class="slots" aria-label="Franjas de hoy"><i></i><i class="busy"></i><i class="busy"></i><i class="mine"></i><i class="mine"></i><i></i><i></i><i class="busy"></i><i></i></div>
+        <div class="slotlab"><span>08:30</span><span>Hoy</span><span>17:20</span></div>
+        <button class="btn quiet" type="button" style="justify-self:start">Elegir franja</button></div>
+    </div>
+  </div>
+
+  <h3 style="font-size:1.5rem;margin-top:3rem">Estados de una reserva</h3>
+  <p style="color:var(--ink-soft);max-width:62ch;margin-top:.4rem">Los ocho estados del PRD. Cada uno es una marca de registro cuyas tintas se juntan a medida que la reserva avanza, más su nombre: el color nunca es la única señal.</p>
+  <div class="states" id="states"></div>
+
+  <h3 style="font-size:1.5rem;margin-top:3rem">Comprobante</h3>
+  <div class="sheet" style="max-width:760px;margin-top:1.2rem;border-radius:var(--r-print);padding:1.6rem 1.8rem 1.3rem;background:#fff;color:#161A26">
+    <div class="row" style="justify-content:space-between"><b class="disp" style="font-size:1.5rem">Comprobante de préstamo</b><span class="code" style="font-size:1.4rem;color:#C2006A">ARC-2614</span></div>
+    <dl style="display:grid;grid-template-columns:max-content 1fr;gap:.45rem 1.4rem;margin-top:1rem">
+      <dt style="color:#4B5163">Quién</dt><dd><b>Estudiante de Cine</b></dd><dt style="color:#4B5163">Para qué</dt><dd><b>Rodaje del cortometraje final</b></dd>
+      <dt style="color:#4B5163">Retiro</dt><dd><b>jueves 3 de diciembre de 2026, 09:00</b></dd><dt style="color:#4B5163">Devolución</dt><dd><b>viernes 4 de diciembre de 2026, 17:00</b></dd>
+      <dt style="color:#4B5163">Unidades</dt><dd class="code">FX3-02 · TRP-07 · LED-11</dd><dt style="color:#4B5163">Aprobó</dt><dd><b>Coordinación de la bodega COCOA</b></dd>
+    </dl>
+    <div class="colorbar" style="margin-top:1.4rem"><i style="background:#00A7E1"></i><i style="background:#E6007E"></i><i style="background:#FFD400"></i><i style="background:#161A26"></i><i style="background:#0A6E9C"></i><i style="background:#C2006A"></i><i style="background:#1B6B4F"></i></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Una pantalla real: el catálogo</h2>
+  <p class="lead">Lo que ve un estudiante al buscar equipo para un rodaje: fechas arriba, disponibilidad real en cada tarjeta y su reserva armándose al lado.</p>
+  <div class="screen">
+    <div class="bar"><svg class="reg"><use href="#reg"/></svg><span class="disp">El Arcón</span><nav><b>Catálogo</b><span>Espacios</span><span>Mis reservas</span></nav><span class="me">Estudiante · Cine</span></div>
+    <div class="inner">
+      <div>
+        <div class="filters">
+          <div class="field"><label for="s1">Retiro</label><input id="s1" value="jue 3 dic · 09:00"></div>
+          <div class="field"><label for="s2">Devolución</label><input id="s2" value="vie 4 dic · 17:00"></div>
+          <div class="field"><label for="s3">Área</label><input id="s3" value="Cine y video"></div>
+        </div>
+        <div class="cards">
+          <div class="card"><div class="ph"><img src="img/arc-fx3.jpg" alt="Cámara Sony FX3" style="mix-blend-mode:normal"></div><div class="body"><h4>Cámara Sony FX3</h4><div class="meta"><span>3 de 4 libres</span><span class="units"><i></i><i></i><i></i><i class="out"></i></span></div><button class="btn quiet" type="button" disabled style="justify-self:start">En tu reserva</button></div></div>
+          <div class="card"><div class="ph"><img src="img/arc-quest.jpg" alt="Visor Oculus Quest 2" style="mix-blend-mode:normal"></div><div class="body"><h4>Oculus Quest 2</h4><div class="meta"><span>12 de 17 libres</span></div><button class="btn" type="button" style="justify-self:start">Añadir</button></div></div>
+          <div class="card"><div class="ph"><img src="img/arc-sm7.jpg" alt="Micrófono de estudio" style="mix-blend-mode:normal;object-position:50% 45%"></div><div class="body"><h4>Micrófono Shure SM7</h4><div class="meta"><span>Sin unidades libres</span></div><button class="btn quiet" type="button" style="justify-self:start">Ver otras fechas</button></div></div>
+        </div>
+      </div>
+      <aside class="cart">
+        <h4>Tu reserva</h4>
+        <ul><li><span>Cámara Sony FX3</span><span class="code">×1</span></li><li><span>Trípode de video</span><span class="code">×1</span></li><li><span>Panel LED bicolor</span><span class="code">×1</span></li></ul>
+        <div class="field"><label for="s4">Para qué es</label><input id="s4" value="Rodaje del cortometraje final"></div>
+        <button class="btn" type="button">Enviar reserva</button>
+        <small style="color:var(--ink-soft)">Queda en revisión; la bodega te avisa cuando la apruebe.</small>
+      </aside>
+    </div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Profundidad y movimiento</h2>
+  <p class="lead">El diseño final combina tres recursos en una sola escena, cada uno en su lugar y nunca detrás del texto.</p>
+  <div class="grid depth">
+    <div class="sheet"><h3>Volúmenes</h3><p>Cintas 3D en las tintas, en perspectiva real, protagonistas de la portada. Se mueven como una serpiente: la cola inicia, el cuerpo sigue y salen recorriendo su forma.</p></div>
+    <div class="sheet"><h3>Trama</h3><p>Una superficie de puntos de imprenta en 3D, el suelo de la escena. Ondula despacio y de lado, sin que los puntos se encimen.</p></div>
+    <div class="sheet"><h3>Tintas en calma</h3><p>Tinta que se difunde muy lento, en formas grandes, para los momentos tranquilos: estados vacíos, confirmaciones y el comprobante.</p></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2>Tono de voz</h2>
+  <p class="lead">Cercano, claro y profesional; en «tú». Dice qué pasó y qué sigue.</p>
+  <div class="grid voice">
+    <div class="sheet yes"><h3>Así sí</h3><ul><li>«Recibimos tu reserva. La bodega la revisa y te avisa.»</li><li>«Sin unidades libres para estas fechas. Prueba otro día.»</li><li>«Devuelve los equipos hoy a las 17:00.»</li><li>«Préstamo de equipos y espacios del COCOA.»</li></ul></div>
+    <div class="sheet no"><h3>Así no</h3><ul><li>«¡Reserva enviada con éxito! 🎉»</li><li>«Error: stock insuficiente.»</li><li>«Recuerde que el incumplimiento puede acarrear sanciones.»</li><li>«La plataforma líder de gestión de activos.»</li></ul></div>
+  </div>
+  <div class="colorbar" aria-hidden="true"><i style="background:var(--ink-c)"></i><i style="background:var(--ink-m)"></i><i style="background:var(--ink-y)"></i><i style="background:var(--ink)"></i><i style="background:var(--cyan)"></i><i style="background:var(--magenta)"></i><i style="background:var(--st-approved)"></i></div>
+  <footer>El Arcón · Bodega COCOA. Diseñado y construido en la USFQ por Alexander Kholodov, Ingeniería en Computación. Fotos de prueba (Wikimedia Commons): Sony FX3, Henry Söderlund, CC BY 2.0 · Oculus Quest 2, Maximilian Prandstätter, CC BY 2.0 · Shure SM7, The Midnite Wolf, CC0. Decisiones escritas en DESIGN.md.</footer>
+</div></section>
+
+<script>
+const root = document.documentElement, t = document.getElementById('theme');
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const label = () => { t.textContent = dark() ? 'Papel' : 'Mesa de luz'; };
+t.addEventListener('click', () => { root.dataset.theme = dark() ? 'light' : 'dark'; label(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label); label();
+// the eight states of the PRD
+const S = [['review','En revisión','Tintas separadas · la bodega la está viendo'],['approved','Aprobada','Casi juntas · lista para retirar'],['active','En curso','En registro · los equipos están contigo'],['overdue','Vencida','El magenta se sale · pasó la hora de devolver'],
+  ['returned','Devuelta','En gris · todo de vuelta en su lugar'],['rejected','Rechazada','Tachada · con el motivo de la bodega'],['cancelled','Cancelada','Vacía · la cancelaste tú o la bodega'],['noshow','No retirada','Vacía, borde ocre · las unidades se liberaron']];
+const tgt = k => `<svg class="tgt" viewBox="0 0 44 44" aria-hidden="true"><circle class="k c" cx="22" cy="22" r="11"/><circle class="k m" cx="22" cy="22" r="11"/><circle class="k y" cx="22" cy="22" r="11"/><path class="cross" d="M22 3v38M3 22h38"/><circle class="ring" cx="22" cy="22" r="15.5"/>${k === 'rejected' ? '<path class="strike" d="M8 36L36 8"/>' : ''}</svg>`;
+document.getElementById('states').innerHTML = S.map(([k, n, d]) => `<div class="state s-${k}">${tgt(k)}<span class="name" style="color:var(--st-${k});background:var(--st-${k}-bg)">${n}</span><small>${d}</small></div>`).join('');
+// the focal moment: the name comes into register; each card's photo too, when seen
+document.fonts.ready.then(() => setTimeout(() => document.getElementById('hero').classList.add('in'), 350));
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { setTimeout(() => e.target.classList.add('in'), 200); io.unobserve(e.target); } }), { threshold: .5 });
+document.querySelectorAll('.card').forEach(c => io.observe(c));
+</script>
+</body>
+</html>
