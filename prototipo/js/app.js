@@ -237,11 +237,12 @@ function receipt(r, compact = false) {
 const TIMES = (() => { const out = []; for (let m = 8 * 60 + 30; m <= 17 * 60 + 20; m += 10) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`); return out; })();
 const dateIn = t => iso(new Date(t));
 const timeSel = (name, t) => `<select name="${name}" aria-label="Hora">${TIMES.map(x => `<option ${x === hm(t) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-let cat = 'todo', query = '', sent = null, errors = {};
+// enviada: la reserva recién creada en Firebase, hasta que el listener la traiga a S.res
+let cat = 'todo', query = '', sent = null, enviada = null, errors = {};
 
 function studentView() {
   const c = S.cart, who = me();
-  if (sent) { const r = S.res.find(x => x.id === sent);
+  if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
@@ -327,7 +328,7 @@ function send(checked) {
     spaces: c.lines.filter(l => item(l.itemId).type === 'espacio').map(l => ({ itemId: l.itemId, pcs: l.pcs || [] })), history: [{ t: Date.now(), text: 'Enviada' }] };
   if (N) {
     delete r.id; delete r.code; busy = true;
-    return nube.enviar(r, item).then(n => { S.cart = { ...c, lines: [], motivo: '', nota: '' }; sent = n.id; scrollTo({ top: 0, behavior: 'instant' }); })
+    return nube.enviar(r, item).then(n => { S.cart = { ...c, lines: [], motivo: '', nota: '' }; sent = n.id; enviada = n; scrollTo({ top: 0, behavior: 'instant' }); })
       .catch(e => toast(nube.mensaje(e))).finally(() => { busy = false; update('big'); });
   }
   S.res.unshift(r); S.cart = { ...c, lines: [], motivo: '', nota: '' }; S.rival = false; sent = id; save();
