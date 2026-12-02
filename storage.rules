@@ -1,0 +1,8 @@
+rules_version = '2';
+// Las fotos del catálogo son las mismas que la bodega publicaba en su tienda de EZRentOut: se leen sin cuenta, para
+// que una etiqueta <img> las muestre. Nadie escribe desde la app todavía.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /catalogo/{file} { allow read: if true; }
+  }
+}
