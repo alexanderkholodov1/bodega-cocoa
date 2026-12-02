@@ -8,7 +8,8 @@
 html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
 #ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 </style></head><body><canvas id="ink" aria-hidden="true"></canvas>
-<script>const p = new URLSearchParams(location.search).get('theme'); if (p) document.documentElement.dataset.theme = p;
+<script>const q = new URLSearchParams(location.search), p = q.get('theme'); if (p) document.documentElement.dataset.theme = p;
+if (q.get('bg') === 'none') document.documentElement.style.setProperty('--paper', 'transparent');
 addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
 <script type="module">
 import * as THREE from 'three';
@@ -63,6 +64,9 @@ addEventListener('resize', layout); layout();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tx = 0, ty = 0, mx = 0, my = 0, sp = 0;
 addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
+// embedded in a page: the page sends its pointer and scroll, since an iframe does not receive them
+let ext = null; addEventListener('message', e => { const d = e.data || {}; if ('px' in d) { tx = d.px; ty = d.py; } if ('sy' in d) ext = d.sy; });
+const t0 = performance.now();
 const base = group.position.clone(), axis = new THREE.Vector3(-2.8, 2.4, 29.2).normalize();
 addEventListener('resize', () => base.copy(group.position));
 renderer.setAnimationLoop(() => {
@@ -71,9 +75,11 @@ renderer.setAnimationLoop(() => {
   mx += (tx - mx) * .04; my += (ty - my) * .04;
   // scroll: an exponential approach to the target, so the strands glide, then settle; they travel along their own axis
   // toward the lens while the first screen scrolls away with the page
-  const target = 0; sp += (target - sp) * .09;
+  const target = Math.min(1, Math.max(0, ext ?? 0)); sp += (target - sp) * .09;
   const e = sp < .5 ? 4 * sp * sp * sp : 1 - Math.pow(-2 * sp + 2, 3) / 2;
   group.position.copy(base).addScaledVector(axis, e * 9);
+  // a slow float, so the volumes feel suspended in the scene rather than pinned to it
+  const t = reduce ? 0 : (performance.now() - t0) / 1000; group.position.y += Math.sin(t * .55) * .14; group.rotation.set(Math.sin(t * .31) * .035, Math.sin(t * .23) * .06 + mx * .25, 0);
   camera.position.set(mx * .5, -my * .35, 9); camera.lookAt(mx * .25, 0, 0);
   scene.fog.color.set(dark() ? 0x0e1116 : 0xf6f7f9); renderer.setClearColor(0x000000, 0);
   renderer.render(scene, camera);

@@ -8,7 +8,8 @@
 html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
 #ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 </style></head><body><canvas id="ink" aria-hidden="true"></canvas>
-<script>const p = new URLSearchParams(location.search).get('theme'); if (p) document.documentElement.dataset.theme = p;
+<script>const q = new URLSearchParams(location.search), p = q.get('theme'); if (p) document.documentElement.dataset.theme = p;
+if (q.get('bg') === 'none') document.documentElement.style.setProperty('--paper', 'transparent');
 addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
 <script type="module">
 // A real 3D surface of dots: a grid of points whose height waves, seen through a perspective camera at a low angle.
@@ -56,14 +57,15 @@ const layout = () => { const w = cv.clientWidth, h = cv.clientHeight; renderer.s
 addEventListener('resize', layout); layout(); document.fonts.ready.then(layout);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tx = 0, mx = 0; addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; }, { passive: true });
+let ext = null, sm = 0; addEventListener('message', e => { const d = e.data || {}; if ('px' in d) tx = d.px; if ('sy' in d) ext = d.sy; });
 const t0 = performance.now();
 renderer.setAnimationLoop(now => {
   if (document.hidden) return;
   mx += (tx - mx) * .02;
-  const sy = Math.min(1.2, scrollY / innerHeight);
+  const sy = Math.min(1.2, ext ?? scrollY / innerHeight); sm += (sy - sm) * .08;
   mat.uniforms.uT.value = reduce ? 6 : (now - t0) / 1000 * .45; mat.uniforms.uDark.value = dark() ? 1 : 0;
   // low camera, looking across the surface toward the right, so the field fills the right of the hero
-  camera.position.set(-1 + mx * 1.2, 10, 17); camera.lookAt(2 + mx * 1.2, -2, -4);
+  camera.position.set(-1 + mx * 1.2, 10 + sm * 4, 17 - sm * 3); camera.lookAt(2 + mx * 1.2, -2, -4);
   renderer.setClearColor(0, 0); renderer.render(scene, camera);
 });
 </script>

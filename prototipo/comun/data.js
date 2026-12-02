@@ -1,0 +1,157 @@
+// Datos de demostración del prototipo. Todo es inventado: personas, números y códigos de unidad.
+// Los modelos de equipo son reales y genéricos; el inventario real de la bodega nunca entra al repositorio.
+// Las reservas se construyen relativas a la fecha de hoy, para que el panel del día siempre muestre "hoy".
+
+export const HORARIO = { abre: '08:30', cierra: '17:20' };
+export const FIN_SEMESTRE = '2026-12-18'; // supuesto del prototipo: último día de entregas del semestre
+
+const units = (prefix, n, overrides = {}) =>
+  Array.from({ length: n }, (_, i) => {
+    const code = `${prefix}-${String(i + 1).padStart(2, '0')}`;
+    return { code, state: overrides[code] || 'ok' };
+  });
+
+export const CATEGORIAS = [
+  { id: 'camaras', name: 'Cámaras' },
+  { id: 'audio', name: 'Audio' },
+  { id: 'soporte', name: 'Soporte y estabilización' },
+  { id: 'vr', name: 'Realidad virtual' },
+  { id: 'accesorios', name: 'Cables y accesorios' },
+  { id: 'espacios', name: 'Espacios' },
+];
+
+export function seedItems() {
+  return [
+    { id: 'fx3', name: 'Sony FX3', cat: 'camaras', area: 'Cine', type: 'unidades', img: 'fx3.jpg', alt: 'Cámara Sony FX3 de frente',
+      desc: 'Cámara de cine compacta, 4K hasta 120 cuadros, montura E.',
+      includes: ['2 baterías NP-FZ100', 'Cargador doble', 'Tarjeta CFexpress de 160 GB', 'Correa'],
+      units: units('FX3', 4) },
+    { id: 'r6', name: 'Canon EOS R6', cat: 'camaras', area: 'Fotografía', type: 'unidades', img: 'canon-r6.jpg', alt: 'Cámara Canon EOS R6',
+      desc: 'Cámara sin espejo de fotografía y video, estabilizada.',
+      includes: ['2 baterías LP-E6NH', 'Cargador', 'Tarjeta SD de 128 GB'],
+      units: units('R6', 3) },
+    { id: 'bmpcc', name: 'Blackmagic Pocket 4K', cat: 'camaras', area: 'Cine', type: 'unidades', img: 'bmpcc.jpg', alt: 'Cámara Blackmagic Pocket Cinema 4K',
+      desc: 'Cámara de cine con grabación RAW, montura micro cuatro tercios.',
+      includes: ['3 baterías LP-E6', 'Cargador', 'SSD de 500 GB con cable'],
+      units: units('BMP', 2, { 'BMP-02': 'mant' }) },
+    { id: 'quest', name: 'Meta Quest 2', cat: 'vr', area: 'Realidad virtual', type: 'unidades', img: 'quest.jpg', alt: 'Visor Meta Quest 2 con sus controles',
+      desc: 'Visor de realidad virtual autónomo. Diecisiete unidades, un solo artículo: eliges cuántos y la bodega entrega los códigos exactos.',
+      includes: ['2 controles', 'Cargador USB-C', 'Funda'],
+      units: units('QST', 17, { 'QST-09': 'mant', 'QST-14': 'danada' }) },
+    { id: 'h6', name: 'Grabadora Zoom H6', cat: 'audio', area: 'Audio', type: 'unidades', img: 'zoom-h6.jpg', alt: 'Grabadora de audio Zoom H6',
+      desc: 'Grabadora de seis pistas con cápsulas intercambiables.',
+      includes: ['Cápsula XY', '4 pilas AA', 'Tarjeta SD de 32 GB', 'Paravientos'],
+      units: units('H6', 3) },
+    { id: 'sm7', name: 'Micrófono Shure SM7B', cat: 'audio', area: 'Podcast', type: 'unidades', img: 'sm7.jpg', alt: 'Micrófono Shure SM7B',
+      desc: 'Micrófono dinámico de voz para podcast y locución.',
+      includes: ['Cable XLR de 5 m'],
+      units: units('SM7', 4) },
+    { id: 'ronin', name: 'Estabilizador DJI Ronin SC', cat: 'soporte', area: 'Cine', type: 'unidades', img: 'ronin.jpg', alt: 'Estabilizador DJI Ronin SC',
+      desc: 'Estabilizador de tres ejes para cámaras sin espejo.',
+      includes: ['Placa de montaje', 'Cable de control', 'Cargador'],
+      units: units('RON', 2) },
+    { id: 'tripode', name: 'Trípode de video', cat: 'soporte', area: 'General', type: 'cantidad', img: 'tripode.jpg', alt: 'Trípode de cámara',
+      desc: 'Trípode con cabezal fluido. Se reserva por cantidad, sin código.', includes: [], qty: 12 },
+    { id: 'kit-ent', name: 'Kit de entrevista', cat: 'audio', area: 'Periodismo', type: 'kit', img: null,
+      desc: 'Todo lo necesario para una entrevista a dos voces.',
+      includes: ['2 micrófonos corbateros inalámbricos', 'Receptor doble', '4 pilas AA', 'Cable de cámara 3,5 mm', 'Audífonos cerrados'],
+      units: units('KENT', 3) },
+    { id: 'hdmi', name: 'Cable HDMI de 3 m', cat: 'accesorios', area: 'General', type: 'cantidad', img: null,
+      desc: 'Se reserva por cantidad, sin código.', includes: [], qty: 20 },
+    { id: 'tv', name: 'Estudio de TV', cat: 'espacios', area: 'Espacio', type: 'espacio', img: 'estudio-tv.jpg', alt: 'Cámara de estudio de televisión',
+      desc: 'Set con tres cámaras de estudio, iluminación y control.', who: 'profesores', includes: [] },
+    { id: 'podcast', name: 'Estudio Podcast', cat: 'espacios', area: 'Espacio', type: 'espacio', img: 'podcast.jpg', alt: 'Micrófonos del estudio de podcast',
+      desc: 'Cabina tratada con cuatro micrófonos y consola.', who: 'todos', includes: [] },
+    { id: 'lab', name: 'Laboratorio MS-204', cat: 'espacios', area: 'Espacio', type: 'espacio', img: 'imac.jpg', alt: 'Computadora iMac del laboratorio',
+      desc: 'Laboratorio de edición. Se reserva junto con la computadora exacta que vas a usar; las computadoras se devuelven a cualquier hora.',
+      who: 'todos', pcs: Array.from({ length: 16 }, (_, i) => `PC-${String(i + 1).padStart(2, '0')}`), anyReturn: true, includes: [] },
+    { id: 'sonido', name: 'Sala de sonido', cat: 'espacios', area: 'Espacio', type: 'espacio', img: null,
+      desc: 'Sala de mezcla y grabación de efectos.', who: 'profesores', includes: [] },
+    { id: 'h104', name: 'Aula H104', cat: 'espacios', area: 'Espacio', type: 'espacio', img: null,
+      desc: 'Aula de rodaje con fondo infinito.', who: 'todos', includes: [] },
+  ];
+}
+
+export function seedUsers() {
+  return [
+    { id: 'u-cam', name: 'Camila Ortega', role: 'estudiante', email: 'camila.ortega@estud.usfq.edu.ec', wa: '+593 99 000 0101', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-mat', name: 'Mateo Salazar', role: 'estudiante', email: 'mateo.salazar@estud.usfq.edu.ec', wa: '+593 99 000 0102', state: 'bloqueado', stars: 3.5,
+      incidents: [{ d: -40, type: 'faltante', text: 'Devolvió el kit de entrevista sin el receptor doble', delta: -1 },
+                  { d: 0, type: 'vencida', text: 'Devolución vencida de hoy', delta: -0.5 }] },
+    { id: 'u-val', name: 'Valentina Ruiz', role: 'estudiante', email: 'valentina.ruiz@estud.usfq.edu.ec', wa: '+593 99 000 0103', state: 'activo', stars: 4.6,
+      incidents: [{ d: -60, type: 'noretiro', text: 'No retiró a tiempo una Canon EOS R6', delta: -0.5 }] },
+    { id: 'u-die', name: 'Diego Paredes', role: 'estudiante', email: 'diego.paredes@estud.usfq.edu.ec', wa: '+593 99 000 0104', state: 'suspendido', stars: 2.5,
+      suspension: 'Devolvió la Blackmagic BMP-02 con la pantalla rota. Suspendido hasta hablar con la bodega.',
+      incidents: [{ d: -12, type: 'dano', text: 'Pantalla rota en BMP-02', delta: -1.5 }, { d: -20, type: 'noretiro', text: 'No retiró un Estabilizador DJI Ronin SC', delta: -0.5 },
+                  { d: -50, type: 'vencida', text: 'Devolvió con 2 horas de retraso', delta: -0.5 }] },
+    { id: 'u-and', name: 'Andrés Vela', role: 'profesor', email: 'avela@usfq.edu.ec', wa: '+593 99 000 0201', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-luc', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-adm1', name: 'Paula Andrade', role: 'admin', email: 'pandrade@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
+    { id: 'u-adm2', name: 'Jorge Cevallos', role: 'admin', email: 'jcevallos@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
+  ];
+}
+
+// --- fechas relativas a hoy ---
+const pad = n => String(n).padStart(2, '0');
+export const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function at(dayOffset, hhmm, base = new Date()) {
+  const d = new Date(base); d.setDate(d.getDate() + dayOffset);
+  const [h, m] = hhmm.split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime();
+}
+// próximo día laborable a partir de hoy + n
+export function workday(n, base = new Date()) {
+  const d = new Date(base); let added = 0;
+  while (added < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) added++; }
+  return Math.round((new Date(iso(d)) - new Date(iso(base))) / 864e5);
+}
+
+export function seedReservations(prefix) {
+  const now = Date.now();
+  const t1 = workday(1), t2 = workday(2);
+  const mins = m => now + m * 60e3;
+  const H = (t, text) => ({ t, text });
+  let n = 2601;
+  const code = () => `${prefix}-${n++}`;
+  return [
+    { id: 'r-mat', code: code(), userId: 'u-mat', state: 'vencida', created: at(-3, '11:02'), from: at(-1, '09:00'), to: Math.min(mins(-35), at(0, '17:20')),
+      motivo: 'Reportaje para Periodismo Audiovisual', nota: '', approvedBy: 'Paula Andrade',
+      lines: [{ itemId: 'r6', qty: 1, units: ['R6-02'] }, { itemId: 'h6', qty: 1, units: ['H6-01'] }], spaces: [],
+      history: [H(at(-3, '11:02'), 'Enviada'), H(at(-3, '12:15'), 'Aprobada por Paula Andrade'), H(at(-1, '09:04'), 'Retirada: R6-02, H6-01'), H(mins(-20), 'Vencida: pasó la tolerancia de 15 min')] },
+    { id: 'r-val1', code: code(), userId: 'u-val', state: 'revision', created: mins(-25), from: at(0, '16:00'), to: at(t1, '12:00'),
+      motivo: 'Cortometraje de Cine II', nota: 'Retira mi compañera Sofía; yo firmo el comprobante.',
+      lines: [{ itemId: 'fx3', qty: 1, units: [] }, { itemId: 'ronin', qty: 1, units: [] }, { itemId: 'tripode', qty: 2, units: [] }], spaces: [],
+      history: [H(mins(-25), 'Enviada')] },
+    { id: 'r-luc', code: code(), userId: 'u-luc', state: 'aprobada', created: at(-2, '08:40'), from: at(0, '15:30'), to: at(0, '17:20'),
+      motivo: 'Clase de Dirección de Fotografía', nota: '', approvedBy: 'Jorge Cevallos',
+      lines: [{ itemId: 'fx3', qty: 2, units: ['FX3-01', 'FX3-03'] }], spaces: [{ itemId: 'tv', date: iso(new Date()), blocks: [7, 8], pcs: [] }],
+      history: [H(at(-2, '08:40'), 'Enviada'), H(at(-2, '09:10'), 'Aprobada por Jorge Cevallos')] },
+    { id: 'r-cam1', code: code(), userId: 'u-cam', state: 'curso', created: at(-2, '19:30'), from: at(-1, '10:00'), to: at(0, '17:00'),
+      motivo: 'Instalación de realidad virtual para Arte Digital', nota: '', approvedBy: 'Paula Andrade',
+      lines: [{ itemId: 'quest', qty: 3, units: ['QST-02', 'QST-05', 'QST-06'] }, { itemId: 'hdmi', qty: 2, units: [] }], spaces: [],
+      history: [H(at(-2, '19:30'), 'Enviada'), H(at(-1, '08:45'), 'Aprobada por Paula Andrade'), H(at(-1, '10:06'), 'Retirada: QST-02, QST-05, QST-06')] },
+    { id: 'r-val2', code: code(), userId: 'u-val', state: 'aprobada', created: at(-1, '16:00'), from: at(t1, '09:00'), to: at(t2, '13:00'),
+      motivo: 'Entrevistas para el documental de fin de semestre', nota: '', approvedBy: 'Paula Andrade',
+      lines: [{ itemId: 'h6', qty: 1, units: ['H6-02'] }, { itemId: 'kit-ent', qty: 1, units: ['KENT-01'] }], spaces: [],
+      history: [H(at(-1, '16:00'), 'Enviada'), H(at(-1, '16:40'), 'Aprobada por Paula Andrade')] },
+    { id: 'r-and', code: code(), userId: 'u-and', state: 'revision', created: mins(-70), from: at(t1, '10:30'), to: at(t1, '12:30'),
+      motivo: 'Taller de edición, Montaje I', nota: 'Seis estudiantes; necesitamos las computadoras con DaVinci.',
+      lines: [], spaces: [{ itemId: 'lab', date: iso(new Date(at(t1, '10:30'))), blocks: [2, 3], pcs: ['PC-03', 'PC-04', 'PC-05', 'PC-06', 'PC-07', 'PC-08'] }],
+      history: [H(mins(-70), 'Enviada')] },
+    { id: 'r-cam2', code: code(), userId: 'u-cam', state: 'devuelta', created: at(-12, '10:00'), from: at(-9, '09:00'), to: at(-8, '16:00'),
+      motivo: 'Práctica de Fotografía II', nota: '', approvedBy: 'Jorge Cevallos',
+      lines: [{ itemId: 'r6', qty: 1, units: ['R6-01'] }], spaces: [],
+      history: [H(at(-12, '10:00'), 'Enviada'), H(at(-12, '11:00'), 'Aprobada'), H(at(-9, '09:03'), 'Retirada: R6-01'), H(at(-8, '15:48'), 'Devuelta completa y a tiempo')] },
+    { id: 'r-cam3', code: code(), userId: 'u-cam', state: 'rechazada', created: at(-6, '18:20'), from: at(-4, '09:00'), to: at(-2, '17:00'),
+      motivo: 'Videoclip independiente', nota: '', rejectReason: 'Las Sony FX3 están comprometidas para los rodajes de Cine III esa semana. Te sugerimos la Blackmagic Pocket 4K para esas fechas.',
+      lines: [{ itemId: 'fx3', qty: 2, units: [] }], spaces: [],
+      history: [H(at(-6, '18:20'), 'Enviada'), H(at(-5, '08:50'), 'Rechazada por Jorge Cevallos')] },
+    { id: 'r-die', code: code(), userId: 'u-die', state: 'noretiro', created: at(-22, '09:00'), from: at(-20, '10:00'), to: at(-19, '12:00'),
+      motivo: 'Proyecto de Cine I', nota: '', approvedBy: 'Paula Andrade',
+      lines: [{ itemId: 'ronin', qty: 1, units: ['RON-02'] }], spaces: [],
+      history: [H(at(-22, '09:00'), 'Enviada'), H(at(-21, '09:00'), 'Aprobada'), H(at(-20, '10:30'), 'No retirada: las unidades se liberaron')] },
+    { id: 'r-val3', code: code(), userId: 'u-val', state: 'cancelada', created: at(-8, '14:00'), from: at(-5, '09:00'), to: at(-5, '17:00'),
+      motivo: 'Sesión de fotos de producto', nota: '',
+      lines: [{ itemId: 'r6', qty: 1, units: [] }], spaces: [],
+      history: [H(at(-8, '14:00'), 'Enviada'), H(at(-7, '10:00'), 'Cancelada por Valentina Ruiz')] },
+  ];
+}
