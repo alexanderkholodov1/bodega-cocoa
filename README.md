@@ -14,13 +14,23 @@ El prototipo es HTML, CSS y JavaScript sin compilar ni dependencias. Necesita No
 
 ```sh
 npm run servir      # abre http://127.0.0.1:5190/ (portada) y http://127.0.0.1:5190/app.html (portal)
-npm run verificar   # sintaxis, enlaces locales, identidad y credenciales; correr antes de cada push
+npm run verificar   # sintaxis, enlaces, identidad, credenciales y catálogo fuera; correr antes de cada push
 ```
 
 En la portada o en la página de entrar hay tres **cuentas demo**: Estudiante (Camila Ortega), Profesor (Andrés Vela) y
 Administrador (Paula Andrade). También se entra con un correo de la demo, por ejemplo
 `camila.ortega@estud.usfq.edu.ec` y cualquier contraseña. «Reiniciar la demostración» vuelve a los datos iniciales.
 Todas las personas, códigos y números son inventados.
+
+**Con el catálogo del curso.** El catálogo demo que entregó el profesor (datos reales de la bodega) no está en el
+repositorio: se guarda fuera, en `Avance 3/catalogo_demo/`. Con Firebase CLI y Java instalados:
+
+```sh
+npm run emulador                                   # Firestore, Auth y Storage locales; nada sale de esta máquina
+npm run importar -- "../Avance 3/catalogo_demo"     # en otra terminal: carga sus tablas y sus fotos
+```
+
+Al recargar el portal, el catálogo sale de Firebase. Sin emulador, el portal usa el catálogo inventado de la demo.
 
 **Recorrido principal:** como Estudiante, añade la Sony FX3 y el Micrófono Shure SM7B, escribe el motivo y envía. Pulsa
 «Verla llegar a la bodega, como administrador»: en el panel del día ábrela, apruébala y mira el comprobante. En «Listas

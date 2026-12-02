@@ -41,8 +41,13 @@ reservar sin esperar una carga de Excel.
 **Como** administrador, **quiero** cargar el inventario desde los archivos de Excel de la bodega **para** no
 escribirlo a mano.
 
-- Alcance §3.16 · **Estado:** pendiente (con el catálogo demo del curso cuando llegue)
+- Alcance §3.16 · Spec [`catalogo-del-curso.md`](../specs/catalogo-del-curso.md) · **Estado:** parcial (se carga el
+  catálogo demo del curso en los emuladores con un script; falta hacerlo desde el panel del administrador y con el
+  inventario completo, D-13)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
 | 1 | los archivos del catálogo | ejecuto la carga | cada artículo aparece con sus unidades, sus kits y hasta dos fotos |
+| 2 | el catálogo demo del curso (C) y el emulador encendido | ejecuto `npm run importar` con su carpeta | se cargan sus 7 tablas y sus 34 fotos, y el portal muestra sus 30 productos y sus kits |
+| 3 | una unidad con precio, fecha de compra, tarifa y proveedor | se carga | esos cuatro datos no se cargan: ninguna pantalla los necesita y un estudiante no debe leerlos |
+| 4 | vuelvo a ejecutar la carga | termina | el catálogo queda como el original, sin duplicados (restaurar es volver a cargar) |
