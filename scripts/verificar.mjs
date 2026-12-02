@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fails = [];
-const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'node_modules' || f === '.git' || f === '.emulador' ? [] : walk(p)) : [p]; });
+const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'node_modules' || f === '.git' || f === '.emulador' || f === '.publicar' || f === '.firebase' ? [] : walk(p)) : [p]; });
 const files = walk(root);
 const rel = p => relative(root, p).replaceAll('\\', '/');
 

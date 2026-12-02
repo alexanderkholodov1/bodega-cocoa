@@ -7,7 +7,8 @@
     "servir": "node scripts/servir.mjs",
     "emulador": "firebase emulators:start --project demo-bodega-cocoa",
     "importar": "node scripts/importar-catalogo.mjs",
-    "verificar": "node scripts/verificar.mjs"
+    "verificar": "node scripts/verificar.mjs",
+    "vista-previa": "firebase hosting:channel:deploy avance --expires 30d --project bodega-cocoa"
   },
   "engines": {
     "node": ">=20"

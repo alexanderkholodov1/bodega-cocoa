@@ -20,3 +20,4 @@ catalogo_demo*/
 catalogo_demo*.zip
 *.sql
 .emulador/
+.publicar/
