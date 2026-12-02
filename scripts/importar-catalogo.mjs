@@ -11,39 +11,17 @@
 // sirven en local desde la carpeta del catálogo con npm run servir (/fotos-catalogo/).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { createSign } from 'node:crypto';
+import { conectar, opciones, fields } from './admin-firestore.mjs';
 
-const args = process.argv.slice(2);
-const dir = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--llave');
-const llave = args.includes('--llave') ? args[args.indexOf('--llave') + 1] : null;
-const emulador = args.includes('--emulador');
-if (!dir || !existsSync(join(dir, 'csv')) || (!llave && !emulador)) {
+const o = opciones(process.argv.slice(2));
+const dir = o.libres[0], emulador = o.emulador;
+if (!dir || !existsSync(join(dir, 'csv')) || (!o.llave && !emulador)) {
   console.error('Uso: npm run importar -- "<carpeta del catálogo>" --llave "<llave .json>"   (o --emulador)');
   process.exit(64);
 }
-
-const PROJECT = emulador ? 'demo-bodega-cocoa' : 'bodega-cocoa';
-const DOCS = emulador
-  ? `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`
-  : `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const { PROJECT, DOCS, call, commit, docName } = await conectar(o);
 const BUCKET = `${PROJECT}.appspot.com`;
 const ST = 'http://127.0.0.1:9199';
-
-// Credencial: en el emulador, la fija «owner»; en el proyecto real, un token de la cuenta de servicio (JWT firmado)
-async function credencial() {
-  if (emulador) return 'Bearer owner';
-  const k = JSON.parse(readFileSync(llave, 'utf8'));
-  if (k.project_id !== PROJECT) throw new Error(`La llave es del proyecto ${k.project_id}, no de ${PROJECT}`);
-  const now = Math.floor(Date.now() / 1000);
-  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: k.client_email, scope: 'https://www.googleapis.com/auth/datastore',
-    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`;
-  const jwt = `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(k.private_key, 'base64url')}`;
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
-  if (!r.ok) throw new Error(`No se obtuvo el token: ${r.status} ${await r.text()}`);
-  return `Bearer ${(await r.json()).access_token}`;
-}
 
 // CSV con comillas, saltos de línea dentro de los campos y BOM
 function parseCsv(text) {
@@ -88,23 +66,6 @@ const TABLES = {
     quantity: int(r.quantity) ?? 1 }),
 };
 
-const value = v => v === null ? { nullValue: null }
-  : typeof v === 'boolean' ? { booleanValue: v }
-  : Number.isInteger(v) ? { integerValue: String(v) }
-  : { stringValue: String(v) };
-const fields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, value(v)]));
-
-const AUTH = await credencial();
-async function call(url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { Authorization: AUTH, ...init.headers } });
-  if (!r.ok) throw new Error(`${init.method || 'GET'} ${url.split('?')[0]}: ${r.status} ${await r.text()}`);
-  return r;
-}
-const docName = (col, id) => `projects/${PROJECT}/databases/(default)/documents/${col}/${id}`;
-async function commit(writes) {
-  for (let i = 0; i < writes.length; i += 500)
-    await call(`${DOCS}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: writes.slice(i, i + 500) }) });
-}
 async function existing(col) {
   const ids = []; let token = '';
   do {
@@ -115,10 +76,6 @@ async function existing(col) {
   return ids;
 }
 
-if (emulador) {
-  try { await fetch('http://127.0.0.1:8080/'); }
-  catch { console.error('No hay emulador de Firestore en 127.0.0.1:8080. Arráncalo antes con: npm run emulador'); process.exit(69); }
-}
 console.log(`Cargando en ${emulador ? 'los emuladores (demo-bodega-cocoa)' : 'el proyecto real bodega-cocoa'}:`);
 
 let total = 0;
@@ -130,6 +87,16 @@ for (const [name, pick] of Object.entries(TABLES)) {
   console.log(`  ${name.padEnd(15)} ${docs.length}${stale.length ? ` (${stale.length} borrados)` : ''}`);
   total += docs.length;
 }
+
+// El catálogo compilado: las mismas tablas, sin las series, en un solo documento. El portal lee solo este documento
+// (una lectura por visita en vez de una por fila: el plan gratuito permite 50 000 lecturas al día y, al pasarlas, se
+// detiene). Las tablas del profesor siguen completas para el administrador y para un adaptador de Supabase.
+const compilado = Object.fromEntries(Object.entries(TABLES).map(([name, pick]) => [name, table(name).map(pick)]));
+compilado.assets = compilado.assets.map(({ serial_number, ...a }) => a);
+const json = JSON.stringify(compilado);
+if (json.length > 900_000) throw new Error(`El catálogo compilado pesa ${json.length} bytes: hay que partirlo en varios documentos`);
+await commit([{ update: { name: docName('catalogo', 'actual'), fields: fields({ tablas: json, cargado: new Date().toISOString() }) } }]);
+console.log(`  ${'catalogo/actual'.padEnd(15)} 1 (${Math.round(json.length / 1024)} KB, sin series)`);
 
 const fotos = existsSync(join(dir, 'fotos')) ? readdirSync(join(dir, 'fotos')) : [];
 if (emulador) {

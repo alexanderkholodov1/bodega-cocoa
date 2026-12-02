@@ -5,9 +5,11 @@
   "description": "Plataforma de reservas de equipos y espacios de la Bodega COCOA, USFQ",
   "scripts": {
     "servir": "node scripts/servir.mjs",
-    "emulador": "firebase emulators:start --project demo-bodega-cocoa",
-    "importar": "node scripts/importar-catalogo.mjs",
     "verificar": "node scripts/verificar.mjs",
+    "importar": "node scripts/importar-catalogo.mjs",
+    "crear-cuenta": "node scripts/crear-cuenta.mjs",
+    "emulador": "firebase emulators:start --project demo-bodega-cocoa",
+    "probar-reglas": "node scripts/probar-reglas.mjs",
     "vista-previa": "firebase hosting:channel:deploy avance --expires 30d --project bodega-cocoa"
   },
   "engines": {
