@@ -10,14 +10,15 @@ html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden
 </style></head><body><canvas id="ink" aria-hidden="true"></canvas>
 <script>const q = new URLSearchParams(location.search), p = q.get('theme'); if (p) document.documentElement.dataset.theme = p;
 if (q.get('bg') === 'none') document.documentElement.style.setProperty('--paper', 'transparent');
-addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
+let running = true; // the page pauses the scene when it is out of view
+addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; if (e.data && 'run' in e.data) running = e.data.run; });</script>
 <script type="module">
 // A real 3D surface of dots: a grid of points whose height waves, seen through a perspective camera at a low angle.
 // Relief reads by position, spacing and size together; colour follows height (cyan in the valleys, magenta on crests).
 import * as THREE from 'three';
 const cv = document.getElementById('ink');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 200);
 const NX = 168, NZ = 98, W = 52, D = 30;
@@ -60,7 +61,7 @@ let tx = 0, mx = 0; addEventListener('pointermove', e => { tx = e.clientX / inne
 let ext = null, sm = 0; addEventListener('message', e => { const d = e.data || {}; if ('px' in d) tx = d.px; if ('sy' in d) ext = d.sy; });
 const t0 = performance.now();
 renderer.setAnimationLoop(now => {
-  if (document.hidden) return;
+  if (document.hidden || !running) return;
   mx += (tx - mx) * .02;
   const sy = Math.min(1.2, ext ?? scrollY / innerHeight); sm += (sy - sm) * .08;
   mat.uniforms.uT.value = reduce ? 6 : (now - t0) / 1000 * .45; mat.uniforms.uDark.value = dark() ? 1 : 0;

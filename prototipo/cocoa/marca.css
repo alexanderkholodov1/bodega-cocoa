@@ -84,3 +84,24 @@ h1, h2, h3, h4 { font-weight: 900; letter-spacing: -.01em; }
 footer.site { background: var(--dark); color: rgb(255 255 255 / .76); padding-block: 2rem 3rem; font-size: var(--t-small); }
 footer.site .wrap { display: grid; gap: .5rem; }
 footer.site b { color: #fff; }
+
+/* ---- mosaico en la identidad USFQ: bloques blancos y cuadrados, barra roja, numeral rojo ---- */
+.bento { gap: 12px; padding-top: clamp(32px, 5vw, 56px); }
+.tile { background: var(--sheet); border: 1px solid var(--rule); border-top: 5px solid var(--red); transition: border-color var(--d-fast), transform var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); }
+.tile:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -24px rgb(0 0 0 / .45); }
+.num b { font: 900 1.9rem/1 var(--f-display); color: var(--red); letter-spacing: -.02em; }
+.tile-t h3 { font-weight: 900; }
+.tile-t h3 em { color: var(--accent-text); }
+.tile .proof > :is(.mini-cart, .scan, .mini-card, .mini-lab, .mini-panel, .rules) { background: var(--paper); }
+.tile [data-show="estados"], .tile [data-show="puntaje"] { background: var(--paper); }
+.t-vivo { background: #1E1E1E; border-color: #1E1E1E; border-top-color: var(--red); color: var(--ink);
+  --paper: #141414; --sheet: #262626; --ink: #F4F4F4; --ink-soft: #C2C2C2; --rule: #3A3A3A; --rule-strong: #5A5A5A; --sunk: #2E2E2E;
+  --accent-text: #FF6B70; --st-review: #F3CF7A; --st-approved: #8FDCB2; --st-active: #8CC6E6; --st-overdue: #FF8D90; }
+.t-vivo .num b { color: #FF6B70; }
+.units button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.units button, .pcs > *, .stepper button { border-radius: 0; }
+.unit-info, .okbox, .warn, .scan-in { border-radius: 0; }
+.reveal .tile.in:hover { transform: translateY(-3px); }
+/* la prueba de cada bloque se centra en el alto que sobra, sin un hueco arriba */
+.tile { display: flex; flex-direction: column; }
+.tile-v { flex: 1; display: flex; flex-direction: column; justify-content: center; }

@@ -10,13 +10,14 @@ html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden
 </style></head><body><canvas id="ink" aria-hidden="true"></canvas>
 <script>const q = new URLSearchParams(location.search), p = q.get('theme'); if (p) document.documentElement.dataset.theme = p;
 if (q.get('bg') === 'none') document.documentElement.style.setProperty('--paper', 'transparent');
-addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; });</script>
+let running = true; // the page pauses the scene when it is out of view
+addEventListener('message', e => { if (e.data && e.data.theme) document.documentElement.dataset.theme = e.data.theme; if (e.data && 'run' in e.data) running = e.data.run; });</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const cv = document.getElementById('ink');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -48,7 +49,7 @@ const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .22, 48, 96, Math.PI * 
 ring.position.set(2.2, -2.4, 1.5); ring.rotation.set(.4, .3, 1.2); ring.castShadow = true; group.add(ring);
 scene.fog = new THREE.Fog(0x000000, 14, 40);
 
-const key = new THREE.DirectionalLight(0xfff4ea, 3.0); key.position.set(-5, 6, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+const key = new THREE.DirectionalLight(0xfff4ea, 3.0); key.position.set(-5, 6, 9); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
 Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 80 }); key.shadow.radius = 6; scene.add(key);
 const rim = new THREE.DirectionalLight(0x2a1030, 0.0); rim.position.set(7, -3, -4); scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x3a1030, .55));
@@ -70,7 +71,7 @@ const t0 = performance.now();
 const base = group.position.clone(), axis = new THREE.Vector3(-2.8, 2.4, 29.2).normalize();
 addEventListener('resize', () => base.copy(group.position));
 renderer.setAnimationLoop(() => {
-  if (document.hidden) return;
+  if (document.hidden || !running) return;
   // the composition is authored and fixed: no automatic turning. The pointer only shifts the lens a little.
   mx += (tx - mx) * .04; my += (ty - my) * .04;
   // scroll: an exponential approach to the target, so the strands glide, then settle; they travel along their own axis

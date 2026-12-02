@@ -60,11 +60,15 @@
 <dialog id="modal"></dialog>
 <script type="module" src="app.js"></script>
 <script>
-// las escenas viven en iframes: la página les pasa su puntero, su scroll y su tema
+// las escenas viven en iframes: la página les pasa su puntero, su scroll y su tema, a lo sumo una vez por cuadro,
+// y las pausa cuando la portada sale de la pantalla
 const scenes = [...document.querySelectorAll('.hero iframe')];
 const post = d => scenes.forEach(f => f.contentWindow && f.contentWindow.postMessage(d, '*'));
-addEventListener('pointermove', e => post({ px: e.clientX / innerWidth - .5, py: e.clientY / innerHeight - .5 }), { passive: true });
-addEventListener('scroll', () => post({ sy: scrollY / innerHeight }), { passive: true });
+let pending = null, raf = 0;
+const queue = d => { pending = { ...pending, ...d }; if (!raf) raf = requestAnimationFrame(() => { raf = 0; post(pending); pending = null; }); };
+addEventListener('pointermove', e => queue({ px: e.clientX / innerWidth - .5, py: e.clientY / innerHeight - .5 }), { passive: true });
+addEventListener('scroll', () => { if (scrollY < innerHeight * 1.3) queue({ sy: scrollY / innerHeight }); }, { passive: true });
+new IntersectionObserver(([e]) => post({ run: e.isIntersecting })).observe(document.querySelector('.hero'));
 scenes.forEach(f => f.addEventListener('load', () => f.contentWindow.postMessage({ theme: document.documentElement.dataset.theme, sy: scrollY / innerHeight }, '*')));
 </script>
 

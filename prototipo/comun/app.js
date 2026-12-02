@@ -133,31 +133,54 @@ function landing() {
   const rm = $('#roadmap'); if (rm) rm.innerHTML = ROADMAP.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('');
 }
 
-// ---------- portada: piezas vivas que muestran cada capacidad ----------
+// ---------- portada: piezas vivas, cada una se puede tocar ----------
+const LS = { cart: { fx3: 1, sm7: 2, tripode: 1 }, pcs: new Set(['PC-11', 'PC-12']), arrivals: 0 };
+function unitInfo(code) {
+  const q = item('quest'), u = q.units.find(x => x.code === code);
+  if (u.state === 'mant') return `<b>${code}</b> · En mantenimiento desde el ${day(Date.now() - 4 * 864e5)}: la correa está rota. No se puede reservar hasta que la bodega la libere.`;
+  if (u.state === 'danada') return `<b>${code}</b> · Dañada: el lente izquierdo está rayado. Salió del catálogo.`;
+  const r = S.res.find(x => HOLDING.includes(x.state) && x.lines.some(l => l.units.includes(code)));
+  if (r) return `<b>${code}</b> · Prestada a ${esc(user(r.userId).name)} (${r.code}). Vuelve ${day(r.to)} a las ${hm(r.to)}.`;
+  const n = parseInt(code.slice(4), 10);
+  return `<b>${code}</b> · Disponible. Último préstamo hace ${(n * 3) % 11 + 2} días, devuelto completo y a tiempo.`;
+}
+function miniCart() {
+  const ids = ['fx3', 'sm7', 'tripode'], total = ids.reduce((a, id) => a + LS.cart[id], 0) + 1;
+  return `<div class="mini-cart"><h4>Mi reserva <span class="small">· ${total} ${total === 1 ? 'artículo' : 'artículos'}, un solo envío</span></h4><ul>${ids.map(id => { const it = item(id);
+    return `<li><img src="img/${it.img}" alt="" width="64" height="48"><b>${it.name}</b><span class="stepper sm"><button data-x="cdec" data-id="${id}" aria-label="Uno menos de ${it.name}" ${LS.cart[id] <= 0 ? 'disabled' : ''}>−</button><b>${LS.cart[id]}</b><button data-x="cinc" data-id="${id}" aria-label="Uno más de ${it.name}" ${LS.cart[id] >= 4 ? 'disabled' : ''}>+</button></span></li>`; }).join('')}
+    <li><img src="img/podcast.jpg" alt="" width="64" height="48"><b>Estudio Podcast</b><span class="code">10:00–12:00</span></li></ul>
+    <p class="small">Motivo: episodio piloto de Podcast II</p><a class="btn" href="app.html?cuenta=estudiante">Armar mi reserva</a></div>`;
+}
 function showcase() {
-  const fx3 = item('fx3'), q = item('quest');
+  const q = item('quest');
   document.querySelectorAll('[data-show]').forEach(el => {
     const k = el.dataset.show;
-    if (k === 'estados') el.innerHTML = Object.keys(STATES).map(s => `<li>${tag(s)}<span>${STATES[s][1]}</span></li>`).join('');
+    if (k === 'estados') el.innerHTML = Object.keys(STATES).map(s => `<li class="st-row">${tag(s)}<span>${STATES[s][1]}</span></li>`).join('');
     if (k === 'agrupado') el.innerHTML = `<div class="mini-card">${photo(q)}<div><b>${q.name}</b><span class="code">17 unidades · un solo artículo</span>
-      <div class="avail">${squares(15, 17)}<span>15 de 17 libres</span></div>
-      <ul class="units">${q.units.slice(0, 17).map(u => `<li class="code u-${u.state}" title="${u.state === 'ok' ? 'Disponible' : u.state === 'mant' ? 'En mantenimiento' : 'Dañada'}">${u.code}</li>`).join('')}</ul>
+      <div class="avail">${squares(12, 15)}<span>12 de 15 libres hoy</span></div>
+      <div class="units" role="group" aria-label="Unidades de ${q.name}">${q.units.map(u => `<button class="code u-${u.state}" data-x="unit" data-id="${u.code}" aria-pressed="false">${u.code}</button>`).join('')}</div>
+      <p class="unit-info small" aria-live="polite">Toca una unidad para ver dónde está.</p>
       <small class="legend"><i class="u-ok"></i>disponible <i class="u-mant"></i>mantenimiento <i class="u-danada"></i>dañada</small></div></div>`;
-    if (k === 'codigo') el.innerHTML = `<div class="scan"><label>Unidad asignada <b class="code">FX3-02</b></label>
-      <div class="scan-in"><span class="code">FX3-03</span><em>escaneado</em></div>
-      <p class="warn" role="alert">FX3-03 no es la unidad asignada. Entrega FX3-02 o cambia la asignación antes de continuar.</p></div>`;
+    if (k === 'codigo') el.innerHTML = `<div class="scan"><label for="try-code">Unidad asignada <b class="code">FX3-02</b></label>
+      <div class="scan-in"><input id="try-code" class="code" data-x="code" value="FX3-03" autocomplete="off" spellcheck="false" aria-describedby="try-msg"><em>escanea o escribe</em></div>
+      <p id="try-msg" class="warn" role="status">FX3-03 no es la unidad asignada. Entrega FX3-02 o cambia la asignación antes de continuar.</p></div>`;
     if (k === 'comprobante') el.innerHTML = receipt(S.res.find(r => r.id === 'r-luc'), true);
-    if (k === 'carrito') el.innerHTML = `<div class="mini-cart"><h4>Mi reserva</h4><ul>${[['fx3', 1], ['sm7', 2], ['tripode', 1], ['podcast', 0]].map(([id, n]) => { const it = item(id);
-      return `<li>${it.img ? `<img src="img/${it.img}" alt="" width="64" height="48">` : ''}<b>${it.name}</b><span class="code">${n ? '× ' + n : '10:00–12:00'}</span></li>`; }).join('')}</ul>
-      <p class="small">Motivo: episodio piloto de Podcast II</p><span class="btn fake" aria-hidden="true">Enviar reserva</span></div>`;
+    if (k === 'puntaje') { const us = ['u-cam', 'u-val', 'u-mat', 'u-die'].map(user);
+      el.innerHTML = us.map(u => `<li><button class="urow" data-x="user" aria-expanded="false"><span><b>${esc(u.name)}</b><small>${u.incidents.length ? u.incidents.length + (u.incidents.length > 1 ? ' incidencias' : ' incidencia') : 'Sin incidencias'}${u.state !== 'activo' ? ` · <em class="ustate ${u.state}">${u.state}</em>` : ''}</small></span>${stars(u.stars)}</button>
+        <div class="uinc" hidden>${u.incidents.length ? `<ul>${u.incidents.map(i => `<li>${esc(i.text)} <span class="code">${String(i.delta).replace('.', ',')}</span></li>`).join('')}</ul>` : '<p>Devuelve todo completo y a tiempo. Su puntaje sube con cada préstamo así.</p>'}
+        ${u.state !== 'activo' || u.incidents.length ? `<a class="wa" href="${wa(u)}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}</div></li>`).join(''); }
+    if (k === 'carrito') el.innerHTML = miniCart();
     if (k === 'real') el.innerHTML = `<div class="race"><div class="race-a"><small class="code">10:41:07 · Valentina</small><b>Grabadora Zoom H6</b><div class="avail">${squares(1, 3)}<span>1 de 3 libres</span></div><em class="ok">Reserva enviada: la unidad queda apartada</em></div>
       <div class="race-b"><small class="code">10:41:09 · Mateo</small><b>Grabadora Zoom H6</b><div class="avail">${squares(0, 3)}<span>Sin unidades libres para estas fechas</span></div><em class="err">Lo ve antes de enviar y elige otra fecha</em></div></div>`;
-    if (k === 'pcs') { const lab = item('lab'); const taken = new Set(['PC-03', 'PC-04', 'PC-05', 'PC-06', 'PC-07', 'PC-08']), mine = new Set(['PC-11', 'PC-12']);
-      el.innerHTML = `<div class="mini-lab">${photo(lab)}<div><b>${lab.name}</b><p class="small">10:30–12:30 · elige tus computadoras</p><div class="pcs">${lab.pcs.map(p => `<span class="code ${taken.has(p) ? 'taken' : mine.has(p) ? 'mine' : ''}">${p.slice(3)}</span>`).join('')}</div>
-        <small class="legend"><i class="l-free"></i>libre <i class="l-mine"></i>las tuyas <i class="l-taken"></i>ocupada</small>
+    if (k === 'pcs') { const lab = item('lab'), taken = new Set(['PC-03', 'PC-04', 'PC-05', 'PC-06', 'PC-07', 'PC-08']);
+      el.innerHTML = `<div class="mini-lab">${photo(lab)}<div><b>${lab.name}</b><p class="small">10:30–12:30 · elige tus computadoras</p><div class="pcs">${lab.pcs.map(p => taken.has(p)
+          ? `<button class="code" disabled title="Ocupada: taller de Andrés Vela">${p.slice(3)}</button>`
+          : `<button class="code" data-x="pc" data-id="${p}" aria-pressed="${LS.pcs.has(p)}" aria-label="Computadora ${p}">${p.slice(3)}</button>`).join('')}</div>
+        <p class="small pc-count" aria-live="polite">${LS.pcs.size ? `Elegiste ${LS.pcs.size} ${LS.pcs.size === 1 ? 'computadora' : 'computadoras'}: ${[...LS.pcs].sort().join(', ')}` : 'Elige al menos una: el laboratorio se reserva con la computadora exacta.'}</p>
         <p class="who-only"><b>Estudio de TV</b> · solo profesores</p></div></div>`; }
-    if (k === 'vivo') { const rs = S.res.filter(r => HOLDING.includes(r.state)).slice(0, 5);
-      el.innerHTML = `<div class="mini-panel"><div class="mp-h"><b>Panel del día</b><span class="live"><i></i>en vivo</span></div><ul>${rs.map(r => `<li><span class="code">${r.code}</span><b>${esc(user(r.userId).name)}</b>${tag(r.state)}</li>`).join('')}</ul></div>`; }
+    if (k === 'vivo') { const rs = S.res.filter(r => HOLDING.includes(r.state)).slice(0, 4);
+      el.innerHTML = `<div class="mini-panel"><div class="mp-h"><b>Panel del día</b><span class="live"><i></i>en vivo</span></div><ul class="mp-list">${rs.map(r => `<li><span class="code">${r.code}</span><b>${esc(user(r.userId).name)}</b>${tag(r.state)}</li>`).join('')}</ul>
+        <button class="btn-2 sm" data-x="arrive">Simular: llega una reserva</button></div>`; }
     if (k === 'reglas') el.innerHTML = `<ul class="rules">
       <li><b class="code">08:30–17:20</b><span>Retiros y devoluciones, de lunes a viernes. Se reserva a cualquier hora.</span></li>
       <li><b class="code">24 h</b><span>Todas las horas en formato de 24 horas: nadie confunde la mañana con la tarde.</span></li>
@@ -166,10 +189,30 @@ function showcase() {
       <li><b class="code">1 semestre</b><span>Duración máxima, según el motivo de cada reserva.</span></li>
       <li><b class="code">kits</b><span>Cada kit lleva su lista de pilas, cables y accesorios, que se revisa al volver.</span></li>
       <li><b class="code">mantenimiento</b><span>Una unidad en mantenimiento o dañada sale del catálogo hasta que la bodega la libere.</span></li></ul>`;
-    if (k === 'puntaje') { const us = ['u-cam', 'u-val', 'u-mat', 'u-die'].map(user);
-      el.innerHTML = us.map(u => `<li><span><b>${esc(u.name)}</b><small>${u.incidents.length ? u.incidents.length + (u.incidents.length > 1 ? ' incidencias' : ' incidencia') : 'Sin incidencias'}${u.state !== 'activo' ? ` · <em class="ustate ${u.state}">${u.state}</em>` : ''}</small></span>${stars(u.stars)}</li>`).join(''); }
   });
 }
+const NAMES = [['Sofía Andrade', 'Canon EOS R6 · Trípode'], ['Martín Cueva', 'Meta Quest 2 × 4'], ['Ana Lucía Paz', 'Estudio Podcast · Shure SM7B × 2']];
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-x]'); if (!b || b.tagName === 'INPUT') return;
+  const x = b.dataset.x, id = b.dataset.id;
+  if (x === 'unit') { b.closest('.units').querySelectorAll('[aria-pressed=true]').forEach(o => o.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+    const p = b.closest('.mini-card').querySelector('.unit-info'); p.innerHTML = unitInfo(id); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }
+  if (x === 'cinc' || x === 'cdec') { LS.cart[id] = Math.max(0, Math.min(4, LS.cart[id] + (x === 'cinc' ? 1 : -1))); const host = b.closest('[data-show]'); host.innerHTML = miniCart(); host.querySelector(`[data-x="${x}"][data-id="${id}"]`)?.focus(); }
+  if (x === 'pc') { LS.pcs.has(id) ? LS.pcs.delete(id) : LS.pcs.add(id); b.setAttribute('aria-pressed', LS.pcs.has(id));
+    b.closest('.mini-lab').querySelector('.pc-count').textContent = LS.pcs.size ? `Elegiste ${LS.pcs.size} ${LS.pcs.size === 1 ? 'computadora' : 'computadoras'}: ${[...LS.pcs].sort().join(', ')}` : 'Elige al menos una: el laboratorio se reserva con la computadora exacta.'; }
+  if (x === 'user') { const open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', !open); b.nextElementSibling.hidden = open; }
+  if (x === 'arrive') { const [n, what] = NAMES[LS.arrivals++ % NAMES.length], list = b.closest('.mini-panel').querySelector('.mp-list');
+    list.insertAdjacentHTML('afterbegin', `<li class="fresh"><span class="code">${B.prefix}-${2800 + LS.arrivals}</span><b>${n}</b>${tag('revision')}</li>`);
+    if (list.children.length > 5) list.lastElementChild.remove(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (t.dataset.x !== 'code') return;
+  const v = t.value.trim().toUpperCase(), msg = $('#try-msg'), box = t.closest('.scan-in');
+  if (!v) { msg.className = 'small'; msg.textContent = 'Escanea o escribe el código de la unidad que entregas.'; box.dataset.ok = ''; return; }
+  const ok = v === 'FX3-02'; box.dataset.ok = ok ? 'yes' : 'no';
+  msg.className = ok ? 'okbox' : 'warn';
+  msg.textContent = ok ? 'Coincide. Puedes entregar FX3-02.' : `${v} no es la unidad asignada. Entrega FX3-02 o cambia la asignación antes de continuar.`;
+});
 
 // ---------- comprobante ----------
 function receipt(r, compact = false) {

@@ -160,3 +160,10 @@ body { background: radial-gradient(1400px 700px at 15% -5%, color-mix(in srgb, #
 .t-vivo .tile-t h3 em { color: #FF5CA8; }
 .t-real .race > div { box-shadow: 0 1px 2px rgb(22 26 38 / .06), 0 14px 30px -18px rgb(22 26 38 / .4); }
 @media (prefers-reduced-motion: reduce) { .tile:hover { transform: none; } }
+
+/* trama: se funde con el papel por todos los lados, sin bordes cortados */
+.hero iframe.ground { inset: 0; width: 100%; height: 100%; opacity: 1;
+  -webkit-mask-image: radial-gradient(75% 85% at 72% 92%, #000 30%, transparent 72%); mask-image: radial-gradient(75% 85% at 72% 92%, #000 30%, transparent 72%); }
+@media (max-width: 860px) { .hero iframe.ground { height: 60%; -webkit-mask-image: radial-gradient(90% 80% at 60% 60%, #000 30%, transparent 75%); mask-image: radial-gradient(90% 80% at 60% 60%, #000 30%, transparent 75%); } }
+/* menos trabajo para la tarjeta gráfica: sin desenfoques en vivo sobre el contenido */
+.top { backdrop-filter: none; background: color-mix(in srgb, var(--paper) 96%, transparent); }
