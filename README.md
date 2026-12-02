@@ -29,9 +29,14 @@ el repositorio: se guarda fuera, en `Avance 3/catalogo_demo/`, y la llave de adm
 
 ```sh
 npm run importar -- "../Avance 3/catalogo_demo" --llave "../private/<llave>.json"   # carga o restaura el catálogo
+npm run crear-cuenta -- <correo USFQ> "<nombre>" admin --llave "../private/<llave>.json"   # da de alta a alguien
 npm run vista-previa   # publica en una URL temporal de Firebase (30 días), nunca en el dominio oficial
-npm run emulador       # opcional: Firestore local para probar sin tocar los datos reales (?catalogo=emulador)
+npm run emulador       # opcional, para probar las reglas: npm run probar-reglas (?firebase=emulador en el portal)
 ```
+
+**Cuentas reales.** Quien está dado de alta en `cuentas/` pulsa «Activar mi cuenta», elige su contraseña y confirma
+su correo. La bodega da de alta a los demás desde su página «Cuentas». Las cuentas demo siguen funcionando, sin
+guardar nada en Firebase.
 
 **Recorrido principal:** como Estudiante, añade la Sony FX3 y el Micrófono Shure SM7B, escribe el motivo y envía. Pulsa
 «Verla llegar a la bodega, como administrador»: en el panel del día ábrela, apruébala y mira el comprobante. En «Listas

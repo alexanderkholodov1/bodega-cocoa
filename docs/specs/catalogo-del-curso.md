@@ -6,10 +6,11 @@ conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules`, `scrip
 
 ## Comportamiento
 
-- Al abrir el portal (`app.html`), `cargarCatalogo()` lee las tablas del catálogo de Firestore, en el proyecto
-  `bodega-cocoa`. Si tiene productos, sobre las tarjetas una línea dice «Catálogo demo del curso: N artículos, leídos
+- Al abrir el portal (`app.html`), `cargarCatalogo()` lee un solo documento de Firestore, `catalogo/actual`: las
+  tablas del catálogo compiladas por `npm run importar`, sin las series (una lectura por visita: el plan gratuito
+  permite 50 000 al día). Las tablas completas, con las series, solo las lee la bodega. Si tiene productos, sobre las tarjetas una línea dice «Catálogo demo del curso: N artículos, leídos
   de Firebase». Si Firestore no responde en 8 segundos, está vacío o falla, el portal usa el catálogo inventado de la
-  demo, sin errores a la vista. `?catalogo=demo` fuerza la demo; `?catalogo=emulador` lee de los emuladores locales.
+  demo, sin errores a la vista. `?catalogo=demo` fuerza la demo; `?firebase=emulador` usa los emuladores locales.
 - La portada (`index.html`) siempre usa la demo: sus piezas cuentan historias de artículos concretos (los 17 visores).
 - Las fichas de categoría son las categorías del catálogo que tienen productos, en orden alfabético, más «Kits» y
   «Espacios».
@@ -20,7 +21,7 @@ conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules`, `scrip
   (código `K` + su número de EZRentOut) y su contenido de `kit_items`.
 - **Código de cada unidad:** el número de activo de EZRentOut (`legacy_id`), que tienen las 100 unidades y que la bodega
   ya usa; la serie falta en 19 y llega a 35 caracteres. En «Listas para retirar», cada unidad asignada muestra su serie
-  debajo del código para comprobar.
+  debajo del código para comprobar; con una cuenta real, la serie viene de `assets`, que solo lee la bodega.
 - **Espacios:** no están en el catálogo del curso; son los de la demo (D-15).
 - **Reservas de ejemplo:** las mismas historias de la demo (una vencida, una por revisar, una lista para retirar…), con
   artículos reales: `elenco()` elige para cada papel un producto con unidades suficientes.
