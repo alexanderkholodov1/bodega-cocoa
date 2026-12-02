@@ -221,7 +221,7 @@ function receipt(r, compact = false) {
     return `<tr><td>${esc(it.name)}</td><td class="code">${l.units.length ? l.units.join(', ') : `${l.qty} u.`}</td></tr>`; }).join('')
     + r.spaces.map(s => { const it = item(s.itemId); return `<tr><td>${esc(it.name)}</td><td class="code">${s.pcs.length ? s.pcs.join(', ') : 'Espacio'}</td></tr>`; }).join('');
   return `<article class="receipt${compact ? ' compact' : ''}" aria-label="Comprobante ${r.code}">
-    <header><span>${esc(B.receiptHead)}</span><b class="code rc">${r.code}</b></header>
+    <header><span>${B.receiptLogo ? `<img class="rlogo" src="${B.receiptLogo}" alt="USFQ" width="76" height="24"> Bodega COCOA` : esc(B.receiptHead)}</span><b class="code rc">${r.code}</b></header>
     <dl><div><dt>Quién</dt><dd>${esc(u.name)}</dd></div><div><dt>Para qué</dt><dd>${esc(r.motivo)}</dd></div>
     <div><dt>Retiro</dt><dd>${dayLong(r.from)}, ${hm(r.from)}</dd></div><div><dt>Devolución</dt><dd>${dayLong(r.to)}, ${hm(r.to)}</dd></div></dl>
     <table><thead><tr><th>Artículo</th><th>Unidades</th></tr></thead><tbody>${rows}</tbody></table>

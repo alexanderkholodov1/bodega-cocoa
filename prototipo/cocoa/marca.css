@@ -162,3 +162,9 @@ footer.site b { color: #fff; }
 .acct-card { grid-template-columns: 11.5rem 1fr; }
 @media (max-width: 860px) { .acct-card { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .login-art .login-quote { right: auto; max-width: 75%; padding: 14px 18px; } .login-art .login-quote p { font-size: 1.1rem; } .login-art .login-quote::after { display: none; } }
+/* imagotipo oficial de la USFQ en la barra, separado del nombre de la bodega por un filete */
+.top img.imago { height: 34px; width: auto; border: 0; padding: 0; display: block; }
+.brand-sep { width: 1px; height: 34px; background: rgb(255 255 255 / .35); }
+.receipt .rlogo { height: 22px; width: auto; vertical-align: -5px; margin-right: .35rem; }
+:root[data-theme="dark"] .modal .receipt .rlogo { filter: none; }
+@media (max-width: 480px) { .top .enter { display: none; } .top img.imago { height: 28px; } .brand-sep { height: 28px; } .brand { gap: .6rem; } }

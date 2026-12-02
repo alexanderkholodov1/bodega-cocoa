@@ -16,6 +16,7 @@ for (const [site, opt] of Object.entries(SITES)) {
   mkdirSync(out, { recursive: true });
   cpSync(join(here, 'comun'), out, { recursive: true });
   for (const f of ['index.html', 'app.html', 'marca.css', 'marca.js']) cpSync(join(here, site, f), join(out, f));
+  if (existsSync(join(here, site, 'img'))) cpSync(join(here, site, 'img'), join(out, 'img'), { recursive: true });
   if (opt.escenas) cpSync(join(here, '..', 'docs', 'diseno', 'escenas'), join(out, 'escenas'), { recursive: true });
 }
 
