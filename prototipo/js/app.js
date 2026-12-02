@@ -2,10 +2,15 @@
 // Contiene: las secciones de la portada (lo que la plataforma propone, desde las decisiones del cliente) y una
 // demostración que funciona: catálogo, carrito y envío como estudiante; panel del día y aprobación como bodega.
 // El estado vive en localStorage; dos pestañas abiertas se actualizan solas entre sí (evento storage).
-import { CATEGORIAS, HORARIO, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso } from './data.js';
+// El catálogo del portal sale de catalogo.js: el del curso, desde Firebase, o el inventado de la demo.
+import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
+import { cargarCatalogo } from './catalogo.js';
+
+// La portada siempre muestra la demo; el portal carga el catálogo del curso si hay emulador con datos.
+const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = 'bodega-cocoa-prototipo-v3';
+const KEY = `bodega-cocoa-prototipo-v3:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -19,18 +24,19 @@ const STATES = {
 // ---------- estado ----------
 function fresh() {
   const t1 = workday(1);
-  return { items: seedItems(), users: seedUsers(), res: seedReservations(B.prefix), seq: 2700,
+  return { items: CAT.items, users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700,
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
 let S = load();
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) return s; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) return { ...s, items: CAT.items }; } catch {}
   return fresh();
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+// Los artículos no se guardan: vienen siempre del catálogo, así una importación nueva se ve al recargar.
+function save() { localStorage.setItem(KEY, JSON.stringify({ ...S, items: undefined })); }
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return;
-  const before = new Set(S.res.map(r => r.id)); S = JSON.parse(e.newValue);
+  const before = new Set(S.res.map(r => r.id)); S = { ...JSON.parse(e.newValue), items: CAT.items };
   const nuevas = S.res.filter(r => !before.has(r.id));
   render(); nuevas.forEach(r => { flashRow(r.id); if (S.view === 'bodega') toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar.`); });
 });
@@ -79,8 +85,8 @@ function squares(free, total) {
   const n = total;
   return `<span class="sq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < free ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-const photo = (it, cls = '') => it.img
-  ? `<img class="ph ${cls}" src="img/${it.img}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
+const photo = (it, cls = '') => it.img || it.src
+  ? `<img class="ph ${cls}" src="${it.src ? esc(it.src) : `img/${it.img}`}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
   : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`;
 const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
 
@@ -252,7 +258,7 @@ function studentView() {
       <p class="avail">${free ? `${squares(free, total)}<span>${free} de ${total} libres</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
       ${line ? `<div class="stepper"><button data-act="dec" data-id="${it.id}" aria-label="Uno menos">−</button><b>${line.qty}</b><button data-act="inc" data-id="${it.id}" aria-label="Uno más" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
-      ${it.id === 'h6' && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
+      ${it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
   }).join('') || `<p class="empty">Nada coincide con «${esc(query)}». Prueba con otra palabra o mira todo el catálogo.</p>`;
   return `<div class="shop"><div class="cat">
     <div class="when"><label>Retiro<span><input type="date" name="fromD" value="${dateIn(c.from)}">${timeSel('fromT', c.from)}</span></label>
@@ -260,7 +266,8 @@ function studentView() {
       <label class="search">Buscar<input type="search" name="q" value="${esc(query)}" placeholder="Cámara, micrófono, estudio…"></label></div>
     <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
-    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CATEGORIAS].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CAT.categorias].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
+    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo demo del curso: ${S.items.filter(i => i.type !== 'espacio').length} artículos, leídos de Firebase.</p>` : ''}
     <div class="grid">${cards}</div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
@@ -356,7 +363,8 @@ function reqRow(r) {
     const all = r.lines.flatMap(l => l.units);
     body = `<div class="req-b"><p class="small">Escanea o escribe el código de cada unidad que entregas.</p>
       ${all.map(code => { const v = scanning[r.id + code] || ''; const bad = v && v.toUpperCase() !== code;
-        return `<label class="scanrow"><span>Asignada <b class="code">${code}</b></span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '')}…" autocomplete="off">
+        const serial = r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean);
+        return `<label class="scanrow"><span>Asignada <b class="code">${code}</b>${serial ? ` <small>serie <span class="code">${esc(serial)}</span></small>` : ''}</span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'N.º de activo'}…" autocomplete="off">
           ${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
       <div class="row"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button><button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button></div></div>`;
   }
@@ -372,7 +380,7 @@ function assign(r) {
 function arrive() {
   const t1 = workday(1), n = S.res.filter(r => r.userId === 'u-val' && r.motivo.startsWith('Rodaje')).length;
   const r = { id: 'r-' + Date.now(), code: `${B.prefix}-${S.seq++}`, userId: n % 2 ? 'u-and' : 'u-val', state: 'revision', created: Date.now(), from: at(t1, '11:00'), to: at(t1, '16:30'),
-    motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: 'bmpcc', qty: 1, units: [] }, { itemId: 'sm7', qty: 2, units: [] }, { itemId: 'tripode', qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
+    motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: CAT.cast.cam2, qty: 1, units: [] }, { itemId: CAT.cast.mic, qty: 2, units: [] }, { itemId: CAT.cast.lote, qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
   S.res.unshift(r); save(); render(); flashRow(r.id); toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar. Los administradores también reciben un correo.`);
 }
 function exportCsv() {
@@ -483,8 +491,8 @@ document.addEventListener('click', e => {
     case 'pc': { const lab = c.lines.find(l => item(l.itemId).pcs); lab.pcs = lab.pcs.includes(id) ? lab.pcs.filter(p => p !== id) : [...lab.pcs, id]; errors.pcs = ''; break; }
     case 'later': toast('Cambia las fechas de retiro y devolución arriba: la disponibilidad se recalcula al instante.'); $('[name=fromD]')?.focus(); return;
     case 'rival': S.res.push({ id: 'r-rival', code: `${B.prefix}-${S.seq++}`, userId: 'u-val', state: 'revision', created: Date.now(), from: c.from, to: c.to, motivo: 'Entrevista urgente', nota: '',
-        lines: [{ itemId: 'h6', qty: 1, units: [] }], spaces: [], history: [] }); S.rival = true;
-      toast('Valentina acaba de reservar la última Zoom H6 para las mismas fechas. Mira tu reserva: nadie se queda con la misma unidad.'); break;
+        lines: [{ itemId: CAT.cast.audio, qty: 1, units: [] }], spaces: [], history: [] }); S.rival = true;
+      toast(`Valentina acaba de reservar la última unidad de ${item(CAT.cast.audio).name} para las mismas fechas. Mira tu reserva: nadie se queda con la misma unidad.`); break;
     case 'send': if (!validate()) { update('small'); requestAnimationFrame(() => $('#portal .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
       send(true); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'again': sent = null; break;

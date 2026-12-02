@@ -105,7 +105,16 @@ export function workday(n, base = new Date()) {
   return Math.round((new Date(iso(d)) - new Date(iso(base))) / 864e5);
 }
 
-export function seedReservations(prefix) {
+// El papel de cada artículo en las reservas de ejemplo. Con el catálogo del curso, catalogo.js elige artículos reales
+// para cada papel; así las mismas historias (una vencida, una por revisar, una lista para retirar…) funcionan con
+// cualquier catálogo.
+export const DEMO_CAST = { cam: 'fx3', foto: 'r6', audio: 'h6', estab: 'ronin', multi: 'quest', cam2: 'bmpcc', mic: 'sm7',
+  lote: 'tripode', lote2: 'hdmi', kit: 'kit-ent', tv: 'tv', lab: 'lab' };
+
+export function seedReservations(prefix, items, cast = DEMO_CAST) {
+  const U = (role, ...idx) => idx.map(i => items.find(x => x.id === cast[role]).units[i].code);
+  const I = role => cast[role];
+  const N = role => items.find(x => x.id === cast[role]).name;
   const now = Date.now();
   const t1 = workday(1), t2 = workday(2);
   const mins = m => now + m * 60e3;
@@ -115,43 +124,43 @@ export function seedReservations(prefix) {
   return [
     { id: 'r-mat', code: code(), userId: 'u-mat', state: 'vencida', created: at(-3, '11:02'), from: at(-1, '09:00'), to: Math.min(mins(-35), at(0, '17:20')),
       motivo: 'Reportaje para Periodismo Audiovisual', nota: '', approvedBy: 'Paula Andrade',
-      lines: [{ itemId: 'r6', qty: 1, units: ['R6-02'] }, { itemId: 'h6', qty: 1, units: ['H6-01'] }], spaces: [],
-      history: [H(at(-3, '11:02'), 'Enviada'), H(at(-3, '12:15'), 'Aprobada por Paula Andrade'), H(at(-1, '09:04'), 'Retirada: R6-02, H6-01'), H(mins(-20), 'Vencida: pasó la tolerancia de 15 min')] },
+      lines: [{ itemId: I('foto'), qty: 1, units: U('foto', 1) }, { itemId: I('audio'), qty: 1, units: U('audio', 0) }], spaces: [],
+      history: [H(at(-3, '11:02'), 'Enviada'), H(at(-3, '12:15'), 'Aprobada por Paula Andrade'), H(at(-1, '09:04'), `Retirada: ${[...U('foto', 1), ...U('audio', 0)].join(', ')}`), H(mins(-20), 'Vencida: pasó la tolerancia de 15 min')] },
     { id: 'r-val1', code: code(), userId: 'u-val', state: 'revision', created: mins(-25), from: at(0, '16:00'), to: at(t1, '12:00'),
       motivo: 'Cortometraje de Cine II', nota: 'Retira mi compañera Sofía; yo firmo el comprobante.',
-      lines: [{ itemId: 'fx3', qty: 1, units: [] }, { itemId: 'ronin', qty: 1, units: [] }, { itemId: 'tripode', qty: 2, units: [] }], spaces: [],
+      lines: [{ itemId: I('cam'), qty: 1, units: [] }, { itemId: I('estab'), qty: 1, units: [] }, { itemId: I('lote'), qty: 2, units: [] }], spaces: [],
       history: [H(mins(-25), 'Enviada')] },
     { id: 'r-luc', code: code(), userId: 'u-luc', state: 'aprobada', created: at(-2, '08:40'), from: at(0, '15:30'), to: at(0, '17:20'),
       motivo: 'Clase de Dirección de Fotografía', nota: '', approvedBy: 'Jorge Cevallos',
-      lines: [{ itemId: 'fx3', qty: 2, units: ['FX3-01', 'FX3-03'] }], spaces: [{ itemId: 'tv', date: iso(new Date()), blocks: [7, 8], pcs: [] }],
+      lines: [{ itemId: I('cam'), qty: 2, units: U('cam', 0, 2) }], spaces: [{ itemId: I('tv'), date: iso(new Date()), blocks: [7, 8], pcs: [] }],
       history: [H(at(-2, '08:40'), 'Enviada'), H(at(-2, '09:10'), 'Aprobada por Jorge Cevallos')] },
     { id: 'r-cam1', code: code(), userId: 'u-cam', state: 'curso', created: at(-2, '19:30'), from: at(-1, '10:00'), to: at(0, '17:00'),
       motivo: 'Instalación de realidad virtual para Arte Digital', nota: '', approvedBy: 'Paula Andrade',
-      lines: [{ itemId: 'quest', qty: 3, units: ['QST-02', 'QST-05', 'QST-06'] }, { itemId: 'hdmi', qty: 2, units: [] }], spaces: [],
-      history: [H(at(-2, '19:30'), 'Enviada'), H(at(-1, '08:45'), 'Aprobada por Paula Andrade'), H(at(-1, '10:06'), 'Retirada: QST-02, QST-05, QST-06')] },
+      lines: [{ itemId: I('multi'), qty: 3, units: U('multi', 1, 4, 5) }, { itemId: I('lote2'), qty: 2, units: [] }], spaces: [],
+      history: [H(at(-2, '19:30'), 'Enviada'), H(at(-1, '08:45'), 'Aprobada por Paula Andrade'), H(at(-1, '10:06'), `Retirada: ${U('multi', 1, 4, 5).join(', ')}`)] },
     { id: 'r-val2', code: code(), userId: 'u-val', state: 'aprobada', created: at(-1, '16:00'), from: at(t1, '09:00'), to: at(t2, '13:00'),
       motivo: 'Entrevistas para el documental de fin de semestre', nota: '', approvedBy: 'Paula Andrade',
-      lines: [{ itemId: 'h6', qty: 1, units: ['H6-02'] }, { itemId: 'kit-ent', qty: 1, units: ['KENT-01'] }], spaces: [],
+      lines: [{ itemId: I('audio'), qty: 1, units: U('audio', 1) }, { itemId: I('kit'), qty: 1, units: U('kit', 0) }], spaces: [],
       history: [H(at(-1, '16:00'), 'Enviada'), H(at(-1, '16:40'), 'Aprobada por Paula Andrade')] },
     { id: 'r-and', code: code(), userId: 'u-and', state: 'revision', created: mins(-70), from: at(t1, '10:30'), to: at(t1, '12:30'),
       motivo: 'Taller de edición, Montaje I', nota: 'Seis estudiantes; necesitamos las computadoras con DaVinci.',
-      lines: [], spaces: [{ itemId: 'lab', date: iso(new Date(at(t1, '10:30'))), blocks: [2, 3], pcs: ['PC-03', 'PC-04', 'PC-05', 'PC-06', 'PC-07', 'PC-08'] }],
+      lines: [], spaces: [{ itemId: I('lab'), date: iso(new Date(at(t1, '10:30'))), blocks: [2, 3], pcs: ['PC-03', 'PC-04', 'PC-05', 'PC-06', 'PC-07', 'PC-08'] }],
       history: [H(mins(-70), 'Enviada')] },
     { id: 'r-cam2', code: code(), userId: 'u-cam', state: 'devuelta', created: at(-12, '10:00'), from: at(-9, '09:00'), to: at(-8, '16:00'),
       motivo: 'Práctica de Fotografía II', nota: '', approvedBy: 'Jorge Cevallos',
-      lines: [{ itemId: 'r6', qty: 1, units: ['R6-01'] }], spaces: [],
-      history: [H(at(-12, '10:00'), 'Enviada'), H(at(-12, '11:00'), 'Aprobada'), H(at(-9, '09:03'), 'Retirada: R6-01'), H(at(-8, '15:48'), 'Devuelta completa y a tiempo')] },
+      lines: [{ itemId: I('foto'), qty: 1, units: U('foto', 0) }], spaces: [],
+      history: [H(at(-12, '10:00'), 'Enviada'), H(at(-12, '11:00'), 'Aprobada'), H(at(-9, '09:03'), `Retirada: ${U('foto', 0)[0]}`), H(at(-8, '15:48'), 'Devuelta completa y a tiempo')] },
     { id: 'r-cam3', code: code(), userId: 'u-cam', state: 'rechazada', created: at(-6, '18:20'), from: at(-4, '09:00'), to: at(-2, '17:00'),
-      motivo: 'Videoclip independiente', nota: '', rejectReason: 'Las Sony FX3 están comprometidas para los rodajes de Cine III esa semana. Te sugerimos la Blackmagic Pocket 4K para esas fechas.',
-      lines: [{ itemId: 'fx3', qty: 2, units: [] }], spaces: [],
+      motivo: 'Videoclip independiente', nota: '', rejectReason: `Las unidades de ${N('cam')} están comprometidas para los rodajes de Cine III esa semana. Te sugerimos ${N('cam2')} para esas fechas.`,
+      lines: [{ itemId: I('cam'), qty: 2, units: [] }], spaces: [],
       history: [H(at(-6, '18:20'), 'Enviada'), H(at(-5, '08:50'), 'Rechazada por Jorge Cevallos')] },
     { id: 'r-die', code: code(), userId: 'u-die', state: 'noretiro', created: at(-22, '09:00'), from: at(-20, '10:00'), to: at(-19, '12:00'),
       motivo: 'Proyecto de Cine I', nota: '', approvedBy: 'Paula Andrade',
-      lines: [{ itemId: 'ronin', qty: 1, units: ['RON-02'] }], spaces: [],
+      lines: [{ itemId: I('estab'), qty: 1, units: U('estab', 1) }], spaces: [],
       history: [H(at(-22, '09:00'), 'Enviada'), H(at(-21, '09:00'), 'Aprobada'), H(at(-20, '10:30'), 'No retirada: las unidades se liberaron')] },
     { id: 'r-val3', code: code(), userId: 'u-val', state: 'cancelada', created: at(-8, '14:00'), from: at(-5, '09:00'), to: at(-5, '17:00'),
       motivo: 'Sesión de fotos de producto', nota: '',
-      lines: [{ itemId: 'r6', qty: 1, units: [] }], spaces: [],
+      lines: [{ itemId: I('foto'), qty: 1, units: [] }], spaces: [],
       history: [H(at(-8, '14:00'), 'Enviada'), H(at(-7, '10:00'), 'Cancelada por Valentina Ruiz')] },
   ];
 }

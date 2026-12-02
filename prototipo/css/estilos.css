@@ -208,7 +208,8 @@ textarea { resize: vertical; }
 .inc { margin: 0; padding-left: 1.1rem; font-size: var(--t-small); color: var(--ink-soft); }
 .mod { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
 .mod li { display: grid; grid-template-columns: 1fr auto auto; gap: .8rem; align-items: center; }
-.scanrow { grid-template-columns: 9rem 10rem 1fr; align-items: center; font-weight: 400; }
+.scanrow { grid-template-columns: 11rem 10rem 1fr; align-items: center; font-weight: 400; }
+.scanrow small { display: block; font-size: .78rem; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .scanrow { grid-template-columns: 1fr; } }
 .agenda li { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; background: var(--sheet); border-radius: var(--r-field); padding: .6rem .8rem; box-shadow: var(--shadow); }
 .overdue { background: var(--st-overdue-bg); color: var(--ink); border-radius: var(--r-card); padding: 1rem; display: grid; gap: .4rem; }
@@ -537,3 +538,10 @@ footer.site b { color: #fff; }
 
 /* botones desactivados: siempre se ve que no responden */
 .btn:disabled, .btn-2:disabled { opacity: .45; cursor: not-allowed; }
+
+/* En el celular, las categorías van en una fila que se desliza: el catálogo del curso tiene quince */
+@media (max-width: 640px) {
+  .shop > .cat { min-width: 0; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .chips .chip { flex: none; }
+}
