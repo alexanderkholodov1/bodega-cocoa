@@ -1,0 +1,83 @@
+# E2 · Catálogo y reserva
+
+## H2.1 · Encontrar un equipo y ver si está libre
+
+**Como** estudiante, **quiero** buscar por nombre o categoría y ver cuántas unidades quedan para mis fechas **para**
+saber al instante si puedo reservarlo.
+
+- Alcance §3.3 · Reglas 5, 6, 10 · Spec [`catalogo.md`](../specs/catalogo.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | el catálogo abierto | escribo «micrófono» en el buscador | solo veo los artículos cuyo nombre o área (Cine, Audio…) lo contienen |
+| 2 | el catálogo abierto | elijo la categoría «Audio» | solo veo los artículos de audio |
+| 3 | 17 Meta Quest 2, uno en mantenimiento y uno dañado | miro su tarjeta | veo un solo artículo con «15 de 17 libres» (menos las apartadas en mis fechas) |
+| 4 | cambio la fecha de retiro o de devolución | suelto el control | la disponibilidad de todas las tarjetas se recalcula al instante |
+
+## H2.2 · Reservar varios artículos en una sola reserva
+
+**Como** estudiante, **quiero** añadir varios equipos y espacios con sus cantidades a una sola reserva **para** no
+hacer una reserva por cada cosa.
+
+- Alcance §3.5 · Reglas 7, 16 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | un artículo con unidades libres | pulso «Añadir a mi reserva» | aparece en «Mi reserva» con cantidad 1 y la tarjeta muestra − / + |
+| 2 | un artículo en mi reserva | pulso + hasta las unidades libres | el + se desactiva al llegar al máximo libre |
+| 3 | el Laboratorio MS-204 en mi reserva | elijo computadoras | veo cuáles elegí; las ocupadas no se pueden elegir |
+| 4 | soy estudiante | miro el Estudio de TV | dice «Solo profesores» y que se lo pida a mi profesor, sin botón para añadirlo |
+
+## H2.3 · Enviar la reserva con fechas válidas
+
+**Como** estudiante, **quiero** que el sistema me diga antes de enviar si algo no se puede **para** no enterarme cuando
+la bodega la rechace.
+
+- Alcance §3.5, §3.6 · Reglas 12 a 17 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | un retiro a menos de 2 horas | pulso «Enviar reserva» | veo que el retiro debe ser al menos 2 horas después |
+| 2 | un retiro o una devolución en sábado o domingo | pulso «Enviar reserva» | veo el horario de la bodega, de lunes a viernes de 08:30 a 17:20 |
+| 3 | una devolución después del 18 de diciembre | pulso «Enviar reserva» | veo que el préstamo dura como máximo hasta el fin del semestre |
+| 4 | el motivo vacío | pulso «Enviar reserva» | el campo motivo me pide para qué la uso |
+| 5 | todo válido | pulso «Enviar reserva» | veo «Recibimos tu reserva BC-…», en revisión, y que me avisarán por correo al aprobarla |
+
+## H2.4 · Nunca dos personas con la misma última unidad
+
+**Como** estudiante, **quiero** saber si otra persona se llevó la última unidad antes de que yo enviara **para** elegir
+otra fecha u otro equipo.
+
+- Alcance §3.6 · Regla 10 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** parcial (se comprueba en el
+  navegador; falta el servidor)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | tengo la última Zoom H6 en mi reserva sin enviar | otra persona envía una reserva con ella para mis fechas | mi reserva marca que no quedan unidades y no me deja enviar |
+| 2 | dos pestañas abiertas | envío una reserva en una | la otra muestra la disponibilidad nueva sin recargar |
+
+## H2.5 · Ver mis reservas y cancelar a tiempo
+
+**Como** estudiante, **quiero** ver mis reservas con lo que me falta y cancelar si ya no las necesito **para** liberar
+el equipo.
+
+- Alcance §3.7 · Regla 21 · Spec [`mis-reservas.md`](../specs/mis-reservas.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | tengo reservas | abro «Mis reservas» | las veo ordenadas: vencidas, en curso, aprobadas, en revisión y después el historial |
+| 2 | una reserva en curso | la miro | veo a qué hora devuelvo, o cuántos minutos faltan si queda menos de una hora |
+| 3 | una reserva aprobada a más de una hora del retiro | pulso «Cancelar» | pasa a cancelada y sus unidades quedan libres |
+| 4 | falta menos de una hora para el retiro | la miro | no hay botón de cancelar; dice que se lo pida a la bodega |
+| 5 | una reserva aprobada o en curso | pulso «Ver comprobante» | veo el comprobante listo para imprimir |
+
+## H2.6 · Ver la ficha con el calendario de un artículo
+
+**Como** estudiante, **quiero** ver las fotos, lo que incluye y un calendario de disponibilidad **para** elegir fechas
+en las que esté libre.
+
+- Alcance §3.4 · **Estado:** pendiente
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una tarjeta del catálogo | la abro | veo sus fotos, lo que incluye y un calendario con los días libres y ocupados |

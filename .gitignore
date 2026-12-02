@@ -7,3 +7,10 @@ node_modules/
 .env
 .env.*
 .DS_Store
+prototipo/dist/
+
+# Credenciales: la llave de Firebase vive fuera del repositorio, nunca aquí
+*firebase-adminsdk*.json
+serviceAccount*.json
+.firebase/
+firebase-debug.log

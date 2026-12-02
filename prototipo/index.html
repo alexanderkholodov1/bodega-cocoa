@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bodega COCOA · Préstamo de equipos y espacios · Prototipo</title>
+<meta name="description" content="Prototipo de la plataforma de reservas de la Bodega COCOA: varios equipos en una sola reserva, disponibilidad real y la unidad exacta por código.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23E11B22'/%3E%3Cpath d='M7 7h10v10' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@700;900&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img class="imago" src="img/usfq-white.svg" alt="USFQ" width="120" height="38"><i class="brand-sep" aria-hidden="true"></i><span><b>Bodega COCOA</b><span>Colegio de Comunicación y Artes Contemporáneas</span></span></a>
+  <nav aria-label="Secciones"><a href="#features">Qué cambia</a><a href="#lo-que-viene">Lo que viene</a></nav>
+  <span class="proto">Prototipo</span>
+  <a class="enter" href="app.html">Entrar</a>
+  <button id="theme" type="button" aria-pressed="false">Oscuro</button>
+</div></header>
+
+<main>
+  <section class="hero">
+    <div class="hero-t">
+      <span class="crumb">COCOA · Bodega</span>
+      <h1>Préstamo de equipos y espacios</h1>
+      <p class="sub">Reserva con certeza.</p>
+      <p class="lede">Cámaras, audio, realidad virtual, estudios y laboratorios del COCOA, en una sola reserva y con la unidad exacta que vas a recibir.</p>
+      <div class="accts"><p>Entra con una cuenta demo</p>
+        <div><a class="acct main" href="app.html?cuenta=estudiante">Estudiante</a><a class="acct" href="app.html?cuenta=profesor">Profesor</a><a class="acct" href="app.html?cuenta=bodega">Administrador</a></div></div>
+    </div>
+    <div class="hero-p"><img src="img/estudio-tv.jpg" alt="Cámara de estudio de televisión" width="960" height="636"></div>
+  </section>
+
+  <section class="block"><div class="wrap"><div><h2>Lo que la bodega pidió</h2><p>Cada sección responde a algo que la bodega nos contó en la visita: lo que hoy falla y cómo debe funcionar.</p></div><span class="arrow" aria-hidden="true">↘</span></div></section>
+
+  <div class="wrap bento" id="features"></div>
+
+  <section class="next" id="lo-que-viene"><div class="wrap">
+    <h2>Lo que viene</h2>
+    <p>La base está pensada para crecer con la bodega, solo para el COCOA.</p>
+    <ul class="roadmap" id="roadmap"></ul>
+    <p class="offer">Disponible para llevarlo a producción.</p>
+  </div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <p><b>Bodega COCOA · USFQ.</b> Diseñado y construido en la USFQ por Alexander Kholodov, Ingeniería en Computación.</p>
+  <p>Prototipo con datos de ejemplo: las personas, los números y los códigos son inventados. Imagotipo de la USFQ tomado de usfq.edu.ec; el logo del COCOA se colocará cuando lo entregue el Departamento de Comunicación.</p>
+  <p>Fotos de Wikimedia Commons: Sony FX3, Henry Söderlund, CC BY 2.0 · Meta Quest 2, Maximilian Prandstätter, CC BY 2.0 · Shure SM7, The Midnite Wolf, CC0 · Canon EOS R6, FBenjr123, CC BY-SA 4.0 · Blackmagic Pocket 4K, KKPCW, CC BY-SA 4.0 · Zoom H6, Tony Webster, CC BY 2.0 · DJI Ronin SC, NahidHossain, CC BY-SA 4.0 · Trípode, deavmi, CC BY-SA 4.0 · iMac, Jelican9, CC BY-SA 4.0 · Cámara de estudio, NJM2010, CC BY-SA 3.0 · Estudio de podcast, Myotus, CC BY 4.0.</p>
+</div></footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal"></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

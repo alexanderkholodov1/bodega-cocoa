@@ -1,0 +1,75 @@
+# E5 · Seguimiento y control
+
+## H5.1 · Ver el día de un vistazo, sin recargar
+
+**Como** administrador, **quiero** ver cuántas solicitudes, retiros, devoluciones y vencidas tengo hoy, y que lo nuevo
+llegue solo **para** no refrescar la página.
+
+- Alcance §3.11 · Regla 26 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (llega sola
+  entre pestañas del mismo navegador; falta el servidor)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | abro el panel | lo miro | veo los totales de hoy, las solicitudes por revisar, las listas para retirar, la agenda de hoy por hora y las vencidas |
+| 2 | el panel abierto | un estudiante envía una reserva | aparece arriba de «Solicitudes por revisar», resaltada, sin recargar |
+
+## H5.2 · Escribirle a quien no devolvió
+
+**Como** administrador, **quiero** escribirle por WhatsApp con un toque **para** recuperar lo que falta.
+
+- Alcance §3.13 · Regla 3 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (abre WhatsApp con
+  el mensaje; el número de cada persona llega con las cuentas reales)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una reserva vencida | pulso «Escribir por WhatsApp» | se abre WhatsApp con un saludo de la bodega para esa persona, dirigido a su número |
+
+## H5.3 · Bloqueo hasta devolver
+
+**Como** administrador, **quiero** que quien tiene algo vencido no pueda reservar **para** que devuelva primero.
+
+- Alcance §3.13 · Regla 30 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una persona bloqueada | entra al catálogo | puede verlo, ve por qué está bloqueada y no puede enviar reservas |
+| 2 | una persona suspendida | entra al catálogo | ve el motivo de la suspensión y no puede enviar reservas |
+
+## H5.4 · Puntaje e incidencias
+
+**Como** administrador, **quiero** ver las estrellas y las incidencias de cada persona **para** decidir con su
+historia.
+
+- Alcance §3.13 · Regla 32 · **Estado:** parcial (se ven al revisar una solicitud; falta la pantalla de usuarios y el
+  cálculo automático)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una solicitud de alguien con incidencias | la abro | veo sus estrellas y cada incidencia con lo que restó |
+| 2 | soy estudiante | uso mi cuenta | nunca veo mi puntaje |
+
+## H5.5 · Exportar a Excel
+
+**Como** administrador, **quiero** descargar las reservas **para** mis reportes.
+
+- Alcance §3.15 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (exporta todas; falta
+  elegir el rango de fechas)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | el panel | pulso «Exportar reservas a Excel» | descargo un CSV con código, persona, estado, fechas y artículos, que Excel abre con tildes |
+
+## H5.6 · Tiempo en el sistema y sugerencia de egreso
+
+**Como** administrador, **quiero** ver cuánto lleva cada persona y que el sistema me sugiera quién podría haber
+egresado **para** mantener las cuentas al día sin perder el control de la decisión.
+
+- Alcance §3.18 · Reglas 34, 35 · **Estado:** pendiente (pedido del cliente, D24 y D25)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | la lista de cuentas | la abro | veo de cada persona su semestre de ingreso y cuántos semestres lleva |
+| 2 | un estudiante con más de 8 semestres | abro la lista | veo «Posible egreso» con su razón, y nada cambia en su cuenta |
+| 3 | una sugerencia de egreso | pulso «Archivar» y confirmo | la cuenta queda archivada con su historial, y puedo reactivarla |
+| 4 | una sugerencia de egreso | pulso «Sigue estudiando» | la sugerencia desaparece hasta el próximo semestre |
+| 5 | cualquier momento | pasa un semestre | ninguna cuenta se archiva, se bloquea ni se da de baja sola |
