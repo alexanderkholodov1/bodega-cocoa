@@ -545,3 +545,11 @@ footer.site b { color: #fff; }
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
   .chips .chip { flex: none; }
 }
+
+/* Cuentas: alta y lista (solo con cuentas reales) */
+.accts { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.accts form { display: grid; gap: .8rem; }
+.acct-list { width: 100%; border-collapse: collapse; }
+.acct-list th, .acct-list td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.acct-list td small { display: block; }
+@media (max-width: 760px) { .accts { grid-template-columns: minmax(0, 1fr); } }

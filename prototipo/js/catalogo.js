@@ -1,27 +1,20 @@
 // De dónde sale el catálogo del portal.
 //  - 'firebase': el catálogo demo del curso, leído de Firestore en el proyecto bodega-cocoa (o de los emuladores
-//    locales con ?catalogo=emulador). Las tablas son las del profesor, con sus mismos nombres; este archivo es el único
+//    locales con ?firebase=emulador). Las tablas son las del profesor, con sus mismos nombres; este archivo es el único
 //    que las conoce. Un adaptador de Supabase leería las mismas tablas y devolvería lo mismo.
 //  - 'demo': los artículos inventados de data.js, con ?catalogo=demo o si Firestore no responde.
 // Devuelve { fuente, categorias, items, cast }: items con la forma que usa app.js, y cast, el artículo de cada papel
 // en las reservas de ejemplo.
 import { CATEGORIAS, seedItems, DEMO_CAST } from './data.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/11.0.2';
-// La configuración web de Firebase no es secreta: identifica el proyecto. Lo protegen las reglas (firestore.rules).
-const PROYECTO = {
-  apiKey: 'AIzaSyBiSuooIva6aHSailpqUrrTci9UzxAaeFQ', authDomain: 'bodega-cocoa.firebaseapp.com', projectId: 'bodega-cocoa',
-  storageBucket: 'bodega-cocoa.firebasestorage.app', messagingSenderId: '350781881815', appId: '1:350781881815:web:65348be98f8b0c10f09f92',
-};
-const EMULADOR = { apiKey: 'demo-key', projectId: 'demo-bodega-cocoa', storageBucket: 'demo-bodega-cocoa.appspot.com' };
-const TABLAS = ['categories', 'products', 'assets', 'stock_items', 'product_images', 'kits', 'kit_items'];
+import { firebase } from './firebase.js';
 
 export async function cargarCatalogo() {
   const demo = { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
   const pide = new URLSearchParams(location.search).get('catalogo');
   if (pide === 'demo') return demo;
   try {
-    const t = await leerFirestore(pide === 'emulador');
+    const t = await leerFirestore();
     if (!t.products.length) { console.info('El catálogo está vacío: cárgalo con npm run importar.'); return demo; }
     return desdeTablas(t);
   } catch (e) {
@@ -30,15 +23,12 @@ export async function cargarCatalogo() {
   }
 }
 
-async function leerFirestore(emulador) {
-  const [{ initializeApp }, fs] = await Promise.all([import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`)]);
-  const db = fs.getFirestore(initializeApp(emulador ? EMULADOR : PROYECTO));
-  if (emulador) fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  const out = {};
-  // Sin respuesta en 8 s (sin red, emulador apagado), el portal sigue con la demo
+async function leerFirestore() {
+  const { fs, db } = await firebase();
+  // Una sola lectura: el catálogo compilado por npm run importar (las tablas del profesor, sin las series)
   const plazo = new Promise((_, no) => setTimeout(() => no(new Error('Firestore no respondió')), 8000));
-  await Promise.race([plazo, Promise.all(TABLAS.map(async name => {
-    out[name] = (await fs.getDocs(fs.collection(db, name))).docs.map(d => d.data()); }))]);
+  const doc = await Promise.race([plazo, fs.getDoc(fs.doc(db, 'catalogo', 'actual'))]);
+  const out = doc.exists() ? JSON.parse(doc.data().tablas) : { products: [] };
   return out;
 }
 
