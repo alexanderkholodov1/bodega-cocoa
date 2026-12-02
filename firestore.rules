@@ -1,17 +1,17 @@
 rules_version = '2';
 // Reglas de Firestore de la Bodega COCOA. Todo cerrado salvo lo que se abre aquí.
-// El catálogo lo lee cualquier cuenta que haya entrado; nadie lo escribe desde la app todavía (lo carga el script de
-// importación con permisos de administrador). Los precios, fechas de compra y proveedores nunca se cargan.
+// El catálogo se lee sin cuenta, como en el catálogo del curso (RLS de solo lectura pública): son los equipos que la
+// bodega publicaba en su tienda de EZRentOut. Nadie lo escribe desde la app; lo carga el script de importación con la
+// llave de administrador. Los precios, fechas de compra, tarifas y proveedores nunca se cargan.
+// Las cuentas y las reservas, cuando lleguen, se abren aquí solo a quien corresponde.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-
-    match /categories/{id}     { allow read: if signedIn(); }
-    match /products/{id}       { allow read: if signedIn(); }
-    match /assets/{id}         { allow read: if signedIn(); }
-    match /stock_items/{id}    { allow read: if signedIn(); }
-    match /product_images/{id} { allow read: if signedIn(); }
-    match /kits/{id}           { allow read: if signedIn(); }
-    match /kit_items/{id}      { allow read: if signedIn(); }
+    match /categories/{id}     { allow read: if true; }
+    match /products/{id}       { allow read: if true; }
+    match /assets/{id}         { allow read: if true; }
+    match /stock_items/{id}    { allow read: if true; }
+    match /product_images/{id} { allow read: if true; }
+    match /kits/{id}           { allow read: if true; }
+    match /kit_items/{id}      { allow read: if true; }
   }
 }
