@@ -13,6 +13,8 @@
   - **I**: el inventario que entregó el cliente (activos únicos, ítems por cantidad, kits y catálogo de fotos).
   - **S1, S2…**: supuestos declarados en la sección 7, con la pregunta que los confirma.
   - **V**: lo que dijo el cliente en la presentación del prototipo, el 2 de diciembre de 2026 (`docs/visitas/2026-12-02.md`).
+  - **C**: el catálogo demo que entregó el profesor el 2 de diciembre de 2026 (30 productos, 100 unidades, 10 lotes por
+    cantidad y 5 kits), una versión reducida del catálogo real con sus mismas tablas.
   - **Propuesta**: una decisión que el cliente dejó abierta y que este proyecto propone; también está en la sección 7.
 
 ## 1. Problema y objetivo
@@ -238,6 +240,14 @@ prototipo, el 2 de diciembre de 2026 (V).
 - El inventario inicial viene de los archivos de Excel de la bodega: 954 equipos con código, 180 ítems por cantidad y
   80 kits (I). Las fotos están en EZRentOut y deben descargarse antes de que se cierre esa cuenta.
 - Costo de operación bajo (S14).
+- **Plataforma técnica (decisión del autor, 2 de diciembre de 2026):** Firebase (Authentication, Firestore, Storage y
+  Hosting en el proyecto `bodega-cocoa`) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
+  demo del curso llega armado para Supabase; el modelo de datos copia sus tablas y nombres (`products`, `assets`,
+  `stock_items`, `kits`, `kit_items`, `categories`, `product_images`), de modo que pasar a Supabase sea cambiar el
+  adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Mientras no haya permiso para publicar,
+  se desarrolla con los emuladores locales de Firebase.
+- **El catálogo demo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
+  entra al repositorio público y los precios, fechas de compra y proveedores no se cargan donde los lea un estudiante.
 
 ## Uso de IA
 
