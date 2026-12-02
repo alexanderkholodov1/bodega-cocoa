@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.1.0 · Prototipo funcional (avance 3)
+## v0.2.0 · Prototipo funcional (avance 3)
 
 El primer prototipo de la plataforma de reservas de la Bodega COCOA, presentado al cliente el 2 de diciembre de 2026.
 
@@ -18,3 +18,10 @@ El primer prototipo de la plataforma de reservas de la Bodega COCOA, presentado 
 ### Documentos
 - El PRD con las decisiones del cliente del 11 de noviembre y del 2 de diciembre, las historias de usuario, una spec por
   funcionalidad, el sistema de diseño, la deuda técnica y el registro de la visita.
+
+## v0.1.0 · Fundamentos (avances 1 y 2)
+
+Las bases del proyecto, antes de escribir la primera pantalla.
+
+- **El PRD** construido desde las fuentes del cliente, con sus decisiones de la visita del 11 de noviembre.
+- **El sistema de diseño** (`DESIGN.md`) y el brand board de la primera identidad.
