@@ -1,0 +1,26 @@
+# Spec · Mis reservas
+
+**Historia:** H2.5 · **Regla:** 21 · **Código:** `myView()` y las acciones `cancel`, `receipt` en
+`prototipo/js/app.js`
+
+## Comportamiento
+
+- La pestaña «Mis reservas» muestra un contador con las reservas activas (en revisión, aprobadas, en curso y vencidas).
+- Cada reserva es una tarjeta con su estado (color y nombre), su código, los artículos con sus códigos de unidad si ya
+  están asignados, las fechas y una línea de lo que falta:
+  - *vencida:* «Vencida hace N min. Devuélvela hoy en la bodega.»
+  - *en curso:* «Faltan N min para devolver.» si queda menos de una hora; si no, «Devuelves (día) a las (hora).»
+  - *aprobada:* «Retiras (día) a las (hora).»
+  - *en revisión:* «La bodega la está revisando. Te avisamos por correo.»
+  - *rechazada:* el motivo que escribió la bodega.
+- Orden: vencidas, en curso, aprobadas, en revisión, devueltas, rechazadas, no retiradas y canceladas; dentro de cada
+  estado, primero la de retiro más tardío.
+- **Cancelar** aparece en reservas en revisión o aprobadas si falta más de una hora para el retiro; después dice que se
+  lo pida a la bodega. Cancelar libera las unidades.
+- **Ver comprobante** aparece en reservas aprobadas y en curso.
+- Sin reservas: «Todavía no tienes reservas» con un botón al catálogo.
+
+## Verificación
+
+- Camila Ortega empieza con una reserva en curso, una devuelta y una rechazada con su motivo.
+- Enviar una reserva y cancelarla desde aquí la deja en *cancelada* y la disponibilidad del catálogo vuelve a subir.

@@ -1,20 +1,57 @@
-# El Arcón · Bodega COCOA
+# Bodega COCOA
 
-La plataforma para reservar los equipos y espacios de la bodega COCOA de la USFQ.
+La plataforma para reservar los equipos y espacios de la Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas)
+de la USFQ: varios artículos en una sola reserva, disponibilidad real y la unidad exacta por su código.
 
 - **Integrante:** Alexander Kholodov (proyecto individual)
-- **Materia:** Desarrollo Web 3, proyecto final
+- **Materia:** Desarrollo Web 3, proyecto final · **Cliente:** Santiago y Luis Daniel, Bodega COCOA
+- **Estado:** prototipo funcional presentado al cliente el 2 de diciembre de 2026 (avance 3)
+- **URL pública:** todavía no se publica. Se publicará en `https://bodega-cocoa.web.app` cuando esté listo para mostrar.
+
+## Cómo ejecutarlo
+
+El prototipo es HTML, CSS y JavaScript sin compilar ni dependencias. Necesita Node 20 o más nuevo solo para servirlo.
+
+```sh
+npm run servir      # abre http://127.0.0.1:5190/ (portada) y http://127.0.0.1:5190/app.html (portal)
+npm run verificar   # sintaxis, enlaces locales, identidad y credenciales; correr antes de cada push
+```
+
+En la portada o en la página de entrar hay tres **cuentas demo**: Estudiante (Camila Ortega), Profesor (Andrés Vela) y
+Administrador (Paula Andrade). También se entra con un correo de la demo, por ejemplo
+`camila.ortega@estud.usfq.edu.ec` y cualquier contraseña. «Reiniciar la demostración» vuelve a los datos iniciales.
+Todas las personas, códigos y números son inventados.
+
+**Recorrido principal:** como Estudiante, añade la Sony FX3 y el Micrófono Shure SM7B, escribe el motivo y envía. Pulsa
+«Verla llegar a la bodega, como administrador»: en el panel del día ábrela, apruébala y mira el comprobante. En «Listas
+para retirar», abre la reserva de Lucía Mena y escribe los códigos de las unidades para registrar el retiro.
 
 ## Documentos
 
 | Archivo | Contenido |
 | --- | --- |
-| [`docs/prd/prd.md`](docs/prd/prd.md) | El PRD: qué se construye, para quién, con qué reglas y qué queda fuera |
-| [`docs/diseno/brand-board.html`](docs/diseno/brand-board.html) | El brand board: la identidad visual en una sola pieza |
-| [`DESIGN.md`](DESIGN.md) | El sistema de diseño, para el equipo y para el agente |
+| [`docs/prd/prd.md`](docs/prd/prd.md) | El PRD, con las decisiones del cliente del 11 de noviembre y del 2 de diciembre |
+| [`docs/backlog/`](docs/backlog/) | Las historias de usuario de cada épica, con criterios DADO / CUANDO / ENTONCES |
+| [`docs/specs/`](docs/specs/) | Una spec por cada funcionalidad implementada |
+| [`DESIGN.md`](DESIGN.md) y [`docs/diseno/brand-board.html`](docs/diseno/brand-board.html) | El sistema de diseño y el brand board, con la identidad USFQ |
+| [`AGENTS.md`](AGENTS.md) | Las reglas del proyecto para el agente |
+| [`docs/deuda-tecnica.md`](docs/deuda-tecnica.md) | Los atajos del prototipo y lo que falta |
+| [`docs/visitas/2026-12-02.md`](docs/visitas/2026-12-02.md) | El registro de la presentación al cliente |
 
-## Identidad
+## Estructura
 
-**«En registro»:** el lenguaje del taller gráfico (tintas cian, magenta y amarillo, marcas de registro) porque lo que
-reservas es exactamente lo que recibes. El diseño final combina tres recursos en una sola escena: volúmenes 3D, una
-trama de puntos en 3D y tintas en calma. Detalle en [`DESIGN.md`](DESIGN.md).
+```text
+prototipo/            lo que se publica, tal cual
+  index.html          portada: lo que la plataforma propone, desde las decisiones del cliente
+  app.html            entrar y el portal de cada cuenta
+  css/tokens.css      la identidad USFQ en variables (colores, tipografías, radios, tiempos)
+  css/estilos.css     los componentes, que solo usan esas variables
+  js/app.js           vistas, reglas y eventos
+  js/data.js          los datos de ejemplo, con fechas relativas a hoy
+  img/                fotos (Wikimedia Commons, con créditos al pie) e imagotipo USFQ
+scripts/              servir y verificar
+docs/                 PRD, backlog, specs, diseño, deuda y visitas
+```
+
+Los datos del cliente (inventario, entrevistas, catálogo) van en `docs/fuentes/`, que está en `.gitignore`: nunca entran
+al repositorio público.

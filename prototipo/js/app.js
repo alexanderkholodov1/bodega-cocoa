@@ -1,11 +1,11 @@
-// Prototipo compartido por las dos identidades. Cada página define window.BRAND antes de cargar este módulo.
+// Prototipo de la plataforma de reservas de la Bodega COCOA (identidad USFQ).
 // Contiene: las secciones de la portada (lo que la plataforma propone, desde las decisiones del cliente) y una
 // demostración que funciona: catálogo, carrito y envío como estudiante; panel del día y aprobación como bodega.
 // El estado vive en localStorage; dos pestañas abiertas se actualizan solas entre sí (evento storage).
 import { CATEGORIAS, HORARIO, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso } from './data.js';
 
-const B = window.BRAND;
-const KEY = `proto-${B.id}-v2`;
+const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
+const KEY = 'bodega-cocoa-prototipo-v3';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -68,18 +68,7 @@ const dayLong = t => { const d = new Date(t); return `${DIAS_L[d.getDay()]} ${d.
 const when = t => `${day(t)} ${hm(t)}`;
 const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
 
-function mark(state) {
-  const o = { revision: [5, 4], aprobada: [1.8, 1.4], curso: [0, 0], vencida: [0, 0], devuelta: [0, 0], rechazada: [0, 0], cancelada: [0, 0], noretiro: [0, 0] }[state];
-  const [dx, dy] = o; const mag = state === 'vencida' ? 5 : 0;
-  const fill = ['devuelta'].includes(state) ? 'grey' : ['cancelada', 'noretiro'].includes(state) ? 'none' : null;
-  const c = (x, y, col) => `<circle cx="${12 + x}" cy="${12 + y}" r="6.5" fill="${fill === 'none' ? 'none' : fill === 'grey' ? 'var(--ink-soft)' : col}" ${fill === 'none' ? `stroke="${state === 'noretiro' ? 'var(--st-noshow)' : 'var(--ink-soft)'}" stroke-width="1.5"` : ''}/>`;
-  const solid = state === 'curso';
-  return `<svg class="reg" viewBox="0 0 24 24" aria-hidden="true"><g style="mix-blend-mode:var(--blend)">
-    ${solid ? `<circle cx="12" cy="12" r="6.5" fill="var(--ink)"/>` : c(-dx, -dy, 'var(--ink-c)') + c(dx + mag, -dy + mag * .4, 'var(--ink-m)') + c(0, dy, 'var(--ink-y)')}</g>
-    <path d="M12 2v20M2 12h20" stroke="var(--ink)" stroke-width=".9"/><circle cx="12" cy="12" r="9" fill="none" stroke="var(--ink)" stroke-width=".9"/>
-    ${state === 'rechazada' ? '<path d="M4 20 20 4" stroke="var(--st-rejected)" stroke-width="2.2"/>' : ''}</svg>`;
-}
-const tag = s => `<span class="st st-${s}">${B.marks === 'registro' ? mark(s) : '<i aria-hidden="true"></i>'}<b>${STATES[s][0]}</b></span>`;
+const tag = s => `<span class="st st-${s}"><i aria-hidden="true"></i><b>${STATES[s][0]}</b></span>`;
 function stars(v) {
   if (v == null) return '';
   const pct = (v / 5) * 100;
@@ -128,7 +117,7 @@ const ROADMAP = [
 function landing() {
   const host = $('#features'); if (!host) return;
   host.innerHTML = FEATURES.map((f, i) => `<article class="tile t-${f.id}" id="f-${f.id}">
-    <div class="tile-t"><span class="num">${B.marks === 'registro' ? mark('curso') : ''}<b class="code">${String(i + 1).padStart(2, '0')}</b></span><h3>${f.title}</h3>${f.text ? `<p>${f.text}</p>` : ''}</div>
+    <div class="tile-t"><span class="num"><b class="code">${String(i + 1).padStart(2, '0')}</b></span><h3>${f.title}</h3>${f.text ? `<p>${f.text}</p>` : ''}</div>
     <div class="tile-v"><span class="tone" aria-hidden="true"></span><div class="proof" data-show="${f.show}"></div></div></article>`).join('');
   const rm = $('#roadmap'); if (rm) rm.innerHTML = ROADMAP.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('');
 }
@@ -238,7 +227,7 @@ let cat = 'todo', query = '', sent = null, errors = {};
 function studentView() {
   const c = S.cart, who = me();
   if (sent) { const r = S.res.find(x => x.id === sent);
-    return `<div class="done">${calmInk()}<div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
+    return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button><button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button></div></div></div>`; }
   const list = S.items.filter(i => (cat === 'todo' || i.cat === cat) && (!query || (i.name + i.area).toLowerCase().includes(query.toLowerCase())));
@@ -395,8 +384,6 @@ function exportCsv() {
   toast('Descargado: se abre en Excel con una columna por dato.');
 }
 
-// ---------- tintas en calma (estado de éxito) ----------
-const calmInk = () => B.marks === 'registro' ? `<div class="calm" aria-hidden="true"><i></i><i></i><i></i></div>` : '';
 
 // ---------- portal: entrar y la cuenta de cada perfil ----------
 const DEMO = {
@@ -409,9 +396,7 @@ function signIn(kind, userId) {
   const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save();
 }
 function loginView() {
-  const art = B.marks === 'registro'
-    ? `<div class="login-art ink"><iframe data-scene src="escenas/volumenes.html?bg=none" title="" aria-hidden="true" tabindex="-1"></iframe><div class="login-quote"><span class="num">${mark('curso')}</span><p>Lo que reservas es exactamente lo que recibes.</p></div></div>`
-    : `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
+  const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
     <h1>Entra a tu cuenta</h1><p class="small">Las cuentas las crea la bodega, con el correo institucional de la USFQ.</p>
     <div class="demo-accts"><p>Entra con una cuenta demo</p>
@@ -428,7 +413,7 @@ function myView() {
   const u = me(), mine = S.res.filter(r => r.userId === u.id);
   const order = ['vencida', 'curso', 'aprobada', 'revision', 'devuelta', 'rechazada', 'noretiro', 'cancelada'];
   mine.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || b.from - a.from);
-  if (!mine.length) return `<div class="done">${calmInk()}<div class="done-in"><h3>Todavía no tienes reservas</h3><p>Empieza por el catálogo: todo lo que necesitas va en una sola reserva.</p><button class="btn" data-act="page" data-id="catalogo">Ir al catálogo</button></div></div>`;
+  if (!mine.length) return `<div class="done"><div class="done-in"><h3>Todavía no tienes reservas</h3><p>Empieza por el catálogo: todo lo que necesitas va en una sola reserva.</p><button class="btn" data-act="page" data-id="catalogo">Ir al catálogo</button></div></div>`;
   const left = r => { const m = Math.round((r.to - Date.now()) / 60e3);
     if (r.state === 'vencida') return `Vencida hace ${Math.max(1, -m)} min. Devuélvela hoy en la bodega.`;
     if (r.state === 'curso') return m < 60 ? `Faltan ${m} min para devolver.` : `Devuelves ${day(r.to)} a las ${hm(r.to)}.`;
@@ -559,8 +544,7 @@ document.addEventListener('change', e => {
 
 // tema claro / oscuro
 const th = $('#theme');
-if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setAttribute('aria-pressed', m === 'dark'); th.textContent = m === 'dark' ? 'Claro' : 'Oscuro';
-    document.querySelectorAll('iframe[data-scene]').forEach(f => f.contentWindow?.postMessage({ theme: m }, '*')); };
+if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setAttribute('aria-pressed', m === 'dark'); th.textContent = m === 'dark' ? 'Claro' : 'Oscuro'; };
   set(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   th.addEventListener('click', () => set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')); }
 

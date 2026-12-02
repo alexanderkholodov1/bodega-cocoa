@@ -1,0 +1,11 @@
+{
+  "name": "bodega-cocoa",
+  "private": true,
+  "type": "module",
+  "description": "Plataforma de reservas de equipos y espacios de la Bodega COCOA, USFQ",
+  "scripts": {
+    "servir": "node scripts/servir.mjs",
+    "verificar": "node scripts/verificar.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

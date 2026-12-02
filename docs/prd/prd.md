@@ -1,6 +1,7 @@
-# PRD · El Arcón · Bodega COCOA
+# PRD · Bodega COCOA
 
-- **Versión:** 1.0 · aprobado · 25 de noviembre de 2026
+- **Versión:** 1.1 · 2 de diciembre de 2026, con las decisiones de la presentación del prototipo (v1.0 aprobada el 25 de
+  noviembre)
 - **Autor:** Alexander Kholodov
 - **Equipo:** proyecto individual
 - **Cliente:** Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ): Santiago, que administra la bodega,
@@ -11,6 +12,7 @@
   - **R1 a R5**: los cinco resúmenes automáticos de la entrevista por Zoom.
   - **I**: el inventario que entregó el cliente (activos únicos, ítems por cantidad, kits y catálogo de fotos).
   - **S1, S2…**: supuestos declarados en la sección 7, con la pregunta que los confirma.
+  - **V**: lo que dijo el cliente en la presentación del prototipo, el 2 de diciembre de 2026 (`docs/visitas/2026-12-02.md`).
   - **Propuesta**: una decisión que el cliente dejó abierta y que este proyecto propone; también está en la sección 7.
 
 ## 1. Problema y objetivo
@@ -69,6 +71,10 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
 14. **Enviar avisos por correo** en cada paso de la reserva (sección 4, reglas 26 a 29) (A, R1–R5).
 15. **Exportar a Excel** las reservas de un rango de fechas (R2, R4, R5).
 16. **Cargar el inventario inicial** desde los archivos de Excel de la bodega, con hasta dos fotos por artículo (R1–R5, I).
+17. **Agregar al catálogo artículos que no están** (administrador): un artículo, kit o espacio nuevo, con sus unidades,
+    sin depender de la carga inicial (V).
+18. **Ver cuánto tiempo lleva cada persona en el sistema** y recibir una **sugerencia de egreso** cuando ya debería
+    haberse graduado; el administrador decide si la cuenta sigue, se archiva o se da de baja (V).
 
 ## 4. Reglas de negocio
 
@@ -136,6 +142,9 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 | 30 | Un usuario con una reserva vencida queda **bloqueado**: no puede hacer reservas nuevas hasta que devuelva. El bloqueo se quita solo al registrar la devolución. | A |
 | 31 | El administrador puede **suspender** a un usuario por devolver algo dañado o por otro motivo que anota; la suspensión dura hasta que un administrador la quite. | A |
 | 32 | Cada usuario tiene un **puntaje de 1 a 5 estrellas**, visible solo para los administradores, junto con su lista de incidencias. Empieza en 5 y baja con cada incidencia: no retirada −0,5; devolución vencida −0,5; accesorio faltante −1; daño −1,5. Sube 0,1 por cada reserva devuelta a tiempo y sin incidencias, hasta 5. | A, S6 |
+| 33 | El administrador agrega en cualquier momento un artículo, kit o espacio que no está en el catálogo, con sus unidades y sus códigos. Queda disponible para reservar en cuanto lo guarda. | V |
+| 34 | Cada cuenta guarda su fecha de ingreso y su semestre de ingreso. El sistema calcula cuánto tiempo lleva y, cuando un estudiante pasa de 8 semestres (4 años), muestra al administrador una **sugerencia de egreso** con su razón. La sugerencia es solo un consejo: nunca da de baja, archiva ni bloquea a nadie por sí sola. | V |
+| 35 | Dar de baja o archivar una cuenta es siempre una acción del administrador, que se puede deshacer. Archivar conserva el historial (regla 4). Un estudiante que se demora más semestres sigue activo mientras el administrador no decida otra cosa. | V |
 
 ## 5. Fuera de alcance
 
@@ -149,7 +158,8 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 
 ## 6. Decisiones del cliente
 
-Todas son de la visita del cliente en clase, el 11 de noviembre de 2026 (A).
+D1 a D20 son de la visita del cliente en clase, el 11 de noviembre de 2026 (A). D21 a D26 son de la presentación del
+prototipo, el 2 de diciembre de 2026 (V).
 
 | # | Fecha | Decisión | Cambió o confirmó |
 | --- | --- | --- | --- |
@@ -173,6 +183,12 @@ Todas son de la visita del cliente en clase, el 11 de noviembre de 2026 (A).
 | D18 | 11 nov 2026 | Español por defecto, inglés opcional | Nuevo |
 | D19 | 11 nov 2026 | El chatbot o bot de WhatsApp es opcional | Confirma R4 y R5 |
 | D20 | 11 nov 2026 | Registro de los accesorios de cada kit, como pilas y cables HDMI, bajo control del administrador | Nuevo |
+| D21 | 2 dic 2026 | El cliente aprobó el prototipo: catálogo, reserva con varios artículos, disponibilidad real, mis reservas, panel del día, aprobación con comprobante y retiro por código | Confirma §3.3 a §3.11 |
+| D22 | 2 dic 2026 | Se elige la identidad USFQ (Bodega COCOA) y debe aplicarse a todo, también a las piezas que aún no existen (tarjetas, estrellas y demás). La USFQ entregará su manual de identidad actualizado | Cambia el sistema de diseño de la v1.0 («En registro») |
+| D23 | 2 dic 2026 | El administrador debe poder agregar artículos que no están en el catálogo | Precisa §3.12; nueva regla 33 |
+| D24 | 2 dic 2026 | Cada semestre entran unos 45 usuarios nuevos, que permanecen unos 4 años (unas 360 cuentas activas) | Nuevo; dimensiona el sistema |
+| D25 | 2 dic 2026 | Hay que ver cuánto tiempo lleva cada persona; al graduarse sale del sistema, pero como muchos se demoran más semestres, la automatización solo aconseja: la decisión es siempre del administrador | Nuevo; reglas 34 y 35 |
+| D26 | 2 dic 2026 | Aprobó también lo explicado de palabra y aún no implementado en el panel del administrador: inventario, unidades en mantenimiento, cuentas, bloqueos y puntaje | Confirma §3.2, §3.12 y §3.13 |
 
 ## 7. Supuestos y preguntas abiertas
 
@@ -201,8 +217,8 @@ Todas son de la visita del cliente en clase, el 11 de noviembre de 2026 (A).
 | E1 · Cuentas y acceso | Inicio de sesión, recuperación de contraseña, perfiles y creación de cuentas | §3.1, §3.2 |
 | E2 · Catálogo y reserva | Catálogo, ficha con calendario, reserva con varios artículos, mis reservas y cancelación | §3.3 a §3.7 |
 | E3 · Aprobación, retiro y devolución | Revisión de solicitudes, comprobante, retiro por código y devolución con revisión de accesorios | §3.8 a §3.10 |
-| E4 · Inventario | Artículos, unidades, kits, espacios, horarios, mantenimiento y carga inicial | §3.12, §3.16 |
-| E5 · Seguimiento y control | Panel del día en vivo, avisos por correo, puntaje, bloqueos y exportación | §3.11, §3.13 a §3.15 |
+| E4 · Inventario | Artículos, unidades, kits, espacios, horarios, mantenimiento, carga inicial y artículos nuevos | §3.12, §3.16, §3.17 |
+| E5 · Seguimiento y control | Panel del día en vivo, avisos por correo, puntaje, bloqueos, exportación y tiempo de cada cuenta | §3.11, §3.13 a §3.15, §3.18 |
 
 ## 9. Criterios de éxito y restricciones
 
@@ -224,6 +240,12 @@ Todas son de la visita del cliente en clase, el 11 de noviembre de 2026 (A).
 - Costo de operación bajo (S14).
 
 ## Uso de IA
+
+**Avance 3 (2 de diciembre):** Webber construyó el prototipo desde este PRD y el DESIGN.md: escribió las historias y las
+specs de `docs/`, implementó cada pantalla, la recorrió en el navegador con capturas en claro, oscuro y celular, y
+midió el contraste de cada texto. Yo revisé cada pantalla, pedí las correcciones de diseño y presenté al cliente.
+
+**Avance 2:**
 
 Usé a Webber, un agente de diseño y desarrollo web sobre Claude (Opus 5.5, en Claude Code). Leyó todas las fuentes
 (mis apuntes, los cinco resúmenes y el inventario) y las ordenó en un solo lugar. Encontró las contradicciones de la

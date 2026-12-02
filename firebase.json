@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "site": "bodega-cocoa",
+    "public": "prototipo",
+    "ignore": ["**/.*"],
+    "cleanUrls": false,
+    "headers": [
+      { "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+      { "source": "**/*.@(html|js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}

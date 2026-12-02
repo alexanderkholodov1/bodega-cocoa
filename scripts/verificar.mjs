@@ -1,0 +1,45 @@
+// Comprueba el repositorio antes de cada push:  node scripts/verificar.mjs  (o: npm run verificar)
+//  1. el JavaScript del prototipo se puede leer (sintaxis);
+//  2. cada archivo local que enlazan las páginas existe;
+//  3. no queda el nombre de la identidad descartada en el prototipo ni en los documentos;
+//  4. ningún archivo con credenciales entra al repositorio.
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const fails = [];
+const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'node_modules' || f === '.git' ? [] : walk(p)) : [p]; });
+const files = walk(root);
+const rel = p => relative(root, p).replaceAll('\\', '/');
+
+// 1. sintaxis
+for (const f of files.filter(f => /prototipo[\\/]js[\\/].*\.js$/.test(f))) {
+  try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); }
+  catch (e) { fails.push(`${rel(f)}: error de sintaxis\n${String(e.stderr).trim()}`); }
+}
+
+// 2. enlaces locales de las páginas (src y href que no son externos ni anclas)
+for (const f of files.filter(f => f.endsWith('.html'))) {
+  const html = readFileSync(f, 'utf8');
+  for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    if (/^(https?:|data:|mailto:|#|\$\{)/.test(url) || url.includes('${')) continue;
+    const target = join(dirname(f), url.split(/[?#]/)[0]);
+    if (url.endsWith('/') ? !existsSync(join(target, 'index.html')) : !existsSync(target)) fails.push(`${rel(f)}: enlace roto a ${url}`);
+  }
+}
+
+// 3. la identidad descartada no vuelve a lo que se ve ni a las reglas de diseño (el PRD y las visitas la nombran como historia)
+const visible = /^(prototipo\/|docs\/diseno\/|DESIGN\.md$|README\.md$|AGENTS\.md$)/;
+for (const f of files.filter(f => /\.(html|js|css|md)$/.test(f) && visible.test(rel(f)))) {
+  if (/Arc[oó]n\b|En registro/.test(readFileSync(f, 'utf8'))) fails.push(`${rel(f)}: menciona la identidad descartada`);
+}
+
+// 4. credenciales
+for (const f of files) {
+  if (/firebase-adminsdk|serviceAccount|\.env$|credentials\.json$/i.test(rel(f))) fails.push(`${rel(f)}: parece un archivo de credenciales`);
+}
+
+if (fails.length) { console.error(`✗ ${fails.length} problema(s):\n- ${fails.join('\n- ')}`); process.exit(1); }
+console.log(`✓ Todo en orden: ${files.length} archivos revisados.`);
