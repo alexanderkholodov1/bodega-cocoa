@@ -105,3 +105,60 @@ footer.site b { color: #fff; }
 /* la prueba de cada bloque se centra en el alto que sobra, sin un hueco arriba */
 .tile { display: flex; flex-direction: column; }
 .tile-v { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+/* ===== mismas piezas, forma USFQ =====
+   Los códigos van en Lato negrita (no en tipografía de máquina), las piezas son cuadradas, los estados se marcan con una
+   barra de color a la izquierda sobre blanco, y lo elegido se pinta en rojo USFQ. */
+:root { --f-code: 'Lato', system-ui, sans-serif; --t-code: .9rem; }
+.code { font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.stars-bg { color: #8A8F94; }
+:root[data-theme="dark"] .stars-bg { color: #8A8A8A; }
+
+/* login: la frase va en un bloque rojo sobre la foto, siempre legible */
+.login-art { position: sticky; top: 64px; overflow: hidden; }
+@media (max-width: 860px) { .login-art { position: relative; top: 0; } .login-art .login-quote { max-width: 100%; right: 0; } }
+.login-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.login-art .login-quote { position: absolute; left: 0; bottom: 0; max-width: min(78%, 30rem); padding: clamp(20px, 3vw, 36px); background: var(--red); color: #fff; z-index: 1; }
+.login-art .login-quote p { color: #fff; font: 900 clamp(1.4rem, 2.6vw, 2.2rem)/1.08 var(--f-display); letter-spacing: -.01em; }
+.login-art .login-quote::after { content: '↘'; display: block; font: 900 2rem/1 var(--f-display); margin-top: .6rem; }
+.acct-card { border-radius: 0; border: 1px solid var(--rule); border-left: 5px solid var(--rule); box-shadow: none; transition: border-color var(--d-fast), transform var(--d-base) var(--ease); }
+.acct-card:hover, .acct-card:focus-visible { border-left-color: var(--red); transform: translateX(4px); }
+.acct-card b { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: .04em; font-size: .9rem; }
+
+/* unidades: casillas cuadradas en Lato; mantenimiento y dañada con barra de color, no con pasteles redondeados */
+.units button { border-radius: 0; border: 1px solid var(--rule-strong); font-family: var(--f-body); font-weight: 700; letter-spacing: .03em; background: var(--sheet); box-shadow: none; }
+.units button:hover { border-color: var(--red); box-shadow: inset 0 -3px 0 var(--red); transform: none; }
+.units button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; transform: none; box-shadow: none; }
+.units .u-mant { background: var(--sheet); color: var(--ink); border-color: var(--rule-strong); box-shadow: inset 4px 0 0 #E0A100; }
+.units .u-danada { background: var(--sheet); color: var(--ink-soft); border-color: var(--rule-strong); box-shadow: inset 4px 0 0 var(--red); text-decoration: line-through; }
+.legend i { border-radius: 0; width: 12px; height: 12px; }
+.legend .u-mant { background: #E0A100; border-color: #E0A100; } .legend .u-danada { background: var(--red); border-color: var(--red); }
+.unit-info, .okbox, .warn { border-radius: 0; background: var(--sheet); border: 1px solid var(--rule); border-left: 5px solid var(--ink); color: var(--ink); }
+.warn { border-left-color: var(--red); } .okbox { border-left-color: #1B6B4F; }
+.pcs button, .pcs > * { border-radius: 0; font-family: var(--f-body); font-weight: 700; }
+.pcs button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.pcs button:not(:disabled):hover { transform: none; box-shadow: inset 0 -3px 0 var(--red); }
+.bar { border-radius: 0; } .bar i, .bar > * { border-radius: 0; }
+.sq { border-radius: 0; }
+.stepper button { border-radius: 0; }
+.urow, .st-row { border-radius: 0; }
+.urow:hover, .st-row:hover { background: var(--sunk); box-shadow: inset 4px 0 0 var(--red); }
+.st-row:hover .reg { transform: none; }
+.mini-cart img, .ph, .card img { border-radius: 0; }
+.scan-in { border-radius: 0; }
+.scan-in[data-ok="yes"] { border-color: #1B6B4F; box-shadow: inset 4px 0 0 #1B6B4F; }
+.race > div { border-radius: 0; }
+.live i { border-radius: 0; }
+.count { border-radius: 0; background: var(--red); }
+.tabs button { border-radius: 0; }
+.tabs button[aria-selected="true"] { background: var(--dark); color: #fff; box-shadow: inset 0 -4px 0 var(--red); }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { background: #F4F4F4; color: #1E1E1E; }
+/* tarjetas de estado (vencida, avisos): blanco con barra, no fondos pastel */
+.my, .overdue, .od, .blocked { border-radius: 0; }
+.card:hover { transform: translateY(-3px); box-shadow: inset 0 -4px 0 var(--red); }
+.card { transition: transform var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); }
+.btn:hover { background: #C41B1E; } .btn-2:hover { border-color: var(--red); color: var(--accent-text); }
+.overdue { background: var(--sheet); border: 1px solid var(--rule); border-left: 6px solid var(--red); }
+.acct-card { grid-template-columns: 11.5rem 1fr; }
+@media (max-width: 860px) { .acct-card { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .login-art .login-quote { right: auto; max-width: 75%; padding: 14px 18px; } .login-art .login-quote p { font-size: 1.1rem; } .login-art .login-quote::after { display: none; } }
