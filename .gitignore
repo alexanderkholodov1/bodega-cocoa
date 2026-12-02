@@ -14,3 +14,9 @@ prototipo/dist/
 serviceAccount*.json
 .firebase/
 firebase-debug.log
+
+# El catálogo del curso trae datos reales de la bodega (series, precios): vive fuera del repositorio
+catalogo_demo*/
+catalogo_demo*.zip
+*.sql
+.emulador/
