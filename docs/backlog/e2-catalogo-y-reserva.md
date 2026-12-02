@@ -88,15 +88,15 @@ en las que esté libre.
 reservar lo que de verdad hay y no una lista de ejemplo.
 
 - Alcance §3.3, §3.16 · Reglas 5, 6, 8 · Fuente C · Spec [`catalogo-del-curso.md`](../specs/catalogo-del-curso.md) ·
-  **Estado:** hecha (con el catálogo demo del curso, en los emuladores)
+  **Estado:** hecha (con el catálogo demo del curso)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
-| 1 | el catálogo del curso cargado en el emulador | abro el portal | veo sus 30 productos, sus 3 kits y los espacios, con las categorías del catálogo, y una línea que dice de dónde salen |
+| 1 | el catálogo del curso cargado en Firestore | abro el portal | veo sus 30 productos, sus 3 kits y los espacios, con las categorías del catálogo, y una línea que dice de dónde salen |
 | 2 | un producto con unidades con serie (`assets`) | miro su tarjeta | es un artículo por unidades: «7 de 8 libres» |
 | 3 | un producto sin serie (`stock_items`) | miro su tarjeta | es un artículo por cantidad, con su cantidad total |
 | 4 | dos filas «KIT GODOX foto estudio #1» y «#2» | miro los kits | veo un solo kit con 2 unidades y la cantidad de componentes |
 | 5 | un producto sin foto | miro su tarjeta | dice «Foto de la bodega, pronto», sin imagen rota |
 | 6 | una reserva aprobada | la bodega entrega | cada unidad asignada se identifica por su número de activo de EZRentOut y muestra su serie para comprobar |
-| 7 | el emulador apagado o vacío | abro el portal | funciona como siempre con el catálogo inventado de la demo |
+| 7 | Firestore sin respuesta o vacío | abro el portal | funciona como siempre con el catálogo inventado de la demo |
 

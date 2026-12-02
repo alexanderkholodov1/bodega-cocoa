@@ -244,8 +244,8 @@ prototipo, el 2 de diciembre de 2026 (V).
   Hosting en el proyecto `bodega-cocoa`) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
   demo del curso llega armado para Supabase; el modelo de datos copia sus tablas y nombres (`products`, `assets`,
   `stock_items`, `kits`, `kit_items`, `categories`, `product_images`), de modo que pasar a Supabase sea cambiar el
-  adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Mientras no haya permiso para publicar,
-  se desarrolla con los emuladores locales de Firebase.
+  adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Lo que está en avance se publica en una
+  URL temporal de vista previa; el dominio oficial `bodega-cocoa.web.app` queda para lo terminado.
 - **El catálogo demo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
   entra al repositorio público y los precios, fechas de compra y proveedores no se cargan donde los lea un estudiante.
 

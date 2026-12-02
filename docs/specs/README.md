@@ -15,7 +15,7 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [catalogo-del-curso.md](catalogo-del-curso.md) | H2.7, H4.4 | Catálogo, con los datos del curso desde Firebase |
 | [portada.md](portada.md) | (presentación al cliente) | `index.html` |
 
-**Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el del curso desde Firebase (emuladores) o,
+**Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el del curso desde Firestore o,
 sin emulador, el inventado de la demo ([catalogo-del-curso.md](catalogo-del-curso.md)). Lo demás (usuarios, reservas y
 la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v3:<fuente>`. Se siembra al primer
 uso desde `prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas

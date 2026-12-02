@@ -6,7 +6,8 @@ de la USFQ: varios artículos en una sola reserva, disponibilidad real y la unid
 - **Integrante:** Alexander Kholodov (proyecto individual)
 - **Materia:** Desarrollo Web 3, proyecto final · **Cliente:** Santiago y Luis Daniel, Bodega COCOA
 - **Estado:** prototipo funcional presentado al cliente el 2 de diciembre de 2026 (avance 3)
-- **URL pública:** todavía no se publica. Se publicará en `https://bodega-cocoa.web.app` cuando esté listo para mostrar.
+- **Vista previa:** https://bodega-cocoa--avance-5xx4dgul.web.app (temporal, vence el 1 de enero de 2027). El dominio
+  oficial `https://bodega-cocoa.web.app` queda para la versión terminada.
 
 ## Cómo ejecutarlo
 
@@ -22,15 +23,15 @@ Administrador (Paula Andrade). También se entra con un correo de la demo, por e
 `camila.ortega@estud.usfq.edu.ec` y cualquier contraseña. «Reiniciar la demostración» vuelve a los datos iniciales.
 Todas las personas, códigos y números son inventados.
 
-**Con el catálogo del curso.** El catálogo demo que entregó el profesor (datos reales de la bodega) no está en el
-repositorio: se guarda fuera, en `Avance 3/catalogo_demo/`. Con Firebase CLI y Java instalados:
+**Con el catálogo del curso.** El portal lee el catálogo demo que entregó el profesor de Firestore, en el proyecto
+`bodega-cocoa`; sin respuesta, usa el catálogo inventado de la demo. El catálogo (datos reales de la bodega) no está en
+el repositorio: se guarda fuera, en `Avance 3/catalogo_demo/`, y la llave de administrador en `../private/`.
 
 ```sh
-npm run emulador                                   # Firestore, Auth y Storage locales; nada sale de esta máquina
-npm run importar -- "../Avance 3/catalogo_demo"     # en otra terminal: carga sus tablas y sus fotos
+npm run importar -- "../Avance 3/catalogo_demo" --llave "../private/<llave>.json"   # carga o restaura el catálogo
+npm run vista-previa   # publica en una URL temporal de Firebase (30 días), nunca en el dominio oficial
+npm run emulador       # opcional: Firestore local para probar sin tocar los datos reales (?catalogo=emulador)
 ```
-
-Al recargar el portal, el catálogo sale de Firebase. Sin emulador, el portal usa el catálogo inventado de la demo.
 
 **Recorrido principal:** como Estudiante, añade la Sony FX3 y el Micrófono Shure SM7B, escribe el motivo y envía. Pulsa
 «Verla llegar a la bodega, como administrador»: en el panel del día ábrela, apruébala y mira el comprobante. En «Listas

@@ -1,15 +1,15 @@
 # Spec · Catálogo del curso desde Firebase
 
 **Historias:** H2.7, H4.4 · **Reglas:** 5, 6, 8 · **Fuente:** C · **Código:** `prototipo/js/catalogo.js` (lectura y
-conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules` y `storage.rules`, `firebase.json` (emuladores)
+conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules`, `scripts/preparar-publicacion.mjs` y
+`scripts/servir.mjs` (fotos), `firebase.json`
 
 ## Comportamiento
 
-- Al abrir el portal (`app.html`) en esta máquina, `cargarCatalogo()` busca el emulador de Firestore en `127.0.0.1:8080`.
-  Si responde y tiene productos, el catálogo sale de ahí y, sobre las tarjetas, una línea dice «Catálogo demo del
-  curso: N artículos, leídos de Firebase». Si no responde, está vacío o falla, el portal usa el catálogo inventado de
-  la demo, sin errores a la vista. `?catalogo=demo` fuerza la demo. Fuera de esta máquina usa siempre la demo hasta
-  que haya permiso para publicar (D-13).
+- Al abrir el portal (`app.html`), `cargarCatalogo()` lee las tablas del catálogo de Firestore, en el proyecto
+  `bodega-cocoa`. Si tiene productos, sobre las tarjetas una línea dice «Catálogo demo del curso: N artículos, leídos
+  de Firebase». Si Firestore no responde en 8 segundos, está vacío o falla, el portal usa el catálogo inventado de la
+  demo, sin errores a la vista. `?catalogo=demo` fuerza la demo; `?catalogo=emulador` lee de los emuladores locales.
 - La portada (`index.html`) siempre usa la demo: sus piezas cuentan historias de artículos concretos (los 17 visores).
 - Las fichas de categoría son las categorías del catálogo que tienen productos, en orden alfabético, más «Kits» y
   «Espacios».
@@ -34,21 +34,22 @@ conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules` y `stor
   adaptador de Supabase leería lo mismo sin cambiar `app.js`.
 - **Lo que no se carga:** de cada unidad, `cost_price`, `purchased_on`, `daily_rate` y `vendor`; de los kits, los
   descuentos, las cuentas de carritos y los totales históricos (D-16).
-- **Fotos:** en Storage, sueltas en `catalogo/`, como en el bucket del profesor; `url` e `image_url` se calculan al
-  cargar.
-- **Reglas:** Firestore solo deja leer el catálogo a una cuenta que entró y nadie escribe desde la app; el portal entra
-  como anónimo en el emulador (D-14). Storage deja leer `catalogo/` sin cuenta, para que las fotos se vean en `<img>`.
-- **Proyecto:** `demo-bodega-cocoa`. Los proyectos `demo-*` solo existen en los emuladores: ni el script ni el portal
-  pueden escribir en el proyecto real `bodega-cocoa`.
+- **Fotos:** `url` e `image_url` se calculan al cargar. En el proyecto real apuntan a `fotos-catalogo/<archivo>`, que
+  `npm run servir` sirve desde la carpeta del catálogo y que la publicación copia junto al sitio (D-17); en los
+  emuladores van a su Storage, en `catalogo/`, como en el bucket del profesor.
+- **Reglas:** el catálogo se lee sin cuenta, como en el catálogo del curso (D-14), y nadie lo escribe desde la app:
+  solo el script, con la llave de administrador. Una escritura sin llave responde 403.
+- **Proyectos:** `bodega-cocoa` (Firestore en `nam5`, multirregión de EE. UU.) y, para probar sin tocar los datos
+  reales, `demo-bodega-cocoa` en los emuladores (los proyectos `demo-*` no existen en la nube).
 - El catálogo trae datos reales de la bodega y nunca entra al repositorio: vive fuera, en `Avance 3/catalogo_demo/`, y
   `npm run verificar` falla si alguno de sus archivos aparece en el árbol.
 
 ## Cómo se verifica
 
 ```sh
-npm run emulador                                   # terminal 1: Auth, Firestore y Storage locales (UI en :4000)
-npm run importar -- "../Avance 3/catalogo_demo"     # terminal 2: 210 documentos y 34 fotos
-npm run servir                                     # http://127.0.0.1:5190/app.html
+npm run importar -- "../Avance 3/catalogo_demo" --llave "../private/<llave>.json"   # 210 documentos en bodega-cocoa
+npm run servir                                                                       # http://127.0.0.1:5190/app.html
+npm run vista-previa                                       # o en la URL temporal de vista previa, con las fotos
 ```
 
 1. Entrar como Estudiante: la línea «leídos de Firebase», 15 fichas de categoría y 33 artículos más los espacios.
@@ -56,7 +57,8 @@ npm run servir                                     # http://127.0.0.1:5190/app.h
 3. Añadir la Sony PXW-Z90V y el Avenger Steel Baby Stand, enviar, «Verla llegar a la bodega», aprobar: el comprobante
    muestra la unidad por su número de activo y el soporte como «1 u.».
 4. «Listas para retirar» › Lucía Mena: cada unidad muestra su serie; escribir el número de activo dice «Coincide».
-5. Apagar el emulador y recargar: el portal vuelve a la demo, con sus 15 artículos.
+5. Con `?catalogo=demo` (o sin Firestore), el portal vuelve a la demo, con sus 15 artículos.
 6. En celular (390 px), las categorías se deslizan en una fila y la página no se mueve de lado.
 
-Recorrido hecho el 2 de diciembre de 2026 con capturas en claro, en oscuro y a 390 px.
+Recorrido hecho el 2 de diciembre de 2026 con capturas en claro, en oscuro y a 390 px: en local con los emuladores,
+en local con el proyecto real y en la vista previa publicada.

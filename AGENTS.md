@@ -11,11 +11,13 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
 
 - **Prototipo (avance 3):** HTML, CSS y JavaScript de módulos, sin framework, sin compilar y sin dependencias. El estado
   vive en `localStorage`. Node 20+ solo para servir y verificar.
-- **Datos (v0.3.0 en adelante):** Firebase (Authentication, Firestore y Storage) en el proyecto `bodega-cocoa`, con los
-  emuladores locales mientras no haya permiso para publicar (`npm run emulador`). El modelo copia las tablas del catálogo
-  demo del curso (Supabase) para que un adaptador de Supabase pueda reemplazar al de Firebase sin cambiar el resto.
-- **Publicación:** Firebase Hosting en `bodega-cocoa.web.app`. Nada se publica ni se despliega (tampoco reglas ni datos)
-  sin la palabra del autor.
+- **Datos (v0.3.0 en adelante):** Firebase (Firestore; luego Authentication y Storage) en el proyecto `bodega-cocoa`. Los
+  emuladores locales (`npm run emulador`, proyecto `demo-bodega-cocoa`) sirven para probar sin tocar los datos reales.
+  El modelo copia las tablas del catálogo demo del curso (Supabase) para que un adaptador de Supabase pueda reemplazar
+  al de Firebase sin cambiar el resto.
+- **Publicación:** lo que está en avance se publica en el canal de vista previa de Firebase Hosting (`npm run
+  vista-previa`, una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial
+  `bodega-cocoa.web.app` es para lo terminado y nunca se publica ahí sin la palabra del autor.
 
 ## Estructura
 
