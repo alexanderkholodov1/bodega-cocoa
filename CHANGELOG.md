@@ -1,0 +1,20 @@
+# Cambios
+
+## v0.1.0 · Prototipo funcional (avance 3)
+
+El primer prototipo de la plataforma de reservas de la Bodega COCOA, presentado al cliente el 2 de diciembre de 2026.
+
+### Novedades
+- **Portada** que explica lo que la plataforma propone, desde las decisiones del cliente.
+- **Entrar** con el correo institucional o con una de las tres cuentas demo: Estudiante, Profesor y Administrador.
+- **Catálogo** de equipos y espacios con disponibilidad, filtros y búsqueda.
+- **Una sola reserva con varios artículos**, con fechas, motivo y un resumen antes de enviar.
+- **Mis reservas**, con el estado de cada una siempre escrito.
+- **Panel del día** para el administrador: aprobar o rechazar, asignar la unidad exacta por su código y ver el
+  comprobante.
+- **Retiro por código:** se escriben los códigos de las unidades para registrar lo que se entrega.
+- **Identidad USFQ** en todo el sitio, en modo claro y oscuro, con el contraste de texto que pide la accesibilidad.
+
+### Documentos
+- El PRD con las decisiones del cliente del 11 de noviembre y del 2 de diciembre, las historias de usuario, una spec por
+  funcionalidad, el sistema de diseño, la deuda técnica y el registro de la visita.
