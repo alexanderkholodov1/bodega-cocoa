@@ -34,9 +34,9 @@ npm run vista-previa   # publica en una URL temporal de Firebase (30 días), nun
 npm run emulador       # opcional, para probar las reglas: npm run probar-reglas (?firebase=emulador en el portal)
 ```
 
-**Cuentas reales.** Quien está dado de alta en `cuentas/` pulsa «Activar mi cuenta», elige su contraseña y confirma
-su correo. La bodega da de alta a los demás desde su página «Cuentas». Las cuentas demo siguen funcionando, sin
-guardar nada en Firebase.
+**Cuentas.** Mientras sea una demostración, se entra solo con las tres cuentas demo, con un clic (decisión del autor,
+2 de diciembre). Las cuentas reales (Firebase Auth, alta desde «Cuentas», «Activar mi cuenta») están hechas y probadas
+en el proyecto real, apagadas con `CUENTAS_REALES = false` en `prototipo/js/app.js`.
 
 **Recorrido principal:** como Estudiante, añade la Sony FX3 y el Micrófono Shure SM7B, escribe el motivo y envía. Pulsa
 «Verla llegar a la bodega, como administrador»: en el panel del día ábrela, apruébala y mira el comprobante. En «Listas

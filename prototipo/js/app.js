@@ -414,6 +414,9 @@ const DEMO = {
   profesor: { id: 'u-and', view: 'profesor', page: 'catalogo', what: 'Además, los espacios solo para profesores.' },
   bodega: { id: 'u-adm1', view: 'bodega', page: 'panel', what: 'Aprueba, entrega por código y controla la bodega.' },
 };
+// Mientras el portal sea una demostración, solo se entra con las cuentas demo. Las cuentas reales (Firebase Auth,
+// nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
+const CUENTAS_REALES = false;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
 function signIn(kind, userId) {
   const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save();
@@ -421,18 +424,18 @@ function signIn(kind, userId) {
 function loginView() {
   const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
-    <h1>Entra a tu cuenta</h1><p class="small">Las cuentas las crea la bodega, con el correo institucional de la USFQ.</p>
+    <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>
     <div class="demo-accts"><p>Entra con una cuenta demo</p>
       ${Object.entries(DEMO).map(([k, d]) => { const u = user(d.id);
         return `<button class="acct-card" data-act="view" data-id="${k}"><b>${k === 'bodega' ? 'Administrador' : k[0].toUpperCase() + k.slice(1)}</b><span>${esc(u.name)}</span><small>${d.what}</small></button>`; }).join('')}</div>
-    <p class="or"><span>o con tu correo institucional</span></p>
+    ${CUENTAS_REALES ? `<p class="or"><span>o con tu correo institucional</span></p>
     <form data-form="login" novalidate><label>Correo<input name="email" type="email" autocomplete="username" placeholder="nombre@estud.usfq.edu.ec"></label>
       <label>${activando ? 'Crea tu contraseña' : 'Contraseña'}<input name="pass" type="password" autocomplete="${activando ? 'new-password' : 'current-password'}"></label>
       ${activando ? '<label>Repite la contraseña<input name="pass2" type="password" autocomplete="new-password"></label>' : ''}
       ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${forgotSent ? `<p class="ok" role="status">Te enviamos un enlace a tu correo para crear una contraseña nueva.</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
       <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
       ${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
-      ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>
+      ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : ''}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 function myView() {
@@ -672,7 +675,7 @@ if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setA
 const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', location.pathname); }
 landing(); showcase(); render();
-if ($('#portal') && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
+if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla
 if ($('#features') && !reduceMotion && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('reveal');
