@@ -59,5 +59,5 @@ npm run verificar   # antes de cada commit y de cada push; debe terminar en ✓
   si vuelve a aparecer en el prototipo o en el diseño.
 - **Accesibilidad:** texto con 4,5:1 de contraste como mínimo, foco visible, todo usable con teclado, el estado siempre
   escrito y no solo en color.
-- **Git:** se trabaja en la rama del hito (`v0.2.0/toward-v0.3.0`); nunca se sube directo a `main`. Commits pequeños,
+- **Git:** se trabaja en la rama del hito (`v0.2.0/toward-v0.2.1`); nunca se sube directo a `main`. Commits pequeños,
   en inglés, que funcionan.
