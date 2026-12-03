@@ -1,0 +1,67 @@
+rules_version = '2';
+// Reglas de Firestore de la Bodega COCOA. Todo cerrado salvo lo que se abre aquí.
+// Se prueban contra el emulador con npm run probar-reglas antes de cada deploy de reglas.
+//
+// - catalogo/actual: el catálogo compilado (sin series), lo lee cualquiera: es lo que la bodega publicaba en su tienda.
+// - Las tablas del profesor (con las series): solo la bodega.
+// - cuentas: cada persona lee la suya; la bodega las lee y las escribe todas.
+// - reservas: cada persona crea las suyas (en revisión) y puede cancelarlas hasta una hora antes; la bodega, todo.
+// - disponibilidad y contadores: los escribe la transacción de enviar, aprobar y liberar (nube.js).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function mail() { return request.auth.token.email.lower(); }
+    function verificado() { return signedIn() && request.auth.token.email_verified == true; }
+    function cuentaRef() { return /databases/$(database)/documents/cuentas/$(mail()); }
+    function cuenta() { return get(cuentaRef()).data; }
+    // Puede entrar: verificada, dada de alta y no de baja. Bloqueada o suspendida ve, pero no reserva.
+    function activa() { return verificado() && exists(cuentaRef()) && cuenta().state in ['activo', 'bloqueado', 'suspendido']; }
+    function puedeReservar() { return activa() && cuenta().state == 'activo'; }
+    function admin() { return activa() && cuenta().role == 'admin' && cuenta().state == 'activo'; }
+    function contador() { return /databases/$(database)/documents/contadores/reservas; }
+    function siguiente() { return exists(contador()) ? get(contador()).data.n : 2700; }
+
+    match /catalogo/{id} { allow read: if true; }
+
+    match /categories/{id}     { allow read: if admin(); }
+    match /products/{id}       { allow read: if admin(); }
+    match /assets/{id}         { allow read: if admin(); }
+    match /stock_items/{id}    { allow read: if admin(); }
+    match /product_images/{id} { allow read: if admin(); }
+    match /kits/{id}           { allow read: if admin(); }
+    match /kit_items/{id}      { allow read: if admin(); }
+
+    match /cuentas/{email} {
+      allow read: if admin() || (verificado() && email == mail());
+      allow write: if admin();
+    }
+
+    match /reservas/{id} {
+      allow read: if admin() || (activa() && resource.data.userId == mail());
+      allow create: if puedeReservar()
+        && request.resource.data.userId == mail()
+        && request.resource.data.state == 'revision'
+        && request.resource.data.code == 'BC-' + string(siguiente())
+        && getAfter(contador()).data.n == siguiente() + 1;
+      allow update: if admin() || (activa()
+        && resource.data.userId == mail()
+        && resource.data.state in ['revision', 'aprobada']
+        && request.resource.data.state == 'cancelada'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'history'])
+        && request.time.toMillis() < resource.data.from - 3600000);
+    }
+
+    // Lo apartado de cada artículo: sin datos de personas. Lo lee quien puede entrar, para calcular lo libre.
+    match /disponibilidad/{itemId} {
+      allow read: if activa();
+      // Cualquiera que pueda entrar la escribe (también quien cancela estando bloqueado). Las reglas no comprueban que
+      // lo apartado coincida con las reservas: lo garantiza la transacción de nube.js (deuda D-19).
+      allow write: if activa();
+    }
+    match /contadores/reservas {
+      allow read: if activa();
+      allow create: if puedeReservar() && request.resource.data.n == 2701;
+      allow update: if puedeReservar() && request.resource.data.n == resource.data.n + 1;
+    }
+  }
+}

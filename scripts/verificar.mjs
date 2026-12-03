@@ -2,7 +2,8 @@
 //  1. el JavaScript del prototipo se puede leer (sintaxis);
 //  2. cada archivo local que enlazan las páginas existe;
 //  3. no queda el nombre de la identidad descartada en el prototipo ni en los documentos;
-//  4. ningún archivo con credenciales entra al repositorio.
+//  4. ningún archivo con credenciales entra al repositorio;
+//  5. ningún archivo del catálogo del curso (datos reales de la bodega) entra al repositorio.
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fails = [];
-const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'node_modules' || f === '.git' ? [] : walk(p)) : [p]; });
+const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'node_modules' || f === '.git' || f === '.emulador' || f === '.publicar' || f === '.firebase' ? [] : walk(p)) : [p]; });
 const files = walk(root);
 const rel = p => relative(root, p).replaceAll('\\', '/');
 
@@ -34,6 +35,14 @@ for (const f of files.filter(f => f.endsWith('.html'))) {
 const visible = /^(prototipo\/|docs\/diseno\/|DESIGN\.md$|README\.md$|AGENTS\.md$)/;
 for (const f of files.filter(f => /\.(html|js|css|md)$/.test(f) && visible.test(rel(f)))) {
   if (/Arc[oó]n\b|En registro/.test(readFileSync(f, 'utf8'))) fails.push(`${rel(f)}: menciona la identidad descartada`);
+}
+
+// 5. el catálogo del curso (datos reales de la bodega) nunca entra: ni sus tablas, ni su SQL, ni sus fotos numeradas
+for (const f of files) {
+  const r = rel(f);
+  if (r.startsWith('.emulador/')) continue;
+  if (/(^|\/)(assets|stock_items|kits|kit_items|products|product_images|categories)\.csv$|\.sql$|catalogo_demo/i.test(r)
+      || /(^|\/)fotos\/\d+\.(jpe?g|png)$/i.test(r)) fails.push(`${r}: parece parte del catálogo del curso, que no entra al repositorio`);
 }
 
 // 4. credenciales

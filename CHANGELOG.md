@@ -1,5 +1,19 @@
 # Cambios
 
+## v0.2.1 · El catálogo real del curso
+
+### Novedades
+- **El catálogo muestra los equipos reales de la bodega:** los 30 productos del catálogo demo del curso, con sus fotos,
+  sus unidades y sus kits, leídos de Firebase. Si no hay conexión, el portal sigue con el catálogo de la demo.
+- **Retiro por número de activo:** cada unidad se identifica por el número que la bodega ya usa, y el administrador ve
+  su serie para comprobar lo que entrega.
+- **Entrar es un clic:** la pantalla de inicio ofrece las tres cuentas demo (Estudiante, Profesor y Administrador).
+
+### Mejoras
+- La vista previa del prototipo se publica en una dirección temporal de Firebase.
+- Las categorías se desplazan de lado en el teléfono, sin ensanchar la página.
+- La plataforma ya puede guardar cuentas y reservas reales en Firebase; se encenderán cuando la bodega lo decida.
+
 ## v0.2.0 · Prototipo funcional (avance 3)
 
 El primer prototipo de la plataforma de reservas de la Bodega COCOA, presentado al cliente el 2 de diciembre de 2026.

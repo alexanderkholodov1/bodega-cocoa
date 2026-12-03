@@ -11,8 +11,13 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
 
 - **Prototipo (avance 3):** HTML, CSS y JavaScript de módulos, sin framework, sin compilar y sin dependencias. El estado
   vive en `localStorage`. Node 20+ solo para servir y verificar.
-- **Versión final (planificada):** Firebase (Authentication, Firestore y Hosting) en el proyecto `bodega-cocoa`. Nada se
-  publica en `bodega-cocoa.web.app` sin la palabra del autor.
+- **Datos (v0.3.0 en adelante):** Firebase (Firestore; luego Authentication y Storage) en el proyecto `bodega-cocoa`. Los
+  emuladores locales (`npm run emulador`, proyecto `demo-bodega-cocoa`) sirven para probar sin tocar los datos reales.
+  El modelo copia las tablas del catálogo demo del curso (Supabase) para que un adaptador de Supabase pueda reemplazar
+  al de Firebase sin cambiar el resto.
+- **Publicación:** lo que está en avance se publica en el canal de vista previa de Firebase Hosting (`npm run
+  vista-previa`, una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial
+  `bodega-cocoa.web.app` es para lo terminado y nunca se publica ahí sin la palabra del autor.
 
 ## Estructura
 
@@ -54,5 +59,5 @@ npm run verificar   # antes de cada commit y de cada push; debe terminar en ✓
   si vuelve a aparecer en el prototipo o en el diseño.
 - **Accesibilidad:** texto con 4,5:1 de contraste como mínimo, foco visible, todo usable con teclado, el estado siempre
   escrito y no solo en color.
-- **Git:** se trabaja en la rama del hito (`v0.1.0/toward-v0.2.0`); nunca se sube directo a `main`. Commits pequeños,
+- **Git:** se trabaja en la rama del hito (`v0.2.0/toward-v0.2.1`); nunca se sube directo a `main`. Commits pequeños,
   en inglés, que funcionan.

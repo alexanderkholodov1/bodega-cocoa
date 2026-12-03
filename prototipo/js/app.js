@@ -2,10 +2,19 @@
 // Contiene: las secciones de la portada (lo que la plataforma propone, desde las decisiones del cliente) y una
 // demostración que funciona: catálogo, carrito y envío como estudiante; panel del día y aprobación como bodega.
 // El estado vive en localStorage; dos pestañas abiertas se actualizan solas entre sí (evento storage).
-import { CATEGORIAS, HORARIO, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso } from './data.js';
+// El catálogo del portal sale de catalogo.js: el del curso, desde Firebase, o el inventado de la demo.
+import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
+import { cargarCatalogo } from './catalogo.js';
+import * as nube from './nube.js';
+
+// N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
+let N = null;
+
+// La portada siempre muestra la demo; el portal carga el catálogo del curso si hay emulador con datos.
+const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = 'bodega-cocoa-prototipo-v3';
+const KEY = `bodega-cocoa-prototipo-v3:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -19,39 +28,45 @@ const STATES = {
 // ---------- estado ----------
 function fresh() {
   const t1 = workday(1);
-  return { items: seedItems(), users: seedUsers(), res: seedReservations(B.prefix), seq: 2700,
+  return { items: CAT.items, users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700,
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
 let S = load();
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) return s; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) return { ...s, items: CAT.items }; } catch {}
   return fresh();
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
-addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return;
-  const before = new Set(S.res.map(r => r.id)); S = JSON.parse(e.newValue);
+// Los artículos no se guardan: vienen siempre del catálogo, así una importación nueva se ve al recargar.
+function save() { if (N) return; localStorage.setItem(KEY, JSON.stringify({ ...S, items: undefined })); }
+addEventListener('storage', e => { if (N || e.key !== KEY || !e.newValue) return;
+  const before = new Set(S.res.map(r => r.id)); S = { ...JSON.parse(e.newValue), items: CAT.items };
   const nuevas = S.res.filter(r => !before.has(r.id));
   render(); nuevas.forEach(r => { flashRow(r.id); if (S.view === 'bodega') toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar.`); });
 });
 
 const item = id => S.items.find(i => i.id === id);
-const user = id => S.users.find(u => u.id === id);
+const user = id => S.users.find(u => u.id === id) || { id, name: id, email: id, role: 'estudiante', state: 'activo', stars: null, incidents: [] };
 const me = () => user(S.me || 'u-cam');
 const overlaps = (r, from, to) => r.from < to && from < (r.state === 'vencida' || r.state === 'curso' ? Math.max(r.to, Date.now() + 864e5) : r.to);
 
 function usable(it) { return it.type === 'cantidad' ? it.qty : it.units.filter(u => u.state === 'ok').length; }
+// Con una cuenta real, lo apartado sale de disponibilidad/ (nube.js): un estudiante no ve las reservas de otros
+const holds = id => (N?.holds?.get(id) || []).filter(h => h.from < h.to);
 function freeCount(it, from, to, exceptId) {
+  if (N) return Math.max(0, usable(it) - holds(it.id).filter(h => h.res !== exceptId && h.from < to && from < h.to).reduce((n, h) => n + (h.qty || 0), 0));
   let held = 0;
   for (const r of S.res) if (r.id !== exceptId && HOLDING.includes(r.state) && overlaps(r, from, to))
     for (const l of r.lines) if (l.itemId === it.id) held += l.qty;
   return Math.max(0, usable(it) - held);
 }
 function spaceTaken(it, from, to, exceptId) {
+  if (N) return holds(it.id).some(h => h.res !== exceptId && h.from < to && from < h.to && !it.pcs);
   return S.res.some(r => r.id !== exceptId && HOLDING.includes(r.state) && overlaps(r, from, to) && r.spaces.some(s => s.itemId === it.id && !it.pcs));
 }
 function pcsTaken(it, from, to, exceptId) {
   const t = new Set();
+  if (N) { holds(it.id).filter(h => h.res !== exceptId && h.from < to && from < h.to).forEach(h => (h.pcs || []).forEach(p => t.add(p))); return t; }
   for (const r of S.res) if (r.id !== exceptId && HOLDING.includes(r.state) && overlaps(r, from, to))
     for (const s of r.spaces) if (s.itemId === it.id) s.pcs.forEach(p => t.add(p));
   return t;
@@ -79,8 +94,8 @@ function squares(free, total) {
   const n = total;
   return `<span class="sq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < free ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-const photo = (it, cls = '') => it.img
-  ? `<img class="ph ${cls}" src="img/${it.img}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
+const photo = (it, cls = '') => it.img || it.src
+  ? `<img class="ph ${cls}" src="${it.src ? esc(it.src) : `img/${it.img}`}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
   : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`;
 const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
 
@@ -222,14 +237,15 @@ function receipt(r, compact = false) {
 const TIMES = (() => { const out = []; for (let m = 8 * 60 + 30; m <= 17 * 60 + 20; m += 10) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`); return out; })();
 const dateIn = t => iso(new Date(t));
 const timeSel = (name, t) => `<select name="${name}" aria-label="Hora">${TIMES.map(x => `<option ${x === hm(t) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-let cat = 'todo', query = '', sent = null, errors = {};
+// enviada: la reserva recién creada en Firebase, hasta que el listener la traiga a S.res
+let cat = 'todo', query = '', sent = null, enviada = null, errors = {};
 
 function studentView() {
   const c = S.cart, who = me();
-  if (sent) { const r = S.res.find(x => x.id === sent);
+  if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
-      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button><button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button></div></div></div>`; }
+      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
   const list = S.items.filter(i => (cat === 'todo' || i.cat === cat) && (!query || (i.name + i.area).toLowerCase().includes(query.toLowerCase())));
   const inCart = id => c.lines.find(l => l.itemId === id);
   const cards = list.map(it => {
@@ -252,7 +268,7 @@ function studentView() {
       <p class="avail">${free ? `${squares(free, total)}<span>${free} de ${total} libres</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
       ${line ? `<div class="stepper"><button data-act="dec" data-id="${it.id}" aria-label="Uno menos">−</button><b>${line.qty}</b><button data-act="inc" data-id="${it.id}" aria-label="Uno más" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
-      ${it.id === 'h6' && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
+      ${!N && it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
   }).join('') || `<p class="empty">Nada coincide con «${esc(query)}». Prueba con otra palabra o mira todo el catálogo.</p>`;
   return `<div class="shop"><div class="cat">
     <div class="when"><label>Retiro<span><input type="date" name="fromD" value="${dateIn(c.from)}">${timeSel('fromT', c.from)}</span></label>
@@ -260,7 +276,8 @@ function studentView() {
       <label class="search">Buscar<input type="search" name="q" value="${esc(query)}" placeholder="Cámara, micrófono, estudio…"></label></div>
     <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
-    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CATEGORIAS].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CAT.categorias].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
+    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo demo del curso: ${S.items.filter(i => i.type !== 'espacio').length} artículos, leídos de Firebase.</p>` : ''}
     <div class="grid">${cards}</div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
@@ -282,7 +299,7 @@ function cartView() {
     <label>Motivo<input name="motivo" value="${esc(c.motivo)}" placeholder="Para qué la usas: clase, tesis, producción" ${errors.motivo ? 'aria-invalid="true"' : ''}></label>
     ${errors.motivo ? `<p class="err">${errors.motivo}</p>` : ''}
     <label>Nota <small>opcional</small><textarea name="nota" rows="2" placeholder="Quién retira, para qué producción…">${esc(c.nota)}</textarea></label>
-    <button class="btn wide" data-act="send">Enviar reserva</button>
+    <button class="btn wide" data-act="send" ${busy ? 'disabled' : ''}>${busy ? 'Enviando…' : 'Enviar reserva'}</button>
     <p class="small">La bodega la revisa. Puedes cancelarla hasta una hora antes del retiro.</p>`;
 }
 
@@ -309,6 +326,11 @@ function send(checked) {
   const r = { id, code: `${B.prefix}-${S.seq++}`, userId: u.id, state: 'revision', created: Date.now(), from: c.from, to: c.to,
     motivo: c.motivo.trim(), nota: c.nota.trim(), lines: c.lines.filter(l => item(l.itemId).type !== 'espacio').map(l => ({ itemId: l.itemId, qty: l.qty, units: [] })),
     spaces: c.lines.filter(l => item(l.itemId).type === 'espacio').map(l => ({ itemId: l.itemId, pcs: l.pcs || [] })), history: [{ t: Date.now(), text: 'Enviada' }] };
+  if (N) {
+    delete r.id; delete r.code; busy = true;
+    return nube.enviar(r, item).then(n => { S.cart = { ...c, lines: [], motivo: '', nota: '' }; sent = n.id; enviada = n; scrollTo({ top: 0, behavior: 'instant' }); })
+      .catch(e => toast(nube.mensaje(e))).finally(() => { busy = false; update('big'); });
+  }
   S.res.unshift(r); S.cart = { ...c, lines: [], motivo: '', nota: '' }; S.rival = false; sent = id; save();
 }
 
@@ -327,7 +349,7 @@ function adminView() {
     <div class="kpis">${count(review.length, 'por revisar')}${count(agenda.filter(a => a.k === 'Retiro').length, 'retiros hoy')}${count(agenda.filter(a => a.k === 'Devolución').length, 'devoluciones hoy')}${count(overdue.length, overdue.length === 1 ? 'vencida' : 'vencidas')}</div>
     <div class="adm-cols"><section><h3>Solicitudes por revisar <span class="live"><i></i>en vivo</span></h3>
       ${review.length ? `<ul class="rlist">${review.map(r => reqRow(r)).join('')}</ul>` : `<p class="empty-s">Todo revisado. Las nuevas aparecen aquí solas.</p>`}
-      <button class="sim" data-act="arrive">Simular: llega una reserva nueva</button>
+      ${N ? '' : '<button class="sim" data-act="arrive">Simular: llega una reserva nueva</button>'}
       <h3>Listas para retirar</h3><ul class="rlist">${pick.map(r => reqRow(r)).join('') || '<li class="empty-s">Nada por entregar.</li>'}</ul></section>
     <section><h3>Hoy</h3><ol class="agenda">${agenda.map(a => `<li data-res="${a.r.id}"><span class="code">${hm(a.t)}</span><span>${a.k} · <b>${esc(user(a.r.userId).name)}</b> <span class="code">${a.r.code}</span></span>${tag(a.r.state)}</li>`).join('') || '<li class="empty-s">Sin movimientos hoy.</li>'}</ol>
       <h3>Vencidas</h3>${overdue.map(r => { const u = user(r.userId);
@@ -356,7 +378,8 @@ function reqRow(r) {
     const all = r.lines.flatMap(l => l.units);
     body = `<div class="req-b"><p class="small">Escanea o escribe el código de cada unidad que entregas.</p>
       ${all.map(code => { const v = scanning[r.id + code] || ''; const bad = v && v.toUpperCase() !== code;
-        return `<label class="scanrow"><span>Asignada <b class="code">${code}</b></span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '')}…" autocomplete="off">
+        const serial = N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean);
+        return `<label class="scanrow"><span>Asignada <b class="code">${code}</b>${serial ? ` <small>serie <span class="code">${esc(serial)}</span></small>` : ''}</span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'N.º de activo'}…" autocomplete="off">
           ${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
       <div class="row"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button><button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button></div></div>`;
   }
@@ -372,7 +395,7 @@ function assign(r) {
 function arrive() {
   const t1 = workday(1), n = S.res.filter(r => r.userId === 'u-val' && r.motivo.startsWith('Rodaje')).length;
   const r = { id: 'r-' + Date.now(), code: `${B.prefix}-${S.seq++}`, userId: n % 2 ? 'u-and' : 'u-val', state: 'revision', created: Date.now(), from: at(t1, '11:00'), to: at(t1, '16:30'),
-    motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: 'bmpcc', qty: 1, units: [] }, { itemId: 'sm7', qty: 2, units: [] }, { itemId: 'tripode', qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
+    motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: CAT.cast.cam2, qty: 1, units: [] }, { itemId: CAT.cast.mic, qty: 2, units: [] }, { itemId: CAT.cast.lote, qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
   S.res.unshift(r); save(); render(); flashRow(r.id); toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar. Los administradores también reciben un correo.`);
 }
 function exportCsv() {
@@ -391,22 +414,28 @@ const DEMO = {
   profesor: { id: 'u-and', view: 'profesor', page: 'catalogo', what: 'Además, los espacios solo para profesores.' },
   bodega: { id: 'u-adm1', view: 'bodega', page: 'panel', what: 'Aprueba, entrega por código y controla la bodega.' },
 };
-let loginErr = '', forgotSent = false;
+// Mientras el portal sea una demostración, solo se entra con las cuentas demo. Las cuentas reales (Firebase Auth,
+// nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
+const CUENTAS_REALES = false;
+let loginErr = '', forgotSent = false, activando = false, loginOk = '';
 function signIn(kind, userId) {
   const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save();
 }
 function loginView() {
   const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
-    <h1>Entra a tu cuenta</h1><p class="small">Las cuentas las crea la bodega, con el correo institucional de la USFQ.</p>
+    <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>
     <div class="demo-accts"><p>Entra con una cuenta demo</p>
       ${Object.entries(DEMO).map(([k, d]) => { const u = user(d.id);
         return `<button class="acct-card" data-act="view" data-id="${k}"><b>${k === 'bodega' ? 'Administrador' : k[0].toUpperCase() + k.slice(1)}</b><span>${esc(u.name)}</span><small>${d.what}</small></button>`; }).join('')}</div>
-    <p class="or"><span>o con tu correo institucional</span></p>
+    ${CUENTAS_REALES ? `<p class="or"><span>o con tu correo institucional</span></p>
     <form data-form="login" novalidate><label>Correo<input name="email" type="email" autocomplete="username" placeholder="nombre@estud.usfq.edu.ec"></label>
-      <label>Contraseña<input name="pass" type="password" autocomplete="current-password"></label>
-      ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${forgotSent ? `<p class="ok" role="status">Te enviamos un enlace a tu correo para crear una contraseña nueva.</p>` : ''}
-      <button class="btn wide">Entrar</button><button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button></form>
+      <label>${activando ? 'Crea tu contraseña' : 'Contraseña'}<input name="pass" type="password" autocomplete="${activando ? 'new-password' : 'current-password'}"></label>
+      ${activando ? '<label>Repite la contraseña<input name="pass2" type="password" autocomplete="new-password"></label>' : ''}
+      ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${forgotSent ? `<p class="ok" role="status">Te enviamos un enlace a tu correo para crear una contraseña nueva.</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
+      <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
+      ${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
+      ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : ''}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 function myView() {
@@ -430,10 +459,47 @@ function myView() {
 }
 function portalNav() {
   const u = me(), admin = S.view === 'bodega';
-  const pages = admin ? [['panel', 'Panel del día']] : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`]];
+  const pages = admin ? [['panel', 'Panel del día'], ...(N ? [['cuentas', 'Cuentas']] : [])] : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`]];
   return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs" role="tablist">${pages.map(([k, t]) => `<button role="tab" aria-selected="${S.page === k}" data-act="page" data-id="${k}">${t}</button>`).join('')}</div>
     <span class="who-me"><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</span>
     <button class="link" data-act="logout">Cambiar de cuenta</button></div></nav>`;
+}
+
+// ---------- cuentas reales: la bodega las da de alta; cada persona activa la suya ----------
+const ROLES = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
+const ESTADOS = ['activo', 'bloqueado', 'suspendido', 'baja'];
+function accountsView() {
+  const us = [...S.users].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return `<div class="accts"><section><h3>Dar de alta una cuenta</h3>
+    <form data-form="cuenta" novalidate><label>Correo institucional<input name="email" type="email" placeholder="nombre@estud.usfq.edu.ec" required></label>
+      <label>Nombre<input name="name" required></label>
+      <label>Rol<select name="role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>WhatsApp <small>opcional</small><input name="wa" type="tel" placeholder="+593 99 000 0000"></label>
+      ${errors.acct ? `<p class="err" role="alert">${errors.acct}</p>` : ''}
+      <button class="btn" ${busy ? 'disabled' : ''}>Crear cuenta</button></form>
+    <p class="small">La persona entra con «Primera vez: activar mi cuenta»: crea su contraseña y verifica su correo. Dar de baja le cierra la entrada sin borrar su historial.</p></section>
+    <section><h3>Cuentas <span class="count">${us.length}</span></h3>
+    <table class="acct-list"><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead><tbody>${us.map(u => `<tr>
+      <td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td>${ROLES[u.role] || esc(u.role)}</td>
+      <td>${u.id === me().id ? '<span class="small">tu cuenta</span>' : `<select name="acct-state" data-id="${esc(u.id)}" aria-label="Estado de ${esc(u.name)}">${ESTADOS.map(x => `<option ${x === u.state ? 'selected' : ''}>${x}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></section></div>`;
+}
+function altaCuenta(f) {
+  const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim();
+  errors.acct = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.' : S.users.some(u => u.id === email) ? 'Esa cuenta ya existe.' : '';
+  if (errors.acct) return update();
+  enNube(nube.guardarCuenta({ email, name, role: f.get('role'), wa: String(f.get('wa') || '').trim(), state: 'activo' }),
+    () => toast(`Cuenta creada. ${name} ya puede activarla con su correo.`));
+}
+async function iniciar(c) {
+  N = { cuenta: c, holds: new Map() };
+  const admin = c.role === 'admin';
+  S = { ...S, users: [c], res: [], me: c.id, view: admin ? 'bodega' : c.role, page: admin ? 'panel' : 'catalogo', cart: { ...S.cart, lines: [] } };
+  sent = null; open = null; errors = {}; activando = false; loginErr = ''; loginOk = '';
+  const off1 = await nube.escuchar(c, ({ users, res }) => { if (!N) return; S.users = users; S.res = res; update(); });
+  const off2 = await nube.escucharDisponibilidad(m => { if (!N) return; N.holds = m; update(); });
+  N.off = () => { off1(); off2(); };
+  if (admin) nube.series().then(m => { if (N) { N.series = m; update(); } }).catch(() => {});
+  scrollTo({ top: 0, behavior: 'instant' }); update('big');
 }
 
 // ---------- render, transiciones y eventos ----------
@@ -451,13 +517,13 @@ function render() {
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
   if (!S.view) { root.innerHTML = loginView(); return; }
   const blocked = S.view !== 'bodega' && me().state !== 'activo';
-  const body = S.view === 'bodega' ? adminView() : S.page === 'mis' ? myView() : studentView();
+  const body = S.view === 'bodega' ? (N && S.page === 'cuentas' ? accountsView() : adminView()) : S.page === 'mis' ? myView() : studentView();
   root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
-  if (S.view === 'bodega' && !S.arrivedOnce) { S.arrivedOnce = true; save(); setTimeout(arrive, 7000); }
+  if (!N && S.view === 'bodega' && !S.arrivedOnce) { S.arrivedOnce = true; save(); setTimeout(arrive, 7000); }
 }
 
 function modal(html) {
@@ -466,15 +532,56 @@ function modal(html) {
 }
 
 const BIG = new Set(['view', 'page', 'logout', 'send', 'again', 'to-bodega', 'reset', 'cat']);
+
+// ---------- acciones con una cuenta real: escriben en Firestore; la vista se actualiza con lo que llega en vivo ----------
+let busy = false;
+function enNube(p, ok) {
+  busy = true; update();
+  p.then(x => ok && ok(x)).catch(e => toast(nube.mensaje(e))).finally(() => { busy = false; update(); });
+}
+const hist = (r, text) => [...(r.history || []), { t: Date.now(), text }];
+function nubeAct(a, id, b) {
+  const yo = me().name, opt = { item };
+  switch (a) {
+    case 'cancel': enNube(nube.cambiar(id, r => ({ state: 'cancelada', history: hist(r, 'Cancelada por ' + yo) }), opt),
+      () => toast('Cancelada. Las unidades quedan libres para otra persona.')); return true;
+    case 'mdec': case 'minc': enNube(nube.cambiar(id, r => {
+      const lines = r.lines.map(l => l.itemId === b.dataset.item ? { ...l, qty: l.qty + (a === 'minc' ? 1 : -1) } : l).filter(l => l.qty > 0);
+      return { lines, modified: true }; }, opt)); return true;
+    case 'approve': enNube(nube.cambiar(id, r => ({ state: 'aprobada', approvedBy: yo, history: hist(r, 'Aprobada por ' + yo) }), { ...opt, asignar: true }), r => {
+      open = id; modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe en Mis reservas${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`); }); return true;
+    case 'reject-ok': { const v = $('[name=rej]').value.trim(); if (!v) { errors.rej = 'Escribe el motivo: es lo que recibe la persona.'; update(); return true; }
+      rejecting = null; open = null; errors = {};
+      enNube(nube.cambiar(id, r => ({ state: 'rechazada', rejectReason: v, history: hist(r, 'Rechazada por ' + yo) }), opt),
+        r => toast(`Rechazada. ${user(r.userId).name} ve el motivo en Mis reservas y sus unidades quedan libres.`)); return true; }
+    case 'handover': { const r = S.res.find(x => x.id === id), all = r.lines.flatMap(l => l.units);
+      if (!all.every(code => (scanning[id + code] || '').toUpperCase() === code)) { toast('Falta confirmar algún código, o uno no coincide con el asignado. Así se entrega siempre la unidad correcta.'); return true; }
+      open = null; enNube(nube.cambiar(id, r => ({ state: 'curso', history: hist(r, 'Retirada: ' + all.join(', ')) }), opt),
+        () => toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`)); return true; }
+    case 'returned': enNube(nube.cambiar(id, r => ({ state: 'devuelta', history: hist(r, 'Devuelta') }), opt), async r => {
+      const u = user(r.userId); if (u.state === 'bloqueado') await nube.guardarCuenta({ email: u.id, state: 'activo' });
+      toast(`Devolución registrada.${u.state === 'bloqueado' ? ` ${u.name} queda desbloqueado.` : ''}`); }); return true;
+    case 'logout': N.off?.(); N = null; nube.salir(); S = load(); S.view = null; S.me = null; loginErr = ''; update('big'); return true;
+    case 'acct-state': return true; // lo maneja el evento change
+    case 'arrive': case 'rival': case 'to-bodega': case 'reset': case 'view': return true; // solo en la demo
+    default: return false;
+  }
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, c = S.cart;
+  if (N && nubeAct(a, id, b)) return;
   const line = id && c.lines.find(l => l.itemId === id);
   switch (a) {
     case 'view': signIn(id); break;
     case 'page': S.page = id; sent = null; errors = {}; scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'logout': S.view = null; S.me = null; loginErr = ''; forgotSent = false; scrollTo({ top: 0, behavior: 'instant' }); break;
-    case 'forgot': forgotSent = true; loginErr = ''; break;
+    case 'forgot': { const email = nube.correo($('[name=email]')?.value), demoU = S.users.some(u => u.email === email);
+      if (CAT.fuente !== 'firebase' || demoU) { forgotSent = true; loginErr = ''; break; }
+      if (!email) { loginErr = 'Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».'; break; }
+      busy = true; nube.recuperar(email).then(() => { forgotSent = true; loginErr = ''; }).catch(e => { loginErr = nube.mensaje(e); })
+        .finally(() => { busy = false; update(); }); break; }
+    case 'activar': activando = !activando; loginErr = ''; loginOk = ''; forgotSent = false; break;
     case 'cat': cat = id; break;
     case 'add': { const it = item(id); c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 }); break; }
     case 'inc': line.qty++; break;
@@ -483,8 +590,8 @@ document.addEventListener('click', e => {
     case 'pc': { const lab = c.lines.find(l => item(l.itemId).pcs); lab.pcs = lab.pcs.includes(id) ? lab.pcs.filter(p => p !== id) : [...lab.pcs, id]; errors.pcs = ''; break; }
     case 'later': toast('Cambia las fechas de retiro y devolución arriba: la disponibilidad se recalcula al instante.'); $('[name=fromD]')?.focus(); return;
     case 'rival': S.res.push({ id: 'r-rival', code: `${B.prefix}-${S.seq++}`, userId: 'u-val', state: 'revision', created: Date.now(), from: c.from, to: c.to, motivo: 'Entrevista urgente', nota: '',
-        lines: [{ itemId: 'h6', qty: 1, units: [] }], spaces: [], history: [] }); S.rival = true;
-      toast('Valentina acaba de reservar la última Zoom H6 para las mismas fechas. Mira tu reserva: nadie se queda con la misma unidad.'); break;
+        lines: [{ itemId: CAT.cast.audio, qty: 1, units: [] }], spaces: [], history: [] }); S.rival = true;
+      toast(`Valentina acaba de reservar la última unidad de ${item(CAT.cast.audio).name} para las mismas fechas. Mira tu reserva: nadie se queda con la misma unidad.`); break;
     case 'send': if (!validate()) { update('small'); requestAnimationFrame(() => $('#portal .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
       send(true); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'again': sent = null; break;
@@ -520,13 +627,26 @@ document.addEventListener('click', e => {
   save(); update(BIG.has(a) ? 'big' : 'small');
 });
 document.addEventListener('submit', e => {
+  if (e.target.dataset.form === 'cuenta') { e.preventDefault(); return altaCuenta(new FormData(e.target)); }
   if (e.target.dataset.form !== 'login') return; e.preventDefault();
   const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), pass = String(f.get('pass') || '');
   const u = S.users.find(x => x.email === email);
   if (!/@(estud\.)?usfq\.edu\.ec$/.test(email)) { loginErr = 'Usa tu correo institucional de la USFQ, el que termina en usfq.edu.ec.'; return update(); }
-  if (!u) { loginErr = 'No encontramos esa cuenta. Las cuentas las crea la bodega: escríbele si aún no tienes una.'; return update(); }
+  loginOk = ''; forgotSent = false;
+  if (activando) {
+    if (pass.length < 6) { loginErr = 'La contraseña debe tener al menos 6 caracteres.'; return update(); }
+    if (pass !== String(f.get('pass2') || '')) { loginErr = 'Las dos contraseñas no coinciden.'; return update(); }
+    busy = true; loginErr = '';
+    nube.activar(email, pass).then(() => { activando = false; loginOk = `Te enviamos un correo a ${esc(email)} para verificarlo. Ábrelo y después entra con tu contraseña.`; })
+      .catch(e => { loginErr = nube.mensaje(e); }).finally(() => { busy = false; update(); });
+    return update();
+  }
   if (!pass) { loginErr = 'Escribe tu contraseña.'; return update(); }
-  loginErr = ''; signIn(u.role === 'admin' ? 'bodega' : u.role, u.id); update('big');
+  if (u) { loginErr = ''; signIn(u.role === 'admin' ? 'bodega' : u.role, u.id); return update('big'); } // cuenta demo
+  if (CAT.fuente !== 'firebase') { loginErr = 'No encontramos esa cuenta. Las cuentas las crea la bodega: escríbele si aún no tienes una.'; return update(); }
+  busy = true; loginErr = '';
+  nube.entrar(email, pass).then(iniciar).catch(e => { loginErr = nube.mensaje(e); }).finally(() => { busy = false; update(); });
+  update();
 });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -536,7 +656,10 @@ document.addEventListener('input', e => {
   if (t.name === 'scan') { scanning[t.dataset.id + t.dataset.code] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(render, 450); return; }
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (!['fromD', 'fromT', 'toD', 'toT'].includes(t.name)) return;
+  const t = e.target;
+  if (t.name === 'acct-state' && N) { const u = user(t.dataset.id);
+    return enNube(nube.guardarCuenta({ email: u.id, state: t.value }), () => toast(`${u.name}: ${t.value === 'baja' ? 'dada de baja; ya no puede entrar' : 'ahora está ' + t.value}.`)); }
+  if (!['fromD', 'fromT', 'toD', 'toT'].includes(t.name)) return;
   const v = n => $(`[name=${n}]`).value;
   S.cart.from = new Date(`${v('fromD')}T${v('fromT')}`).getTime(); S.cart.to = new Date(`${v('toD')}T${v('toT')}`).getTime();
   validate(); errors.motivo = ''; errors.pcs = ''; save(); update();
@@ -552,6 +675,7 @@ if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setA
 const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', location.pathname); }
 landing(); showcase(); render();
+if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla
 if ($('#features') && !reduceMotion && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('reveal');

@@ -12,9 +12,12 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [panel-del-dia.md](panel-del-dia.md) | H3.1, H3.5, H5.1, H5.2, H5.5 | Panel del día |
 | [aprobacion-y-comprobante.md](aprobacion-y-comprobante.md) | H3.2, H3.3 | Panel del día y comprobante |
 | [retiro-por-codigo.md](retiro-por-codigo.md) | H3.4 | Panel del día, «Listas para retirar» |
+| [catalogo-del-curso.md](catalogo-del-curso.md) | H2.7, H4.4 | Catálogo, con los datos del curso desde Firebase |
 | [portada.md](portada.md) | (presentación al cliente) | `index.html` |
 
-**Datos comunes a todas:** el prototipo no tiene servidor. El estado (artículos, usuarios, reservas y la reserva en
-armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v3`. Se siembra al primer uso desde
-`prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas
-del mismo navegador se actualizan entre sí con el evento `storage`. Todas las personas, códigos y números son inventados.
+**Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el del curso desde Firestore o,
+sin emulador, el inventado de la demo ([catalogo-del-curso.md](catalogo-del-curso.md)). Lo demás (usuarios, reservas y
+la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v3:<fuente>`. Se siembra al primer
+uso desde `prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas
+del mismo navegador se actualizan entre sí con el evento `storage`. Las personas y las reservas son inventadas; los
+artículos, sus números de activo y sus series son los del catálogo del curso cuando sale de Firebase.
