@@ -24,7 +24,12 @@
 ## Datos
 
 `S.inv = { extra: [], ustate: {código: estado}, added: {id: [unidades]}, qty: {id: n}, edits: {id: campos}, hidden: [ids] }`.
-En la demo se guarda con el resto del estado en `localStorage`. Con cuentas reales falta su colección en Firebase (D-20).
+En la demo se guarda con el resto del estado en `localStorage`. Con cuentas reales vive en Firestore:
+
+- `inventario/actual`: `{ v, inv (texto JSON de lo anterior, sin fotos), por, t }`. Sin datos de personas: lo lee cualquiera, como el catálogo; solo la bodega lo escribe, siempre con `v` + 1.
+- `inventario-fotos/{id del artículo}`: `{ src }`, una foto por documento (límite de Firestore: 1 MiB; el portal la reduce hasta que quepa y la regla pone tope en 700 000 caracteres).
+- `nube.guardarInventario(inv, { v })` va en una transacción: si otra persona de la bodega guardó antes, avisa («ya ves lo último: repite tu cambio») y vuelve a lo que hay en Firebase. Las fotos ya subidas no se reescriben.
+- Reglas probadas con `npm run probar-reglas` (33 casos); falta desplegarlas al proyecto real.
 
 ## Verificación
 

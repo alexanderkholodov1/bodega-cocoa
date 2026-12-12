@@ -476,7 +476,8 @@ async function iniciar(c) {
   sent = null; open = null; errors = {}; activando = false; loginErr = ''; loginOk = '';
   const off1 = await nube.escuchar(c, ({ users, res }) => { if (!N) return; S.users = users; S.res = res; update(); });
   const off2 = await nube.escucharDisponibilidad(m => { if (!N) return; N.holds = m; update(); });
-  N.off = () => { off1(); off2(); };
+  const off3 = await nube.escucharInventario(({ inv, v }) => { if (!N) return; N.invV = v; S.inv = inv || A.emptyInv(); N.invRemoto = JSON.stringify(S.inv); S.items = A.buildItems(CAT.items, S.inv); update(); });
+  N.off = () => { off1(); off2(); off3(); };
   if (admin) nube.series().then(m => { if (N) { N.series = m; update(); } }).catch(() => {});
   scrollTo({ top: 0, behavior: 'instant' }); update('big');
 }
@@ -648,7 +649,9 @@ if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setA
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
 const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', location.pathname); }
-A.init({ S: () => S, isN: () => !!N, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
+// Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
+const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
+A.init({ S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));

@@ -25,7 +25,7 @@
 - El panel del día lista las reservas en curso, cada una con su «Registrar devolución».
 
 ### Pendiente
-- Con cuentas reales, el inventario todavía no se guarda en Firebase y los correos no salen solos (D-20 y D-21).
+- Con cuentas reales, el inventario ya se guarda en Firebase (reglas probadas en el emulador; falta desplegarlas) y los correos no salen solos (D-21).
 - Falta el logo del COCOA, que entrega Comunicación.
 
 ## v0.2.1 · El catálogo real del curso

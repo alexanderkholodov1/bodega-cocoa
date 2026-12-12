@@ -31,6 +31,18 @@ service cloud.firestore {
     match /kits/{id}           { allow read: if admin(); }
     match /kit_items/{id}      { allow read: if admin(); }
 
+    // El inventario que cambia la bodega (artículos nuevos, estados de unidades, retirados): sin datos de personas, como el
+    // catálogo. Lo lee cualquiera y solo la bodega lo escribe, siempre con la versión siguiente (nube.js lo hace en una transacción).
+    match /inventario/{id} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.v == 1;
+      allow update: if admin() && request.resource.data.v == resource.data.v + 1;
+    }
+    match /inventario-fotos/{id} {
+      allow read: if true;
+      allow write: if admin() && request.resource.data.src is string && request.resource.data.src.size() < 700000;
+    }
+
     match /cuentas/{email} {
       allow read: if admin() || (verificado() && email == mail());
       allow write: if admin();

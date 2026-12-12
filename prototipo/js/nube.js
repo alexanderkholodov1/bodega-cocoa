@@ -172,8 +172,31 @@ export async function escucharDisponibilidad(alCambiar) {
   return fs.onSnapshot(fs.collection(db, 'disponibilidad'), s => alCambiar(new Map(s.docs.map(d => [d.id, d.data().holds || []]))));
 }
 
-// El inventario que la bodega cambia (artículos nuevos, unidades en mantenimiento, retirados): un documento aparte del
-// catálogo del curso. Falta crear su colección y sus reglas cuando se encienda con cuentas reales (docs/deuda-tecnica.md, D-20).
-export async function guardarInventario() {
-  throw new Aviso('El inventario real todavía no se guarda en Firebase: se enciende junto con las cuentas reales.');
+// El inventario que la bodega cambia (artículos nuevos, unidades en mantenimiento, retirados) vive aparte del catálogo del
+// curso, que no se toca: inventario/actual (un documento, sin datos de personas, con un número de versión) e
+// inventario-fotos/{artículo} (una foto reducida por documento, para no pasar el límite de 1 MiB de cada uno).
+let fotosEnNube = new Set();
+export async function escucharInventario(alCambiar) {
+  const { fs, db } = await firebase();
+  let inv = null, v = 0, fotos = {};
+  const listo = () => alCambiar({ v, inv: inv && { ...inv, extra: (inv.extra || []).map(it => fotos[it.id] ? { ...it, src: fotos[it.id] } : it) } });
+  const a = fs.onSnapshot(fs.doc(db, 'inventario', 'actual'), d => {
+    if (d.exists()) { try { inv = JSON.parse(d.data().inv); } catch { inv = null; } v = d.data().v || 0; }
+    listo();
+  });
+  const b = fs.onSnapshot(fs.collection(db, 'inventario-fotos'), s => { fotos = Object.fromEntries(s.docs.map(d => [d.id, d.data().src])); fotosEnNube = new Set(Object.keys(fotos)); listo(); });
+  return () => { a(); b(); };
+}
+// Guarda el inventario entero si nadie lo cambió desde la versión que esta persona está viendo (v); si no, avisa y no pisa nada
+export async function guardarInventario(inv, { v = 0, por = '' } = {}) {
+  const { fs, db } = await firebase();
+  const fotos = {};
+  const limpio = { ...inv, extra: (inv.extra || []).map(({ src, ...it }) => { if (src && String(src).startsWith('data:')) fotos[it.id] = src; return it; }) };
+  const ref = fs.doc(db, 'inventario', 'actual');
+  await fs.runTransaction(db, async tx => {
+    const cur = await tx.get(ref), actual = cur.exists() ? cur.data().v || 0 : 0;
+    if (actual !== v) throw new Aviso('Otra persona de la bodega cambió el inventario hace un momento. Ya ves lo último: repite tu cambio.');
+    tx.set(ref, { v: actual + 1, inv: JSON.stringify(limpio), por, t: Date.now() });
+    for (const [id, src] of Object.entries(fotos)) if (!fotosEnNube.has(id)) tx.set(fs.doc(db, 'inventario-fotos', id), { src });
+  });
 }

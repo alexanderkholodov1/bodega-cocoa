@@ -45,7 +45,7 @@ export function buildItems(base, inv) {
 function persistirInv(ok) {
   const s = st(); s.inv ||= emptyInv();
   s.items = buildItems(X.CAT.items, s.inv);
-  if (X.isN()) return X.enNube(nube.guardarInventario(s.inv), () => ok && toast(ok));
+  if (X.isN()) return X.enNube(nube.guardarInventario(s.inv, { v: X.invV(), por: me().name }).catch(e => { X.invRestaurar(); throw e; }), () => ok && toast(ok));
   save(); update(); if (ok) toast(ok);
 }
 const todosLosCodigos = () => new Set(st().items.flatMap(i => [...(i.units || []).map(u => u.code), ...(i.pcs || [])]).map(c => String(c).toUpperCase()));
@@ -518,7 +518,10 @@ async function reducirFoto(file) {
   const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
   const k = Math.min(1, 960 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  let q = 0.72, out = c.toDataURL('image/jpeg', q);
+  while (out.length > 600000 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/jpeg', q); } // cada foto va en un documento de Firebase de 1 MiB
+  return out;
 }
 async function articuloNuevo(f) {
   const s = st(), name = String(f.get('name') || '').trim(), type = f.get('type'), cat = type === 'espacio' ? 'espacios' : f.get('cat');
