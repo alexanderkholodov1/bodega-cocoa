@@ -7,6 +7,7 @@ import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workd
 import { cargarCatalogo } from './catalogo.js';
 import * as nube from './nube.js';
 import * as A from './admin.js';
+import * as P from './panel.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -337,28 +338,7 @@ function send(checked) {
 
 // ---------- demo: bodega ----------
 let open = null, rejecting = null, scanning = {};
-function adminView() {
-  const adminName = me().name;
-  const today = S.res.filter(r => (isToday(r.from) && ['aprobada', 'revision'].includes(r.state)) || (isToday(r.to) && r.state === 'curso'));
-  const review = S.res.filter(r => r.state === 'revision').sort((a, b) => a.from - b.from);
-  const overdue = S.res.filter(r => r.state === 'vencida');
-  const pick = S.res.filter(r => r.state === 'aprobada').sort((a, b) => a.from - b.from);
-  const count = (n, t) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`;
-  const agenda = [...S.res.filter(r => ['aprobada', 'revision'].includes(r.state) && isToday(r.from)).map(r => ({ t: r.from, r, k: 'Retiro' })),
-    ...S.res.filter(r => ['curso', 'vencida'].includes(r.state) && isToday(r.to)).map(r => ({ t: r.to, r, k: 'Devolución' }))].sort((a, b) => a.t - b.t);
-  return `<div class="adm">
-    <div class="kpis">${count(review.length, 'por revisar')}${count(agenda.filter(a => a.k === 'Retiro').length, 'retiros hoy')}${count(agenda.filter(a => a.k === 'Devolución').length, 'devoluciones hoy')}${count(overdue.length, overdue.length === 1 ? 'vencida' : 'vencidas')}</div>
-    <div class="adm-cols"><section><h3>Solicitudes por revisar <span class="live"><i></i>en vivo</span></h3>
-      ${review.length ? `<ul class="rlist">${review.map(r => reqRow(r)).join('')}</ul>` : `<p class="empty-s">Todo revisado. Las nuevas aparecen aquí solas.</p>`}
-      ${N ? '' : '<button class="sim" data-act="arrive">Simular: llega una reserva nueva</button>'}
-      <h3>Listas para retirar</h3><ul class="rlist">${pick.map(r => reqRow(r)).join('') || '<li class="empty-s">Nada por entregar.</li>'}</ul>
-      <h3>En curso</h3><ul class="rlist">${S.res.filter(r => r.state === 'curso').map(r => `<li class="req" data-res="${r.id}"><div class="req-h static"><span class="code">${r.code}</span><span><b>${esc(user(r.userId).name)}</b><small>${esc([...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)].join(' · '))}</small></span><span class="small">devuelve ${when(r.to)}</span></div><div class="req-b"><button class="btn-2" data-act="returned" data-id="${r.id}">Registrar devolución</button></div></li>`).join('') || '<li class="empty-s">Nada en curso.</li>'}</ul></section>
-    <section><h3>Hoy</h3><ol class="agenda">${agenda.map(a => `<li data-res="${a.r.id}"><span class="code">${hm(a.t)}</span><span>${a.k} · <b>${esc(user(a.r.userId).name)}</b> <span class="code">${a.r.code}</span></span>${tag(a.r.state)}</li>`).join('') || '<li class="empty-s">Sin movimientos hoy.</li>'}</ol>
-      <h3>Vencidas</h3>${overdue.map(r => { const u = user(r.userId);
-        return `<div class="overdue" data-res="${r.id}">${tag('vencida')}<p><b>${esc(u.name)}</b> debía devolver ${r.lines.map(l => l.units.join(', ')).join(', ')} a las ${hm(r.to)}. Está bloqueado hasta que devuelva.</p>
-        <div class="row"><a class="btn-2" href="${wa(u)}" target="_blank" rel="noopener">Escribir por WhatsApp</a><button class="btn-2" data-act="returned" data-id="${r.id}">Registrar devolución</button></div></div>`; }).join('') || '<p class="empty-s">Nada vencido.</p>'}
-      <button class="btn-2 wide" data-act="export">Exportar reservas a Excel</button></section></div></div>`;
-}
+function adminView() { return P.panelView({ reqRow }); }
 
 function reqRow(r) {
   const u = user(r.userId), isOpen = open === r.id;
@@ -653,6 +633,7 @@ if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', lo
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
 A.init({ S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
+P.init({ S: () => S, isN: () => !!N, CAT, esc, user, item, hm, tag, usable, freeCount, wa, HOLDING, STATES, ago, when });
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla

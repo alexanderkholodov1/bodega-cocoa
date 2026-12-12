@@ -20,6 +20,7 @@
 - **Ficha del artículo con calendario:** disponibilidad de los próximos 20 días hábiles; tocar un día arma la reserva con esas fechas.
 
 ### Mejoras
+- **El Panel del día es un tablero:** tarjetas con lo urgente, la línea del día hora por hora, el estado de las reservas, los próximos días, lo que está en la calle y lo más pedido, y el trabajo en tres colas. Antes era una lista de texto.
 - La identidad sigue el manual «We Want More» 2026 de la USFQ: negro y rojo del manual, titulares en Zalando Sans
   Expanded Black y textos en Helvetica Neue.
 - El panel del día lista las reservas en curso, cada una con su «Registrar devolución».
