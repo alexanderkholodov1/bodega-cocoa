@@ -1,5 +1,7 @@
 # Client sources (interview, inventory, photos) never enter the repository
 docs/fuentes/
+# Material privado del autor (manual de identidad USFQ, etc.): nunca entra al repositorio
+private/
 *.xlsx
 *.docx
 

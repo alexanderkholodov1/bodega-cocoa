@@ -475,9 +475,11 @@ footer.site b { color: #fff; }
 .tile-v { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 
 /* ===== mismas piezas, forma USFQ =====
-   Los códigos van en Lato negrita (no en tipografía de máquina), las piezas son cuadradas, los estados se marcan con una
+   Los códigos van en Helvetica Neue negrita con cifras tabulares (no en tipografía de máquina), las piezas son cuadradas, los estados se marcan con una
    barra de color a la izquierda sobre blanco, y lo elegido se pinta en rojo USFQ. */
-:root { --f-code: 'Lato', system-ui, sans-serif; --t-code: .9rem; }
+:root { --t-code: .9rem; }
+/* Manual 2026: los titulares van en Zalando Sans Expanded Black, en mayúsculas */
+h1, h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
 .code { font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .stars-bg { color: #8A8F94; }
 :root[data-theme="dark"] .stars-bg { color: #8A8A8A; }
@@ -493,7 +495,7 @@ footer.site b { color: #fff; }
 .acct-card:hover, .acct-card:focus-visible { border-left-color: var(--red); transform: translateX(4px); }
 .acct-card b { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: .04em; font-size: .9rem; }
 
-/* unidades: casillas cuadradas en Lato; mantenimiento y dañada con barra de color, no con pasteles redondeados */
+/* unidades: casillas cuadradas en negrita; mantenimiento y dañada con barra de color, no con pasteles redondeados */
 .units button { border-radius: 0; border: 1px solid var(--rule-strong); font-family: var(--f-body); font-weight: 700; letter-spacing: .03em; background: var(--sheet); box-shadow: none; }
 .units button:hover { border-color: var(--red); box-shadow: inset 0 -3px 0 var(--red); transform: none; }
 .units button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; transform: none; box-shadow: none; }

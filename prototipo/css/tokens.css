@@ -1,16 +1,18 @@
-/* Tokens de la identidad USFQ: colores, tipografías, radios y tiempos. Es el único archivo que cambia
-   cuando llegue el manual de identidad actualizado. */
+/* Tokens de la identidad USFQ: colores, tipografías, radios y tiempos. Es el único archivo que cambia con la identidad.
+   Fuente: manual «We Want More», Visual Toolkit 2026 (paleta madre: rojo #E11B22, negro y blanco; títulos en Zalando
+   Sans Expanded, textos en Helvetica Neue). Los grises son neutros funcionales de la interfaz, no colores de marca. */
 :root {
-  --paper: #F4F4F4; --sheet: #FFFFFF; --ink: #212529; --ink-soft: #4F555B; --rule: #DCDCDC; --rule-strong: #A9ADB1; --sunk: #ECECEC;
-  --red: #E11B22; --red-text: #C41B1E; --dark: #1E1E1E;
-  --accent: var(--red); --on-accent: #FFFFFF; --accent-hover: #C41B1E; --accent-text: var(--red-text); --link: var(--red-text); --focus: #212529;
+  --paper: #F4F4F4; --sheet: #FFFFFF; --ink: #000000; --ink-soft: #4F555B; --rule: #DCDCDC; --rule-strong: #A9ADB1; --sunk: #ECECEC;
+  --red: #E11B22; --red-text: #C41B1E; --dark: #000000;
+  --accent: var(--red); --on-accent: #FFFFFF; --accent-hover: #C41B1E; --accent-text: var(--red-text); --link: var(--red-text); --focus: #000000;
   --field-border: #8A8F94; --avail: #212529; --star: var(--red);
 
   --st-review: #8A5A00; --st-review-bg: #FBEFD0; --st-approved: #1B6B4F; --st-approved-bg: #DDF1E8;
   --st-active: #0A5C8A; --st-active-bg: #DDEFF8; --st-overdue: #B0121A; --st-overdue-bg: #FBE3E3;
   --st-returned: #4F555B; --st-returned-bg: #ECECEC; --st-rejected: #9B1C1C; --st-rejected-bg: #F9E1E1;
   --st-cancelled: #4F555B; --st-cancelled-bg: #ECECEC; --st-noshow: #6B4A00; --st-noshow-bg: #F3EBDD;
-  --f-display: 'Zalando Sans Expanded', 'Arial Black', system-ui, sans-serif; --f-body: 'Lato', system-ui, sans-serif; --f-code: 'JetBrains Mono', ui-monospace, monospace;
+  --f-display: 'Zalando Sans Expanded', 'Arial Black', system-ui, sans-serif;
+  --f-body: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif; --f-code: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
   --t-h1: clamp(1.8rem, 3.6vw, 3rem); --t-h2: 1.5rem; --t-body: 1.125rem; --t-small: .95rem; --t-code: .95rem;
   --r-print: 0; --r-field: 2px; --r-button: 0; --r-card: 0;
   --shadow: none;
