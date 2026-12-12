@@ -141,24 +141,25 @@ export async function cambiar(id, cambio, { item, asignar = false } = {}) {
   const ref = fs.doc(db, 'reservas', id);
   return fs.runTransaction(db, async tx => {
     const r = (await tx.get(ref)).data();
-    const ids = [...new Set([...r.lines.map(l => l.itemId), ...r.spaces.map(s => s.itemId)])];
-    const disp = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await tx.get(fs.doc(db, 'disponibilidad', i))).data()?.holds || []])));
     const nuevo = { ...r, ...cambio(r) };
+    // los artículos de antes y de después: si la bodega añade o quita uno, su apartado también cambia
+    const ids = [...new Set([...r.lines, ...nuevo.lines].map(l => l.itemId).concat([...r.spaces, ...nuevo.spaces].map(s => s.itemId)))];
+    const disp = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await tx.get(fs.doc(db, 'disponibilidad', i))).data()?.holds || []])));
     if (asignar) for (const l of nuevo.lines) {
       const it = item(l.itemId); if (it.type === 'cantidad') continue;
-      const ocupadas = new Set(disp[l.itemId].filter(h => h.res !== id && cruza(h, r.from, r.to)).flatMap(h => h.units || []));
+      const ocupadas = new Set(disp[l.itemId].filter(h => h.res !== id && cruza(h, nuevo.from, nuevo.to)).flatMap(h => h.units || []));
       l.units = it.units.filter(u => u.state === 'ok' && !ocupadas.has(u.code)).slice(0, l.qty).map(u => u.code);
     }
     const final = FINALES.includes(nuevo.state);
     if (!final) for (const l of nuevo.lines) {
       const it = item?.(l.itemId);
-      if (it && l.qty > libres(it, disp[l.itemId], r.from, r.to, id)) throw new Aviso(`No quedan tantas unidades de ${it.name} para esas fechas.`);
+      if (it && l.qty > libres(it, disp[l.itemId], nuevo.from, nuevo.to, id)) throw new Aviso(`No quedan tantas unidades de ${it.name} para esas fechas.`);
     }
     tx.set(ref, nuevo);
     for (const i of ids) {
       const otros = disp[i].filter(h => h.res !== id);
-      const mios = final ? [] : [...nuevo.lines.filter(l => l.itemId === i).map(l => ({ res: id, from: r.from, to: r.to, qty: l.qty, units: l.units }))
-        , ...nuevo.spaces.filter(s => s.itemId === i).map(s => ({ res: id, from: r.from, to: r.to, qty: 0, units: [], pcs: s.pcs }))];
+      const mios = final ? [] : [...nuevo.lines.filter(l => l.itemId === i).map(l => ({ res: id, from: nuevo.from, to: nuevo.to, qty: l.qty, units: l.units }))
+        , ...nuevo.spaces.filter(s => s.itemId === i).map(s => ({ res: id, from: nuevo.from, to: nuevo.to, qty: 0, units: [], pcs: s.pcs }))];
       tx.set(fs.doc(db, 'disponibilidad', i), { holds: [...otros, ...mios] });
     }
     return nuevo;
@@ -169,4 +170,10 @@ export async function cambiar(id, cambio, { item, asignar = false } = {}) {
 export async function escucharDisponibilidad(alCambiar) {
   const { fs, db } = await firebase();
   return fs.onSnapshot(fs.collection(db, 'disponibilidad'), s => alCambiar(new Map(s.docs.map(d => [d.id, d.data().holds || []]))));
+}
+
+// El inventario que la bodega cambia (artículos nuevos, unidades en mantenimiento, retirados): un documento aparte del
+// catálogo del curso. Falta crear su colección y sus reglas cuando se encienda con cuentas reales (docs/deuda-tecnica.md, D-20).
+export async function guardarInventario() {
+  throw new Aviso('El inventario real todavía no se guarda en Firebase: se enciende junto con las cuentas reales.');
 }

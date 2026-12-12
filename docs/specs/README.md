@@ -13,6 +13,11 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [aprobacion-y-comprobante.md](aprobacion-y-comprobante.md) | H3.2, H3.3 | Panel del día y comprobante |
 | [retiro-por-codigo.md](retiro-por-codigo.md) | H3.4 | Panel del día, «Listas para retirar» |
 | [catalogo-del-curso.md](catalogo-del-curso.md) | H2.7, H4.4 | Catálogo, con los datos del curso desde Firebase |
+| [inventario.md](inventario.md) | H4.1, H4.2, H4.3 | Panel del administrador, «Inventario» |
+| [cuentas.md](cuentas.md) | H1.4, H5.4, H5.6, H3.5 | Panel del administrador, «Cuentas» y devolución |
+| [avisos.md](avisos.md) | reglas 26 a 29 | «Avisos» y «Mis avisos» |
+| [modificar-reserva.md](modificar-reserva.md) | H3.1 (regla 19) | Panel del día, una solicitud abierta |
+| [ficha.md](ficha.md) | §3.4 | Catálogo, «Ver ficha y fechas» |
 | [portada.md](portada.md) | (presentación al cliente) | `index.html` |
 
 **Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el del curso desde Firestore o,

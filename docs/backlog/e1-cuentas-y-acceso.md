@@ -42,7 +42,7 @@ lo que me corresponde a mi perfil.
 **Como** administrador, **quiero** crear cuentas con su perfil y su WhatsApp, y darlas de baja **para** controlar quién
 reserva.
 
-- Alcance §3.2 · Reglas 1 a 4 · **Estado:** pendiente (aprobada de palabra, D26)
+- Alcance §3.2 · Reglas 1 a 4 · Spec [`cuentas.md`](../specs/cuentas.md) · **Estado:** hecha en la demo; con cuentas reales, la persona entra cuando se enciendan (D-15)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

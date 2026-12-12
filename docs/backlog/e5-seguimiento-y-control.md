@@ -40,8 +40,7 @@ llegue solo **para** no refrescar la página.
 **Como** administrador, **quiero** ver las estrellas y las incidencias de cada persona **para** decidir con su
 historia.
 
-- Alcance §3.13 · Regla 32 · **Estado:** parcial (se ven al revisar una solicitud; falta la pantalla de usuarios y el
-  cálculo automático)
+- Alcance §3.13 · Regla 32 · Spec [`cuentas.md`](../specs/cuentas.md) · **Estado:** hecha en la demo (la pantalla de cuentas, las incidencias con su resta y +0,1 por devolución a tiempo)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -64,7 +63,7 @@ historia.
 **Como** administrador, **quiero** ver cuánto lleva cada persona y que el sistema me sugiera quién podría haber
 egresado **para** mantener las cuentas al día sin perder el control de la decisión.
 
-- Alcance §3.18 · Reglas 34, 35 · **Estado:** pendiente (pedido del cliente, D24 y D25)
+- Alcance §3.18 · Reglas 34, 35 · Spec [`cuentas.md`](../specs/cuentas.md) · **Estado:** hecha en la demo (pedido del cliente, D24 y D25)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

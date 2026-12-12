@@ -53,10 +53,9 @@ comprobante que se sella y se firma.
 
 **Como** administrador, **quiero** registrar la devolución **para** liberar las unidades y desbloquear a la persona.
 
-- Alcance §3.10 · Reglas 24, 30 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (falta
-  revisar unidad por unidad y accesorio por accesorio)
+- Alcance §3.10 · Reglas 24, 30 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** hecha en la demo (se revisa la lista de cada kit; la unidad exacta se valida al retirar)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
 | 1 | una reserva vencida de una persona bloqueada | pulso «Registrar devolución» | la reserva pasa a devuelta y la persona queda desbloqueada |
-| 2 | un kit que vuelve sin un accesorio | registro la devolución | queda una incidencia y baja el puntaje (pendiente) |
+| 2 | un kit que vuelve sin un accesorio | registro la devolución | queda una incidencia y baja el puntaje |

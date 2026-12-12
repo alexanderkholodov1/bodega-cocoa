@@ -6,6 +6,7 @@
 import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
 import { cargarCatalogo } from './catalogo.js';
 import * as nube from './nube.js';
+import * as A from './admin.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -27,20 +28,20 @@ const STATES = {
 
 // ---------- estado ----------
 function fresh() {
-  const t1 = workday(1);
-  return { items: CAT.items, users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700,
+  const t1 = workday(1), inv = A.emptyInv();
+  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700,
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
 let S = load();
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) return { ...s, items: CAT.items }; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) { const inv = s.inv || A.emptyInv(); return { ...s, inv, outbox: s.outbox || [], items: A.buildItems(CAT.items, inv) }; } } catch {}
   return fresh();
 }
-// Los artículos no se guardan: vienen siempre del catálogo, así una importación nueva se ve al recargar.
+// Los artículos no se guardan: salen del catálogo más lo que la bodega cambió (S.inv), así una importación nueva se ve al recargar.
 function save() { if (N) return; localStorage.setItem(KEY, JSON.stringify({ ...S, items: undefined })); }
 addEventListener('storage', e => { if (N || e.key !== KEY || !e.newValue) return;
-  const before = new Set(S.res.map(r => r.id)); S = { ...JSON.parse(e.newValue), items: CAT.items };
+  const before = new Set(S.res.map(r => r.id)); const nuevo = JSON.parse(e.newValue); S = { ...nuevo, items: A.buildItems(CAT.items, nuevo.inv) };
   const nuevas = S.res.filter(r => !before.has(r.id));
   render(); nuevas.forEach(r => { flashRow(r.id); if (S.view === 'bodega') toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar.`); });
 });
@@ -246,7 +247,7 @@ function studentView() {
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
-  const list = S.items.filter(i => (cat === 'todo' || i.cat === cat) && (!query || (i.name + i.area).toLowerCase().includes(query.toLowerCase())));
+  const list = S.items.filter(i => !i.hidden && (cat === 'todo' || i.cat === cat) && (!query || (i.name + i.area).toLowerCase().includes(query.toLowerCase())));
   const inCart = id => c.lines.find(l => l.itemId === id);
   const cards = list.map(it => {
     const line = inCart(it.id);
@@ -256,7 +257,7 @@ function studentView() {
       const pcsT = it.pcs ? pcsTaken(it, c.from, c.to) : null;
       const freePcs = it.pcs ? it.pcs.length - pcsT.size : 0;
       return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4>
-        <p class="who">${it.who === 'profesores' ? 'Solo profesores' : 'Estudiantes y profesores'}</p>
+        <p class="who">${it.who === 'profesores' ? 'Solo profesores' : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
         <p class="avail">${it.pcs ? `${squares(freePcs, 16)}<span>${freePcs} de 16 computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
         ${prof ? `<p class="hint">Lo reservan los profesores. Si lo necesitas para una clase, pídeselo a tu profesor.</p>`
           : line ? `<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
@@ -264,7 +265,7 @@ function studentView() {
           : `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>`}</div></article>`;
     }
     const total = usable(it), free = freeCount(it, c.from, c.to);
-    return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4><p class="who">${esc(it.area)}${it.type === 'kit' ? ' · kit' : ''}</p>
+    return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4><p class="who">${esc(it.area)}${it.type === 'kit' ? ' · kit' : ''}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
       <p class="avail">${free ? `${squares(free, total)}<span>${free} de ${total} libres</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
       ${line ? `<div class="stepper"><button data-act="dec" data-id="${it.id}" aria-label="Uno menos">−</button><b>${line.qty}</b><button data-act="inc" data-id="${it.id}" aria-label="Uno más" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
@@ -277,7 +278,7 @@ function studentView() {
     <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
     <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CAT.categorias].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
-    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo demo del curso: ${S.items.filter(i => i.type !== 'espacio').length} artículos, leídos de Firebase.</p>` : ''}
+    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo demo del curso: ${S.items.filter(i => i.type !== 'espacio' && !i.hidden).length} artículos, leídos de Firebase.</p>` : ''}
     <div class="grid">${cards}</div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
@@ -331,7 +332,7 @@ function send(checked) {
     return nube.enviar(r, item).then(n => { S.cart = { ...c, lines: [], motivo: '', nota: '' }; sent = n.id; enviada = n; scrollTo({ top: 0, behavior: 'instant' }); })
       .catch(e => toast(nube.mensaje(e))).finally(() => { busy = false; update('big'); });
   }
-  S.res.unshift(r); S.cart = { ...c, lines: [], motivo: '', nota: '' }; S.rival = false; sent = id; save();
+  S.res.unshift(r); S.cart = { ...c, lines: [], motivo: '', nota: '' }; S.rival = false; sent = id; A.avisos.nueva(r); save();
 }
 
 // ---------- demo: bodega ----------
@@ -350,7 +351,8 @@ function adminView() {
     <div class="adm-cols"><section><h3>Solicitudes por revisar <span class="live"><i></i>en vivo</span></h3>
       ${review.length ? `<ul class="rlist">${review.map(r => reqRow(r)).join('')}</ul>` : `<p class="empty-s">Todo revisado. Las nuevas aparecen aquí solas.</p>`}
       ${N ? '' : '<button class="sim" data-act="arrive">Simular: llega una reserva nueva</button>'}
-      <h3>Listas para retirar</h3><ul class="rlist">${pick.map(r => reqRow(r)).join('') || '<li class="empty-s">Nada por entregar.</li>'}</ul></section>
+      <h3>Listas para retirar</h3><ul class="rlist">${pick.map(r => reqRow(r)).join('') || '<li class="empty-s">Nada por entregar.</li>'}</ul>
+      <h3>En curso</h3><ul class="rlist">${S.res.filter(r => r.state === 'curso').map(r => `<li class="req" data-res="${r.id}"><div class="req-h static"><span class="code">${r.code}</span><span><b>${esc(user(r.userId).name)}</b><small>${esc([...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)].join(' · '))}</small></span><span class="small">devuelve ${when(r.to)}</span></div><div class="req-b"><button class="btn-2" data-act="returned" data-id="${r.id}">Registrar devolución</button></div></li>`).join('') || '<li class="empty-s">Nada en curso.</li>'}</ul></section>
     <section><h3>Hoy</h3><ol class="agenda">${agenda.map(a => `<li data-res="${a.r.id}"><span class="code">${hm(a.t)}</span><span>${a.k} · <b>${esc(user(a.r.userId).name)}</b> <span class="code">${a.r.code}</span></span>${tag(a.r.state)}</li>`).join('') || '<li class="empty-s">Sin movimientos hoy.</li>'}</ol>
       <h3>Vencidas</h3>${overdue.map(r => { const u = user(r.userId);
         return `<div class="overdue" data-res="${r.id}">${tag('vencida')}<p><b>${esc(u.name)}</b> debía devolver ${r.lines.map(l => l.units.join(', ')).join(', ')} a las ${hm(r.to)}. Está bloqueado hasta que devuelva.</p>
@@ -371,9 +373,10 @@ function reqRow(r) {
     <ul class="mod">${r.lines.map(l => { const it = item(l.itemId), free = freeCount(it, r.from, r.to, r.id);
       return `<li><span>${esc(it.name)}</span><div class="stepper"><button data-act="mdec" data-id="${r.id}" data-item="${it.id}" aria-label="Uno menos">−</button><b>${l.qty}</b><button data-act="minc" data-id="${r.id}" data-item="${it.id}" ${l.qty >= free ? 'disabled' : ''} aria-label="Uno más">+</button></div><small>${free} libres</small></li>`; }).join('')}
       ${r.spaces.map(s => `<li><span>${esc(item(s.itemId).name)}</span><small class="code">${s.pcs.join(' ')}</small></li>`).join('')}</ul>
+    ${A.editing(r.id) ? A.editView(r) : ''}
     ${rejecting === r.id ? `<label>Motivo del rechazo<textarea name="rej" rows="2" placeholder="Lo recibe ${esc(u.name.split(' ')[0])} por correo"></textarea></label>${errors.rej ? `<p class="err">${errors.rej}</p>` : ''}
       <div class="row"><button class="btn" data-act="reject-ok" data-id="${r.id}">Rechazar y avisar</button><button class="btn-2" data-act="reject-no">Volver</button></div>`
-      : `<div class="row"><button class="btn" data-act="approve" data-id="${r.id}">Aprobar</button><button class="btn-2" data-act="reject" data-id="${r.id}">Rechazar</button></div>`}</div>`;
+      : A.editing(r.id) ? '' : `<div class="row"><button class="btn" data-act="approve" data-id="${r.id}">Aprobar</button><button class="btn-2" data-act="reject" data-id="${r.id}">Rechazar</button><button class="btn-2" data-adm="edit" data-id="${r.id}">Modificar la reserva</button></div>`}</div>`;
   if (isOpen && r.state === 'aprobada') {
     const all = r.lines.flatMap(l => l.units);
     body = `<div class="req-b"><p class="small">Escanea o escribe el código de cada unidad que entregas.</p>
@@ -381,7 +384,7 @@ function reqRow(r) {
         const serial = N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean);
         return `<label class="scanrow"><span>Asignada <b class="code">${code}</b>${serial ? ` <small>serie <span class="code">${esc(serial)}</span></small>` : ''}</span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'N.º de activo'}…" autocomplete="off">
           ${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
-      <div class="row"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button><button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button></div></div>`;
+      ${A.editing(r.id) ? A.editView(r) : `<div class="row"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button><button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button><button class="btn-2" data-adm="edit" data-id="${r.id}">Modificar la reserva</button></div>`}</div>`;
   }
   return `<li class="req${isOpen ? ' open' : ''}" data-res="${r.id}"><button class="req-h" data-act="open" data-id="${r.id}" aria-expanded="${isOpen}">
     <span class="code">${r.code}</span><span><b>${esc(u.name)}</b><small>${esc(items)}</small></span><span class="small">${r.state === 'revision' ? ago(r.created) : 'retira ' + when(r.from)}</span></button>${body}</li>`;
@@ -396,7 +399,7 @@ function arrive() {
   const t1 = workday(1), n = S.res.filter(r => r.userId === 'u-val' && r.motivo.startsWith('Rodaje')).length;
   const r = { id: 'r-' + Date.now(), code: `${B.prefix}-${S.seq++}`, userId: n % 2 ? 'u-and' : 'u-val', state: 'revision', created: Date.now(), from: at(t1, '11:00'), to: at(t1, '16:30'),
     motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: CAT.cast.cam2, qty: 1, units: [] }, { itemId: CAT.cast.mic, qty: 2, units: [] }, { itemId: CAT.cast.lote, qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
-  S.res.unshift(r); save(); render(); flashRow(r.id); toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar. Los administradores también reciben un correo.`);
+  S.res.unshift(r); A.avisos.nueva(r); save(); render(); flashRow(r.id); toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar. Los administradores también reciben un correo.`);
 }
 function exportCsv() {
   const rows = [['Código', 'Estado', 'Usuario', 'Correo', 'Retiro', 'Devolución', 'Artículos', 'Motivo']].concat(S.res.map(r => { const u = user(r.userId);
@@ -459,41 +462,17 @@ function myView() {
 }
 function portalNav() {
   const u = me(), admin = S.view === 'bodega';
-  const pages = admin ? [['panel', 'Panel del día'], ...(N ? [['cuentas', 'Cuentas']] : [])] : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`]];
+  const pages = admin ? [['panel', 'Panel del día'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
+    : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`], ['avisos', 'Mis avisos']];
   return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs" role="tablist">${pages.map(([k, t]) => `<button role="tab" aria-selected="${S.page === k}" data-act="page" data-id="${k}">${t}</button>`).join('')}</div>
     <span class="who-me"><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</span>
     <button class="link" data-act="logout">Cambiar de cuenta</button></div></nav>`;
 }
 
-// ---------- cuentas reales: la bodega las da de alta; cada persona activa la suya ----------
-const ROLES = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
-const ESTADOS = ['activo', 'bloqueado', 'suspendido', 'baja'];
-function accountsView() {
-  const us = [...S.users].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return `<div class="accts"><section><h3>Dar de alta una cuenta</h3>
-    <form data-form="cuenta" novalidate><label>Correo institucional<input name="email" type="email" placeholder="nombre@estud.usfq.edu.ec" required></label>
-      <label>Nombre<input name="name" required></label>
-      <label>Rol<select name="role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
-      <label>WhatsApp <small>opcional</small><input name="wa" type="tel" placeholder="+593 99 000 0000"></label>
-      ${errors.acct ? `<p class="err" role="alert">${errors.acct}</p>` : ''}
-      <button class="btn" ${busy ? 'disabled' : ''}>Crear cuenta</button></form>
-    <p class="small">La persona entra con «Primera vez: activar mi cuenta»: crea su contraseña y verifica su correo. Dar de baja le cierra la entrada sin borrar su historial.</p></section>
-    <section><h3>Cuentas <span class="count">${us.length}</span></h3>
-    <table class="acct-list"><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead><tbody>${us.map(u => `<tr>
-      <td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td>${ROLES[u.role] || esc(u.role)}</td>
-      <td>${u.id === me().id ? '<span class="small">tu cuenta</span>' : `<select name="acct-state" data-id="${esc(u.id)}" aria-label="Estado de ${esc(u.name)}">${ESTADOS.map(x => `<option ${x === u.state ? 'selected' : ''}>${x}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></section></div>`;
-}
-function altaCuenta(f) {
-  const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim();
-  errors.acct = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.' : S.users.some(u => u.id === email) ? 'Esa cuenta ya existe.' : '';
-  if (errors.acct) return update();
-  enNube(nube.guardarCuenta({ email, name, role: f.get('role'), wa: String(f.get('wa') || '').trim(), state: 'activo' }),
-    () => toast(`Cuenta creada. ${name} ya puede activarla con su correo.`));
-}
 async function iniciar(c) {
   N = { cuenta: c, holds: new Map() };
   const admin = c.role === 'admin';
-  S = { ...S, users: [c], res: [], me: c.id, view: admin ? 'bodega' : c.role, page: admin ? 'panel' : 'catalogo', cart: { ...S.cart, lines: [] } };
+  S.inv ||= A.emptyInv(); S = { ...S, users: [c], res: [], me: c.id, view: admin ? 'bodega' : c.role, page: admin ? 'panel' : 'catalogo', cart: { ...S.cart, lines: [] } };
   sent = null; open = null; errors = {}; activando = false; loginErr = ''; loginOk = '';
   const off1 = await nube.escuchar(c, ({ users, res }) => { if (!N) return; S.users = users; S.res = res; update(); });
   const off2 = await nube.escucharDisponibilidad(m => { if (!N) return; N.holds = m; update(); });
@@ -517,7 +496,8 @@ function render() {
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
   if (!S.view) { root.innerHTML = loginView(); return; }
   const blocked = S.view !== 'bodega' && me().state !== 'activo';
-  const body = S.view === 'bodega' ? (N && S.page === 'cuentas' ? accountsView() : adminView()) : S.page === 'mis' ? myView() : studentView();
+  const body = S.view === 'bodega' ? ({ inventario: A.inventoryView, cuentas: A.accountsView, avisos: () => A.avisosView(false) }[S.page] || adminView)()
+    : S.page === 'mis' ? myView() : S.page === 'avisos' ? A.avisosView(true) : studentView();
   root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
@@ -558,11 +538,8 @@ function nubeAct(a, id, b) {
       if (!all.every(code => (scanning[id + code] || '').toUpperCase() === code)) { toast('Falta confirmar algún código, o uno no coincide con el asignado. Así se entrega siempre la unidad correcta.'); return true; }
       open = null; enNube(nube.cambiar(id, r => ({ state: 'curso', history: hist(r, 'Retirada: ' + all.join(', ')) }), opt),
         () => toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`)); return true; }
-    case 'returned': enNube(nube.cambiar(id, r => ({ state: 'devuelta', history: hist(r, 'Devuelta') }), opt), async r => {
-      const u = user(r.userId); if (u.state === 'bloqueado') await nube.guardarCuenta({ email: u.id, state: 'activo' });
-      toast(`Devolución registrada.${u.state === 'bloqueado' ? ` ${u.name} queda desbloqueado.` : ''}`); }); return true;
+    case 'returned': A.devolver(id); return true;
     case 'logout': N.off?.(); N = null; nube.salir(); S = load(); S.view = null; S.me = null; loginErr = ''; update('big'); return true;
-    case 'acct-state': return true; // lo maneja el evento change
     case 'arrive': case 'rival': case 'to-bodega': case 'reset': case 'view': return true; // solo en la demo
     default: return false;
   }
@@ -604,20 +581,19 @@ document.addEventListener('click', e => {
     case 'mdec': case 'minc': { const r = S.res.find(x => x.id === id), l = r.lines.find(x => x.itemId === b.dataset.item);
       l.qty += a === 'minc' ? 1 : -1; if (!l.qty) r.lines = r.lines.filter(x => x !== l); r.modified = true; break; }
     case 'approve': { const r = S.res.find(x => x.id === id); assign(r); r.state = 'aprobada'; r.approvedBy = me().name;
-      r.history.push({ t: Date.now(), text: 'Aprobada por ' + me().name }); open = id; save(); update();
+      r.history.push({ t: Date.now(), text: 'Aprobada por ' + me().name }); A.avisos.aprobada(r); open = id; save(); update();
       modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`); return; }
     case 'reject': rejecting = id; break;
     case 'reject-no': rejecting = null; errors = {}; break;
     case 'reject-ok': { const v = $('[name=rej]').value.trim(); if (!v) { errors.rej = 'Escribe el motivo: es lo que recibe por correo.'; break; }
-      const r = S.res.find(x => x.id === id); r.state = 'rechazada'; r.rejectReason = v; rejecting = null; open = null; errors = {};
+      const r = S.res.find(x => x.id === id); r.state = 'rechazada'; r.rejectReason = v; A.avisos.rechazada(r); rejecting = null; open = null; errors = {};
       toast(`Rechazada. ${user(r.userId).name} recibe el motivo por correo y sus unidades quedan libres.`); break; }
     case 'receipt': modal(receipt(S.res.find(x => x.id === id))); return;
     case 'handover': { const r = S.res.find(x => x.id === id); const all = r.lines.flatMap(l => l.units);
       const ok = all.every(code => (scanning[id + code] || '').toUpperCase() === code);
       if (!ok) { toast('Falta confirmar algún código, o uno no coincide con el asignado. Así se entrega siempre la unidad correcta.'); return; }
       r.state = 'curso'; open = null; toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`); break; }
-    case 'returned': { const r = S.res.find(x => x.id === id); r.state = 'devuelta'; const u = user(r.userId); if (u.state === 'bloqueado') u.state = 'activo';
-      toast(`Devolución registrada. ${u.name} queda desbloqueado.`); break; }
+    case 'returned': A.devolver(id); return;
     case 'arrive': arrive(); return;
     case 'export': exportCsv(); return;
     case 'print': print(); return;
@@ -627,7 +603,6 @@ document.addEventListener('click', e => {
   save(); update(BIG.has(a) ? 'big' : 'small');
 });
 document.addEventListener('submit', e => {
-  if (e.target.dataset.form === 'cuenta') { e.preventDefault(); return altaCuenta(new FormData(e.target)); }
   if (e.target.dataset.form !== 'login') return; e.preventDefault();
   const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), pass = String(f.get('pass') || '');
   const u = S.users.find(x => x.email === email);
@@ -657,8 +632,6 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.name === 'acct-state' && N) { const u = user(t.dataset.id);
-    return enNube(nube.guardarCuenta({ email: u.id, state: t.value }), () => toast(`${u.name}: ${t.value === 'baja' ? 'dada de baja; ya no puede entrar' : 'ahora está ' + t.value}.`)); }
   if (!['fromD', 'fromT', 'toD', 'toT'].includes(t.name)) return;
   const v = n => $(`[name=${n}]`).value;
   S.cart.from = new Date(`${v('fromD')}T${v('fromT')}`).getTime(); S.cart.to = new Date(`${v('toD')}T${v('toT')}`).getTime();
@@ -674,6 +647,8 @@ if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setA
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
 const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', location.pathname); }
+A.init({ S: () => S, isN: () => !!N, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
+  update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla

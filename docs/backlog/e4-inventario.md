@@ -1,13 +1,13 @@
 # E4 · Inventario
 
-Aprobada de palabra en la presentación (D26); todavía no está en el panel.
+Aprobada de palabra en la presentación (D26). Desde el 12 de diciembre está en el panel del administrador, en la demo.
 
 ## H4.1 · Agregar un artículo que no está en el catálogo
 
 **Como** administrador, **quiero** agregar un equipo, kit o espacio nuevo con sus unidades **para** que se pueda
 reservar sin esperar una carga de Excel.
 
-- Alcance §3.17 · Reglas 5, 6, 33 · **Estado:** pendiente (pedido del cliente, D23)
+- Alcance §3.17 · Reglas 5, 6, 33 · Spec [`inventario.md`](../specs/inventario.md) · **Estado:** hecha en la demo (con cuentas reales falta guardarlo en Firebase, D-20)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ reservar sin esperar una carga de Excel.
 
 **Como** administrador, **quiero** sacar una unidad de circulación **para** que nadie la reserve mientras no sirve.
 
-- Alcance §3.12 · Reglas 8, 9 · **Estado:** pendiente (el prototipo ya muestra unidades en mantenimiento y dañadas)
+- Alcance §3.12 · Reglas 8, 9 · Spec [`inventario.md`](../specs/inventario.md) · **Estado:** hecha en la demo (D-20)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ reservar sin esperar una carga de Excel.
 
 **Como** administrador, **quiero** la lista de pilas, cables y accesorios de cada kit **para** revisarla al recibirlo.
 
-- Alcance §3.12 · Regla 5 · **Estado:** pendiente
+- Alcance §3.12 · Regla 5 · Specs [`inventario.md`](../specs/inventario.md) y [`cuentas.md`](../specs/cuentas.md) · **Estado:** hecha en la demo (D-20)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

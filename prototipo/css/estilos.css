@@ -555,3 +555,63 @@ h1, h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
 .acct-list th, .acct-list td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .acct-list td small { display: block; }
 @media (max-width: 760px) { .accts { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== Panel del administrador: inventario, cuentas, avisos, modificar una reserva y la ficha con calendario ===== */
+[hidden] { display: none !important; }
+.inv, .accts2, .mails { display: grid; gap: 1rem; }
+.inv h3, .accts2 h3, .mails h3 { margin-top: .6rem; }
+.inv-bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; justify-content: space-between; }
+.inv-bar .search { flex: 1 1 16rem; max-width: 26rem; }
+.req-h.static { cursor: default; }
+.btn-2.sm { min-height: 38px; padding: 0 .8rem; font-size: .85rem; }
+.card-form { background: var(--sheet); border: 1px solid var(--rule); border-top: 5px solid var(--red); padding: 1.2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; align-items: start; }
+.card-form h3 { grid-column: 1 / -1; margin: 0; }
+.card-form .wide-f, .inv-edit .wide-f { grid-column: 1 / -1; }
+.inv-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; align-items: start; }
+.row-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.row-form label { flex: 1 1 14rem; }
+.uedit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; }
+.uedit { display: flex; align-items: center; justify-content: space-between; gap: .6rem; border: 1px solid var(--rule-strong); background: var(--sheet); padding: .4rem .5rem .4rem .7rem; box-shadow: inset 4px 0 0 transparent; font-weight: 400; }
+.uedit select { width: auto; min-height: 38px; padding: .25rem .4rem; font-size: .85rem; }
+.uedit.u-mant { box-shadow: inset 4px 0 0 #E0A100; } .uedit.u-danada { box-shadow: inset 4px 0 0 var(--red); } .uedit.u-danada .code { text-decoration: line-through; }
+.aviso { background: var(--sheet); border: 1px solid var(--rule); border-left: 5px solid var(--ink); padding: .8rem 1rem; display: grid; gap: .4rem; }
+.aviso ul { margin: 0; padding-left: 1.1rem; }
+.warnbar, .egreso-box { border-left-color: var(--red); }
+.egreso { color: var(--accent-text); font-size: var(--t-small); text-transform: uppercase; letter-spacing: .05em; }
+.acct-r { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; justify-content: flex-end; }
+.ustate.bloqueado, .ustate.suspendido, .ustate.baja { color: var(--st-overdue); }
+.acct-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem 1rem; }
+.acct-dl dt { font-size: var(--t-small); color: var(--ink-soft); } .acct-dl dd { margin: 0; font-weight: 700; }
+.edit-box { border: 1px solid var(--rule-strong); border-top: 4px solid var(--red); background: var(--paper); padding: 1rem; display: grid; gap: .8rem; }
+.edit-box h4 { font-size: 1.05rem; }
+.edit-lines li { grid-template-columns: 1fr auto auto auto; }
+.edit-lines .unit-pick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.edit-lines .unit-pick label { flex: 0 1 11rem; }
+fieldset { border: 1px solid var(--rule); margin: 0 0 .6rem; padding: .6rem .8rem; display: grid; gap: .3rem; }
+legend { font-weight: 700; padding: 0 .3rem; }
+.chk { display: flex; align-items: center; gap: .6rem; font-weight: 400; font-size: 1rem; min-height: 40px; }
+.chk input { width: 22px; height: 22px; min-height: 0; accent-color: var(--red); flex: none; }
+.mail-body { margin: 0; white-space: pre-wrap; font: inherit; background: var(--paper); border-left: 5px solid var(--rule-strong); padding: .8rem 1rem; }
+.mail .code { min-width: 7.5rem; }
+.link.ficha { min-height: 32px; justify-self: start; padding: 0; color: var(--accent-text); }
+/* ficha del artículo con calendario */
+dialog#modal:has(.ficha) { max-width: min(760px, 96vw); }
+.ficha { display: grid; gap: .8rem; }
+.ficha-top { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; align-items: start; }
+.ficha-top .ph { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+@media (max-width: 560px) { .ficha-top { grid-template-columns: 1fr; } }
+.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.cal-day { display: grid; gap: .15rem; text-align: left; padding: .45rem .5rem; min-height: 56px; border: 1px solid var(--rule-strong); background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; box-shadow: inset 0 -4px 0 transparent; }
+.cal-day small { color: var(--ink-soft); font-size: .78rem; } .cal-day b { font-size: .85rem; }
+.cal-day.free { box-shadow: inset 0 -4px 0 var(--st-approved); } .cal-day.some { box-shadow: inset 0 -4px 0 #E0A100; } .cal-day.full { box-shadow: inset 0 -4px 0 var(--red); background: var(--sunk); }
+.cal-day:not(:disabled):hover { border-color: var(--red); }
+.cal-day:disabled { opacity: .5; cursor: not-allowed; }
+.legend .c-free { background: var(--st-approved); } .legend .c-some { background: #E0A100; } .legend .c-full { background: var(--red); }
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-form, .inv-edit { grid-template-columns: minmax(0, 1fr); }
+  .req-h { grid-template-columns: 1fr; gap: .3rem; }
+  .cal { gap: 3px; } .cal-day { padding: .35rem; } .cal-day b { font-size: .75rem; }
+}
+/* En el celular las cuatro pestañas del administrador van en una fila que se desliza, para no tapar el contenido */
+@media (max-width: 640px) { .pnav .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .pnav .tabs button { flex: none; } }

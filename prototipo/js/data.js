@@ -74,20 +74,20 @@ export function seedItems() {
 
 export function seedUsers() {
   return [
-    { id: 'u-cam', name: 'Camila Ortega', role: 'estudiante', email: 'camila.ortega@estud.usfq.edu.ec', wa: '+593 99 000 0101', state: 'activo', stars: 5, incidents: [] },
-    { id: 'u-mat', name: 'Mateo Salazar', role: 'estudiante', email: 'mateo.salazar@estud.usfq.edu.ec', wa: '+593 99 000 0102', state: 'bloqueado', stars: 3.5,
+    { id: 'u-cam', since: '2024-01-15', name: 'Camila Ortega', role: 'estudiante', email: 'camila.ortega@estud.usfq.edu.ec', wa: '+593 99 000 0101', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-mat', since: '2022-08-20', name: 'Mateo Salazar', role: 'estudiante', email: 'mateo.salazar@estud.usfq.edu.ec', wa: '+593 99 000 0102', state: 'bloqueado', stars: 3.5,
       incidents: [{ d: -40, type: 'faltante', text: 'Devolvió el kit de entrevista sin el receptor doble', delta: -1 },
                   { d: 0, type: 'vencida', text: 'Devolución vencida de hoy', delta: -0.5 }] },
-    { id: 'u-val', name: 'Valentina Ruiz', role: 'estudiante', email: 'valentina.ruiz@estud.usfq.edu.ec', wa: '+593 99 000 0103', state: 'activo', stars: 4.6,
+    { id: 'u-val', since: '2023-08-14', name: 'Valentina Ruiz', role: 'estudiante', email: 'valentina.ruiz@estud.usfq.edu.ec', wa: '+593 99 000 0103', state: 'activo', stars: 4.6,
       incidents: [{ d: -60, type: 'noretiro', text: 'No retiró a tiempo una Canon EOS R6', delta: -0.5 }] },
-    { id: 'u-die', name: 'Diego Paredes', role: 'estudiante', email: 'diego.paredes@estud.usfq.edu.ec', wa: '+593 99 000 0104', state: 'suspendido', stars: 2.5,
+    { id: 'u-die', since: '2021-08-16', name: 'Diego Paredes', role: 'estudiante', email: 'diego.paredes@estud.usfq.edu.ec', wa: '+593 99 000 0104', state: 'suspendido', stars: 2.5,
       suspension: 'Devolvió la Blackmagic BMP-02 con la pantalla rota. Suspendido hasta hablar con la bodega.',
       incidents: [{ d: -12, type: 'dano', text: 'Pantalla rota en BMP-02', delta: -1.5 }, { d: -20, type: 'noretiro', text: 'No retiró un Estabilizador DJI Ronin SC', delta: -0.5 },
                   { d: -50, type: 'vencida', text: 'Devolvió con 2 horas de retraso', delta: -0.5 }] },
-    { id: 'u-and', name: 'Andrés Vela', role: 'profesor', email: 'avela@usfq.edu.ec', wa: '+593 99 000 0201', state: 'activo', stars: 5, incidents: [] },
-    { id: 'u-luc', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, incidents: [] },
-    { id: 'u-adm1', name: 'Paula Andrade', role: 'admin', email: 'pandrade@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
-    { id: 'u-adm2', name: 'Jorge Cevallos', role: 'admin', email: 'jcevallos@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
+    { id: 'u-and', since: '2019-08-12', name: 'Andrés Vela', role: 'profesor', email: 'avela@usfq.edu.ec', wa: '+593 99 000 0201', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-luc', since: '2018-01-22', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, incidents: [] },
+    { id: 'u-adm1', since: '2020-02-03', name: 'Paula Andrade', role: 'admin', email: 'pandrade@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
+    { id: 'u-adm2', since: '2022-08-01', name: 'Jorge Cevallos', role: 'admin', email: 'jcevallos@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
   ];
 }
 
