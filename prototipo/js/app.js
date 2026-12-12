@@ -457,11 +457,11 @@ function myView() {
     ${abiertas.length ? `<h3 class="sec">Abiertas</h3><ul class="mine">${abiertas.map(card).join('')}</ul>` : ''}
     ${cerradas.length ? `<h3 class="sec">Historial</h3><ul class="hist">${cerradas.map(hist).join('')}</ul>` : ''}</div>`;
 }
-function portalNav() {
+function portalNav(wide) {
   const u = me(), admin = S.view === 'bodega';
   const pages = admin ? [['panel', 'Panel del día'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
     : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`], ['avisos', 'Mis avisos']];
-  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs" role="tablist">${pages.map(([k, t]) => `<button role="tab" aria-selected="${S.page === k}" data-act="page" data-id="${k}">${t}</button>`).join('')}</div>
+  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap${wide ? ' wide' : ''}"><div class="tabs" role="tablist">${pages.map(([k, t]) => `<button role="tab" aria-selected="${S.page === k}" data-act="page" data-id="${k}">${t}</button>`).join('')}</div>
     <span class="who-me"><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</span>
     <button class="link" data-act="logout">Cambiar de cuenta</button></div></nav>`;
 }
@@ -492,11 +492,13 @@ function update(kind = 'small') {
 function render() {
   const root = $('#portal'); if (!root) return;
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
-  if (!S.view) { root.innerHTML = loginView(); return; }
+  if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('wide-admin'); return; }
   const blocked = S.view !== 'bodega' && me().state !== 'activo';
   const body = S.view === 'bodega' ? ({ inventario: A.inventoryView, cuentas: A.accountsView, avisos: () => A.avisosView(false) }[S.page] || adminView)()
     : S.page === 'mis' ? myView() : S.page === 'avisos' ? A.avisosView(true) : studentView();
-  root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
+  const wide = S.view === 'bodega' && (!S.page || S.page === 'panel');
+  document.body.classList.toggle('wide-admin', wide);
+  root.innerHTML = portalNav(wide) + `<div class="wrap pbody${wide ? ' wide' : ''}">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
       : me().state === 'baja' ? 'Tu cuenta está archivada: puedes ver el catálogo, pero no hacer reservas. Si es un error, escribe a la bodega.'
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
@@ -650,7 +652,7 @@ if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', lo
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
 A.init({ S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
-P.init({ S: () => S, isN: () => !!N, CAT, esc, user, item, hm, tag, usable, freeCount, wa, HOLDING, STATES, ago, when });
+P.init({ update, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, tag, usable, freeCount, wa, HOLDING, STATES, ago, when });
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla

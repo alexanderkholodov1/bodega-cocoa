@@ -5,25 +5,24 @@
 
 ## Comportamiento
 
-El panel es un tablero, no una lista: lo urgente en números, el día en una línea de tiempo, el estado y la carga en
-gráficas y el trabajo en tres colas. Se lee de arriba abajo: primero qué atender, luego qué pasa hoy, luego cómo va todo.
+El panel es una pantalla ancha de tres columnas que aprovecha todo el ancho (hasta 1840 px; en pantallas menores se
+reparte en dos y en el celular, en una). Se lee de izquierda a derecha: el día, el trabajo, el panorama.
 
-- **Encabezado:** la fecha de hoy y una frase («Hay 3 cosas que atender ahora»); «Exportar a Excel» y, en la demo, «Simular».
-- **Cuatro tarjetas** con un número grande y su razón: por revisar (la más antigua), retiros hoy (el siguiente),
-  devoluciones hoy (la siguiente) y vencidas (quién y hace cuánto; la tarjeta se pone en rojo si hay alguna). Cada
-  una lleva a su cola o a la línea del día. El color es el del estado, siempre con su nombre escrito.
-- **Hoy, hora por hora:** una línea de tiempo de 08:30 a 17:20 con los retiros arriba y las devoluciones abajo, la
-  hora actual marcada y cada reserva como una casilla con su hora y su nombre (se abre al tocarla). En el celular se
-  vuelve una lista por hora.
-- **Tres colas:** Por revisar, Listas para retirar, En curso y vencidas, cada una con su contador. Dentro de ellas
-  siguen las filas que se abren para trabajar (más abajo).
-- **Estado de las reservas:** el total de abiertas y una barra delgada con la lista de cada estado, con su cantidad y su porcentaje.
-- **Próximos días:** columnas de los próximos 7 días hábiles con retiros y devoluciones apilados; hoy subrayado.
-- **En la calle ahora:** por categoría, cuántas unidades están prestadas de cuántas hay; en rojo desde el 80 %.
-- **Lo más pedido:** las cinco cosas más pedidas en las reservas que no se rechazaron ni cancelaron.
-- **Control:** unidades fuera de servicio, cuentas bloqueadas o suspendidas, posibles egresos y avisos enviados hoy;
-  cada una lleva a su pestaña.
-- Las gráficas llevan su valor escrito (en la lista, en la columna o a la derecha de la barra) y un texto para lectores de pantalla.
+- **Encabezado y cuatro tarjetas** en una fila: la fecha de hoy («Hay 3 cosas que atender ahora»); por revisar, retiros
+  hoy, devoluciones hoy y vencidas, cada una con su número y su razón (la más antigua, el siguiente…). La de vencidas se
+  pone roja si hay alguna. Tocar una tarjeta abre su cola.
+- **Columna izquierda · Agenda del día**, como la de un calendario: las horas de 08:00 a 18:00 a la izquierda (lo que
+  queda fuera del horario de la bodega, 08:30 a 17:20, va rayado) y cada retiro o devolución en su hora, con la hora, la
+  persona y los artículos y el color de su estado. Si dos caen juntos se ponen lado a lado. Una línea roja marca la hora
+  de ahora. Las flechas y «Hoy» cambian de día: se puede ver mañana o ayer. Tocar un bloque abre la reserva en su cola.
+- **Columna central · Colas de trabajo** en pestañas con su contador: Por revisar, Para retirar, En curso y Vencidas
+  (con el contador rojo si hay alguna). Se ve una cola a la vez, con las filas que se abren para trabajar (más abajo).
+  Debajo, **Estado de las reservas** (abiertas, barra y lista con cantidad y porcentaje) y **Próximos días** (7 días
+  hábiles, retiros y devoluciones apilados, hoy subrayado).
+- **Columna derecha:** **En la calle ahora** (unidades prestadas por categoría, en rojo desde el 80 %), **Lo más pedido**
+  (las cinco cosas más pedidas sin rechazadas ni canceladas) y **Control** (unidades fuera de servicio, cuentas
+  restringidas, posibles egresos y avisos del día, cada uno lleva a su pestaña).
+- Las gráficas llevan su valor escrito y un texto para lectores de pantalla.
 
 ### Las filas de trabajo
 - **Solicitudes por revisar**, con la marca «en vivo»: cada fila muestra código, persona, artículos y hace cuánto llegó.
