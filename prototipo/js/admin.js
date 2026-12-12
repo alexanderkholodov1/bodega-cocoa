@@ -4,6 +4,7 @@
 // data-adm-input). Funciona igual con la demo (localStorage) y con cuentas reales (nube.js): lo que se escribe pasa
 // por applyRes, patchUser y persistirInv, que eligen el destino.
 import { at, iso } from './data.js';
+import { redactar } from './correos.js';
 
 let X, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me;
 const st = () => X.S();
@@ -220,20 +221,21 @@ function puedeQuitarAdmin(u) {
 // ---------- avisos por correo (reglas 26 a 29): en la demo se ven aquí, tal como los recibiría cada persona ----------
 const ADMINS = 'Administradores de la bodega';
 const quien = u => `${u.name} <${u.email}>`;
+// El texto lo redacta correos.js: es el mismo que enviaría un servidor, así que aquí se ve exactamente lo que se mandaría.
 export function mail(tipo, para, asunto, cuerpo) {
   const s = st(); s.outbox ||= [];
   s.outbox.unshift({ id: `m${Date.now()}${Math.floor(Math.random() * 1e3)}`, t: Date.now(), tipo, para: [].concat(para), asunto, cuerpo });
   if (s.outbox.length > 80) s.outbox.length = 80;
 }
-const items = r => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ` × ${l.qty}` : ''}`), ...r.spaces.map(sp => item(sp.itemId).name)].join(', ');
+const redacta = (tipo, r, extra) => {
+  const u = user(r.userId), m = redactar(tipo, r, u, { nombre: id => item(id).name, ...extra });
+  mail(m.tipo, m.destino === 'admins' ? ADMINS : m.destino === 'ambos' ? [quien(u), ADMINS] : quien(u), m.asunto, m.cuerpo);
+};
 export const avisos = {
-  nueva(r) { const u = user(r.userId); mail('nueva', ADMINS, `Nueva reserva ${r.code} de ${u.name}`, `${u.name} pidió ${items(r)}.\nRetiro ${when(r.from)} · devolución ${when(r.to)}.\nMotivo: ${r.motivo}\n\nEntra al panel del día para aprobarla o rechazarla.`); },
-  aprobada(r) { const u = user(r.userId); mail('aprobada', quien(u), `Tu reserva ${r.code} fue aprobada`, `Hola ${u.name.split(' ')[0]}: la bodega aprobó tu reserva.\nRetiras ${when(r.from)} y devuelves ${when(r.to)}.\n${r.lines.filter(l => l.units.length).map(l => `${item(l.itemId).name}: ${l.units.join(', ')}`).join('\n')}\n\nTu comprobante va adjunto: preséntalo al retirar. Aprobó ${r.approvedBy || 'la bodega'}.`); },
-  rechazada(r) { const u = user(r.userId); mail('rechazada', quien(u), `Tu reserva ${r.code} no fue aprobada`, `Hola ${u.name.split(' ')[0]}: la bodega no pudo aprobar tu reserva.\nMotivo: ${r.rejectReason || ''}\n\nPuedes pedir otra con otras fechas o con otro equipo.`); },
-  modificada(r, cambios) { const u = user(r.userId); mail('modificada', quien(u), `La bodega modificó tu reserva ${r.code}`, `Hola ${u.name.split(' ')[0]}: la bodega cambió tu reserva.\n${cambios.map(c => `· ${c}`).join('\n')}\n\nAhora: ${items(r)}. Retiras ${when(r.from)} y devuelves ${when(r.to)}.`); },
-  vencida(r) { const u = user(r.userId); mail('vencida', [quien(u), ADMINS], `La reserva ${r.code} está vencida`, `${u.name} no devolvió ${items(r)} a las ${hm(r.to)}.\nSu cuenta queda bloqueada hasta que devuelva; no puede hacer reservas nuevas.`); },
-  recordatorioRetiro(r) { const u = user(r.userId); mail('recordatorio', quien(u), `Mañana retiras tu reserva ${r.code}`, `Hola ${u.name.split(' ')[0]}: mañana ${hm(r.from)} retiras ${items(r)}.\nLa bodega atiende de 08:30 a 17:20. Trae tu comprobante.`); },
-  recordatorioDevolucion(r) { const u = user(r.userId); mail('recordatorio', quien(u), `En 2 horas vence la devolución de ${r.code}`, `Hola ${u.name.split(' ')[0]}: devuelves ${items(r)} hoy a las ${hm(r.to)}. Pasada la tolerancia de 15 minutos, la reserva se marca vencida y tu cuenta se bloquea.`); },
+  nueva: r => redacta('nueva', r), aprobada: r => redacta('aprobada', r), rechazada: r => redacta('rechazada', r),
+  modificada: (r, cambios) => redacta('modificada', r, { cambios }), vencida: r => redacta('vencida', r),
+  recordatorioRetiro: r => redacta('recordatorioRetiro', r), recordatorioDevolucion: r => redacta('recordatorioDevolucion', r),
+  faltante: (r, faltantes) => redacta('faltante', r, { faltantes }),
 };
 const TIPO_MAIL = { nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
 
@@ -370,7 +372,7 @@ function cerrarDevolucion(r, falt) {
   const desbloquea = u.state === 'bloqueado' && !otra; if (desbloquea) patchU.state = 'activo';
   const texto = `Devuelta${falt.length ? ` con faltantes: ${falt.join('; ')}` : ''}`;
   const msg = `Devolución registrada.${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''}${falt.length ? ` Se anotó el faltante: baja 1 estrella.` : ''}`;
-  if (falt.length) mail('faltante', quien(u), `Faltó algo al devolver ${r.code}`, `Hola ${u.name.split(' ')[0]}: al revisar lo que devolviste faltó:\n${falt.map(f => `· ${f}`).join('\n')}\nHabla con la bodega para resolverlo.`);
+  if (falt.length) avisos.faltante(r, falt);
   const d = $('#modal'); if (d?.open) d.close();
   if (X.isN()) return X.enNube(Promise.all([applyRes(r, { state: 'devuelta' }, texto), nube.guardarCuenta({ email: u.id, ...patchU })]), () => toast(msg));
   applyRes(r, { state: 'devuelta' }, texto); Object.assign(u, patchU); save(); update(); toast(msg);
