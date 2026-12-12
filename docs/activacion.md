@@ -34,10 +34,17 @@ Hay **dos canales distintos**, con remitentes distintos.
 
 ### A. Correos de cuenta (verificar el correo, cambiar la contraseña)
 - Los envía **Firebase Authentication**, ya hoy y sin pagar, como parte de entrar. Las reglas exigen el correo verificado.
-- Salen con el remitente genérico de Firebase (un `noreply` del dominio de Firebase). En la consola
-  (Authentication → Templates) se puede cambiar el nombre que se ve («Bodega COCOA»), el asunto y la dirección de
-  respuesta. Que salgan desde una dirección `@usfq.edu.ec` exige verificar ese dominio con registros DNS, que maneja
-  la USFQ ([documentación de Firebase](https://firebase.google.com/docs/auth/email-custom-domain)).
+- **Remitente exacto:** la documentación de Firebase **no** dice la dirección por defecto. Una fuente de terceros
+  (no oficial) la da como `noreply@<id-del-proyecto>.firebaseapp.com`, que aquí sería `noreply@bodega-cocoa.firebaseapp.com`.
+  Para saberlo con certeza hay que recibir uno: pedir «¿Olvidaste tu contraseña?» con una cuenta real de prueba cuyo
+  correo puedas leer, y mirar el encabezado «De».
+- Se edita en la consola (Authentication → Templates): el nombre visible («Bodega COCOA»), el asunto, la dirección de
+  respuesta y, solo si se verifica un dominio propio con registros TXT y CNAME, la dirección de envío
+  ([documentación](https://firebase.google.com/docs/auth/email-custom-domain)). La documentación no aclara si se puede
+  cambiar la dirección sin verificar un dominio ni si sirve un subdominio: quedan por comprobar en la consola. Ese
+  dominio es del que controle el DNS: la USFQ para `@usfq.edu.ec`, o uno propio del proyecto.
+- **Plan post-entrega:** poner estos correos con la dirección de la bodega es una mejora clara y de poco trabajo una vez
+  que exista el dominio; va en `projects/el-arcon/plans/` del KB, no en la entrega parcial.
 - Límite del plan gratuito: 1000 correos de verificación al día según la página de límites de Firebase; para unos 45
   ingresos por semestre sobra. (Cifra leída en una copia traducida de esa página; confírmala en
   [firebase.google.com/docs/auth/limits](https://firebase.google.com/docs/auth/limits).)
@@ -48,6 +55,20 @@ Los redacta `correos.js`. Para que **salgan** hace falta un programa en un servi
 de Firebase no tiene servidor: las Cloud Functions exigen el plan Blaze, de pago por uso, con una parte gratuita cada
 mes ([planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)). No confirmé
 cifras de Cloud Scheduler: revísalas en la página de precios antes de decidir.
+
+#### Dónde corre el servidor (alternativas, de más a menos integrada con Firebase)
+
+| Opción | Cómo funciona | Costo y requisitos | Precisión | Observación |
+|---|---|---|---|---|
+| **1. Firebase Cloud Functions (plan Blaze)** | Una función programada (cada 5 minutos) ejecuta `reloj.js` sobre Firestore y envía los correos con `correos.js`; otra función reacciona a «reserva nueva» y «aprobada» | Exige el plan Blaze (tarjeta) ([Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)). Cloud Functions de segunda generación incluye 2 millones de invocaciones al mes sin costo y Cloud Scheduler incluye 3 trabajos por cuenta de facturación ([Cloud Scheduler](https://cloud.google.com/scheduler/pricing)); con este volumen se espera pagar cero, con una alerta de gasto (que avisa, no limita) | Al minuto | Es lo más natural: mismo proyecto, mismas reglas, mismo repositorio |
+| **2. Cloudflare Worker (plan gratuito)** | Un Worker con una tarea programada (Cron Trigger) lee y escribe Firestore por su API REST con una cuenta de servicio ([ejemplo de Cloudflare](https://blog.cloudflare.com/api-at-the-edge-workers-and-firestore)) y envía los correos | La fuente que encontré pone 5 tareas programadas por cuenta gratis, pero la página oficial no me lo confirmó: revísalo. La llave de la cuenta de servicio vive como secreto de Cloudflare, nunca en el repositorio. Cloudflare Email Sending, en el plan gratuito, solo envía a direcciones verificadas; a cualquiera exige el plan de pago ([Cloudflare](https://developers.cloudflare.com/changelog/post/2026-04-16-email-sending-public-beta/)), así que el envío saldría por Microsoft Graph o un servicio de correo | Al minuto | No exige Blaze. Suma una segunda plataforma y un segundo lugar con una llave |
+| **3. Reloj en el navegador de la bodega** | Mientras el panel esté abierto en el mostrador, el propio portal ejecuta `reloj.js` y escribe los cambios en Firestore | Gratis, sin servidor | Solo durante el horario con el panel abierto; no cubre recordatorios de la víspera ni de noche | Sirve para las reglas de estado en el día; el correo seguiría necesitando un servidor |
+| **4. GitHub Actions programado** | Un flujo con `cron` | Gratis | Mala: los retrasos son frecuentes en horas de carga y a veces la ejecución se omite ([comentarios de la comunidad](https://github.com/orgs/community/discussions/27130)) | Solo como parche |
+| **5. WhatsApp con un clic** | Cada aviso trae un botón «Enviar por WhatsApp» que abre el chat con el texto escrito (el WhatsApp de cada persona ya es obligatorio, regla 3) | Gratis, sin servidor | Manual: lo envía una persona de la bodega | Sirve ya en la entrega parcial; el envío automático por WhatsApp Business es plan post-entrega |
+
+**Recomendación.** Para la entrega: la opción 5 (WhatsApp con un clic, ya está en «Avisos»), con los correos mostrados tal como se
+recibirían; la opción 3 es un extra opcional para las reglas de estado. Para activar de verdad: la opción 1 (Blaze), porque deja todo en un solo
+proyecto; la 2 si el cliente no quiere poner tarjeta en el plan de Firebase.
 
 **Quién los manda: recomendación.** Un **buzón compartido de la bodega** en el correo de la USFQ, con un nombre que
 decida la USFQ (por ejemplo `bodega.cocoa@usfq.edu.ec`; es solo un ejemplo, no existe hasta que TI lo cree). Así el
@@ -66,10 +87,6 @@ Tres formas de enviar, de mejor a peor para este caso:
 | 1. Buzón compartido + Microsoft Graph (`sendMail`) | TI registra una aplicación y le da permiso de enviar **solo** desde ese buzón; plan Blaze para el servidor | Llega como interno, sin contraseñas, con registro de lo enviado | Depende de TI de la USFQ |
 | 2. Buzón compartido + SMTP | TI habilita SMTP autenticado para una cuenta con permiso «Enviar como» en el buzón | Es lo más simple de programar | Microsoft retira la autenticación básica de SMTP: sigue igual hasta fines de diciembre de 2026, luego viene apagada por defecto y solo se mantiene con OAuth ([Microsoft](https://techcommunity.microsoft.com/blog/Exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)); no construir sobre contraseña |
 | 3. Un servicio de correo con un dominio propio del proyecto (no `usfq.edu.ec`) | Un dominio que controlemos; el remitente sería `Bodega COCOA <avisos@ese-dominio>` con respuesta a la bodega | No depende de TI | Los filtros de la USFQ pueden mandarlo a spam o cuarentena; el cliente lo vería como correo externo |
-
-Para el servidor, sin pagar el plan Blaze, hay una alternativa con peor precisión: un programa programado en GitHub
-Actions que corra cada pocos minutos. Es gratis, pero no está garantizado a la hora exacta, y las reglas de 15 y 30
-minutos quedarían imprecisas. Solo como parche.
 
 ## Preguntas abiertas (decisión del cliente y de TI de la USFQ)
 1. ¿Qué nombre y dirección tendrá el buzón compartido que envía los avisos? (Propuesto: un buzón de la bodega; el nombre lo da TI.)

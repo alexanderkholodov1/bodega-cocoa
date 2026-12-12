@@ -247,7 +247,13 @@ export function avisosView(propios) {
     ${!propios && !X.isN() ? `<div class="row"><button class="btn-2" data-adm="sim-recordar">Simular: recordatorios del día</button><button class="btn-2" data-adm="sim-vence">Simular: una devolución vence</button></div>` : ''}
     <ul class="rlist">${box.map(m => { const op = ui.mailOpen === m.id;
       return `<li class="req mail${op ? ' open' : ''}"><button class="req-h" data-adm="mail-open" data-id="${m.id}" aria-expanded="${op}"><span class="code">${TIPO_MAIL[m.tipo] || m.tipo}</span><span><b>${esc(m.asunto)}</b><small>Para: ${esc(m.para.join(', '))}</small></span><span class="small">${ago(m.t)}</span></button>
-        ${op ? `<div class="req-b"><pre class="mail-body">${esc(m.cuerpo)}</pre></div>` : ''}</li>`; }).join('') || '<li class="empty-s">Todavía no se envió ningún aviso. Aparecen aquí cuando llega una reserva o la bodega decide algo.</li>'}</ul></div>`;
+        ${op ? `<div class="req-b"><pre class="mail-body">${esc(m.cuerpo)}</pre>${propios ? '' : porWhatsApp(m)}</div>` : ''}</li>`; }).join('') || '<li class="empty-s">Todavía no se envió ningún aviso. Aparecen aquí cuando llega una reserva o la bodega decide algo.</li>'}</ul></div>`;
+}
+// Mientras el correo no salga solo, la bodega puede mandar el mismo aviso por WhatsApp con un clic (el WhatsApp es obligatorio, regla 3)
+function porWhatsApp(m) {
+  const gente = m.para.map(p => st().users.find(u => p.includes(`<${u.email}>`))).filter(u => u && u.role !== 'admin' && /\d{9,}/.test((u.wa || '').replace(/\D/g, '')));
+  if (!gente.length) return '';
+  return `<div class="row">${gente.map(u => `<a class="btn-2" target="_blank" rel="noopener" href="https://wa.me/${u.wa.replace(/\D/g, '')}?text=${encodeURIComponent(`${m.asunto}\n\n${m.cuerpo}`)}">Enviar a ${esc(u.name.split(' ')[0])} por WhatsApp</a>`).join('')}</div>`;
 }
 function simRecordar() {
   const s = st(), n = [];

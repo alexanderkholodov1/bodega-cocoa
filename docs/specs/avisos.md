@@ -12,6 +12,8 @@
 - «Simular: recordatorios del día» y «Simular: una devolución vence» producen los correos de las reglas 28 y 29 sin esperar al reloj.
 - Los últimos 80 avisos se guardan con el estado de la demo (`S.outbox`).
 
+- **Mientras no salgan solos:** al abrir un aviso, el administrador ve «Enviar a (nombre) por WhatsApp», que abre el chat de la persona con el mismo texto listo para mandar (regla 3: el WhatsApp es obligatorio). Es manual: lo envía una persona de la bodega.
+
 ## Lo que falta
 
 Enviarlos de verdad exige código en el servidor (Cloud Functions, plan Blaze de pago) o un servicio de correo (D-6, D-18, D-21).
