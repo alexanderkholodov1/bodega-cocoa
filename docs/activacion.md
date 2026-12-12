@@ -66,9 +66,18 @@ cifras de Cloud Scheduler: revísalas en la página de precios antes de decidir.
 | **4. GitHub Actions programado** | Un flujo con `cron` | Gratis | Mala: los retrasos son frecuentes en horas de carga y a veces la ejecución se omite ([comentarios de la comunidad](https://github.com/orgs/community/discussions/27130)) | Solo como parche |
 | **5. WhatsApp con un clic** | Cada aviso trae un botón «Enviar por WhatsApp» que abre el chat con el texto escrito (el WhatsApp de cada persona ya es obligatorio, regla 3) | Gratis, sin servidor | Manual: lo envía una persona de la bodega | Sirve ya en la entrega parcial; el envío automático por WhatsApp Business es plan post-entrega |
 
-**Recomendación.** Para la entrega: la opción 5 (WhatsApp con un clic, ya está en «Avisos»), con los correos mostrados tal como se
-recibirían; la opción 3 es un extra opcional para las reglas de estado. Para activar de verdad: la opción 1 (Blaze), porque deja todo en un solo
-proyecto; la 2 si el cliente no quiere poner tarjeta en el plan de Firebase.
+**Recomendación, en tres fases.** El servidor y el transporte del correo son dos decisiones separadas; separarlas evita rehacer nada:
+
+1. **Entrega (16 de diciembre):** los avisos se ven en «Avisos» tal como se recibirían y cada uno se manda por WhatsApp con un
+   clic desde el teléfono de la bodega. Gratis y funciona hoy.
+2. **Activación:** Cloud Functions en el plan Blaze. Cuatro de los ocho correos (nueva, aprobada, rechazada, modificada) se
+   envían en el instante en que cambia el documento de la reserva en Firestore, sin reloj. Solo las reglas por hora
+   (no retirada, vencida, recordatorios) necesitan una función programada cada 5 minutos: 8 640 ejecuciones al mes frente a 2
+   millones gratis. Además el servidor valida las reglas que hoy solo cuida el portal (D-19). Blaze se necesita de todas
+   formas para lo que venga después (fotos en Storage, reportes), no es un gasto solo por los correos.
+3. **Cuando TI autorice:** cambiar el transporte del correo al buzón compartido por Microsoft Graph. Es una sola función
+   (`enviar()`); el texto (`correos.js`) y las reglas (`reloj.js`) no cambian. Mientras tanto el transporte puede ser una
+   cuenta de correo propia de la bodega (no personal) que envíe por SMTP, con la dirección a la vista y la respuesta a la bodega.
 
 **Quién los manda: recomendación.** Un **buzón compartido de la bodega** en el correo de la USFQ, con un nombre que
 decida la USFQ (por ejemplo `bodega.cocoa@usfq.edu.ec`; es solo un ejemplo, no existe hasta que TI lo cree). Así el
