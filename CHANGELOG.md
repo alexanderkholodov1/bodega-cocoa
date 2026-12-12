@@ -1,5 +1,33 @@
 # Cambios
 
+## Sin publicar · El panel del administrador y la identidad 2026
+
+### Novedades
+- **Inventario en el panel:** agregar artículos que no están en el catálogo (equipo con unidades, por cantidad, kit o
+  espacio), con sus códigos, su lista de accesorios y su foto; marcar cada unidad en servicio, en mantenimiento o
+  dañada; y retirar un artículo del catálogo sin perder su historial. Si una unidad con reservas sale de servicio, el
+  panel avisa y ofrece reasignarlas.
+- **Cuentas en el panel:** dar de alta, ver cuánto tiempo lleva cada persona, bloquear, suspender con motivo,
+  archivar y restaurar. A los estudiantes con más de 8 semestres les aparece «Posible egreso» con su razón: es solo un
+  consejo, nada cambia hasta que el administrador decide. Siempre quedan dos administradores activos.
+- **Puntaje e incidencias:** el administrador registra incidencias y el puntaje baja según la regla; cada devolución a
+  tiempo y completa suma 0,1.
+- **Devolver un kit revisa su lista:** lo que no vuelve queda como faltante, con incidencia y aviso a la persona.
+- **Modificar una reserva entera:** fechas, cantidades, artículos y unidades, con la disponibilidad recalculada y un
+  correo a la persona con lo que cambió.
+- **Avisos por correo:** reserva nueva, aprobada, rechazada, modificada, vencida y los dos recordatorios, visibles en
+  «Avisos» (administrador) y «Mis avisos» (estudiante y profesor). En la demo no salen de verdad.
+- **Ficha del artículo con calendario:** disponibilidad de los próximos 20 días hábiles; tocar un día arma la reserva con esas fechas.
+
+### Mejoras
+- La identidad sigue el manual «We Want More» 2026 de la USFQ: negro y rojo del manual, titulares en Zalando Sans
+  Expanded Black y textos en Helvetica Neue.
+- El panel del día lista las reservas en curso, cada una con su «Registrar devolución».
+
+### Pendiente
+- Con cuentas reales, el inventario todavía no se guarda en Firebase y los correos no salen solos (D-20 y D-21).
+- Falta el logo del COCOA, que entrega Comunicación.
+
 ## v0.2.1 · El catálogo real del curso
 
 ### Novedades

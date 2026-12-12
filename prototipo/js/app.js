@@ -500,6 +500,7 @@ function render() {
     : S.page === 'mis' ? myView() : S.page === 'avisos' ? A.avisosView(true) : studentView();
   root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
+      : me().state === 'baja' ? 'Tu cuenta está archivada: puedes ver el catálogo, pero no hacer reservas. Si es un error, escribe a la bodega.'
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
