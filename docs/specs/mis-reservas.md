@@ -5,6 +5,11 @@
 
 ## Comportamiento
 
+- **Arriba, un bloque oscuro «Lo próximo»** con la reserva que más urge (vencida, luego la que se devuelve antes, luego la
+  que se retira antes, luego la que está en revisión): qué sigue, cuánto falta en grande (por ejemplo «2 h 56 min para
+  devolver») y «Ver comprobante». Sin nada pendiente, invita al catálogo.
+- **Cuatro tarjetas:** por responder, por retirar, en curso (en rojo si hay una vencida) e historial.
+- **Abiertas** son tarjetas; el **historial** (devueltas, rechazadas, no retiradas, canceladas) es una lista compacta de una fila por reserva.
 - La pestaña «Mis reservas» muestra un contador con las reservas activas (en revisión, aprobadas, en curso y vencidas).
 - Cada reserva es una tarjeta con su estado (color y nombre), su código, los artículos con sus códigos de unidad si ya
   están asignados, las fechas y una línea de lo que falta:

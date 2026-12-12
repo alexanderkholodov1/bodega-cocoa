@@ -433,12 +433,29 @@ function myView() {
     if (r.state === 'revision') return 'La bodega la está revisando. Te avisamos por correo.';
     if (r.state === 'rechazada') return `Motivo de la bodega: ${esc(r.rejectReason || '')}`;
     return STATES[r.state][1] + '.'; };
-  return `<ul class="mine">${mine.map(r => { const canCancel = ['revision', 'aprobada'].includes(r.state), late = r.from - Date.now() < 36e5;
-    const items = [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}${l.units.length ? ` <span class="code">${l.units.join(' ')}</span>` : ''}`), ...r.spaces.map(s => item(s.itemId).name + (s.pcs.length ? ` <span class="code">${s.pcs.join(' ')}</span>` : ''))].join(' · ');
+  const lista = r => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}${l.units.length ? ` <span class="code">${l.units.join(' ')}</span>` : ''}`), ...r.spaces.map(s => item(s.itemId).name + (s.pcs.length ? ` <span class="code">${s.pcs.join(' ')}</span>` : ''))].join(' · ');
+  const card = r => { const canCancel = ['revision', 'aprobada'].includes(r.state), late = r.from - Date.now() < 36e5;
     return `<li class="my st-bg-${r.state}" data-res="${r.id}"><div class="my-h">${tag(r.state)}<span class="code">${r.code}</span></div>
-      <p class="my-items">${items}</p><p class="small">Retiro ${when(r.from)} · devolución ${when(r.to)}</p><p class="my-left">${left(r)}</p>
+      <p class="my-items">${lista(r)}</p><p class="small">Retiro ${when(r.from)} · devolución ${when(r.to)}</p><p class="my-left">${left(r)}</p>
       <div class="row">${['aprobada', 'curso'].includes(r.state) ? `<button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button>` : ''}
-      ${canCancel ? late ? `<span class="small">Falta menos de una hora para el retiro: pide a la bodega que la cancele.</span>` : `<button class="btn-2" data-act="cancel" data-id="${r.id}">Cancelar</button>` : ''}</div></li>`; }).join('')}</ul>`;
+      ${canCancel ? late ? `<span class="small">Falta menos de una hora para el retiro: pide a la bodega que la cancele.</span>` : `<button class="btn-2" data-act="cancel" data-id="${r.id}">Cancelar</button>` : ''}</div></li>`; };
+  const abiertas = mine.filter(r => HOLDING.includes(r.state)), cerradas = mine.filter(r => !HOLDING.includes(r.state));
+  const n = k => mine.filter(r => k.includes(r.state)).length;
+  const lapso = ms => { const m = Math.max(1, Math.round(ms / 60e3)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${Math.round(m / 1440)} d`; };
+  const foco = mine.find(r => r.state === 'vencida') || mine.filter(r => r.state === 'curso').sort((a, b) => a.to - b.to)[0] || mine.filter(r => r.state === 'aprobada').sort((a, b) => a.from - b.from)[0] || mine.find(r => r.state === 'revision');
+  const hero = !foco ? `<section class="focus"><div><span class="eyebrow">Lo próximo</span><h3>No tienes nada pendiente</h3><p>Cuando reserves algo, aquí ves qué sigue y cuánto falta.</p></div><div class="row"><button class="btn" data-act="page" data-id="catalogo">Ir al catálogo</button></div></section>`
+    : `<section class="focus"><div><span class="eyebrow">Lo próximo · ${STATES[foco.state][0]}</span>
+      <h3>${foco.state === 'vencida' ? `Devolución vencida: llévala hoy` : foco.state === 'curso' ? `Devuelves ${day(foco.to)} a las ${hm(foco.to)}` : foco.state === 'aprobada' ? `Retiras ${day(foco.from)} a las ${hm(foco.from)}` : 'La bodega está revisando tu reserva'}</h3>
+      <p>${lista(foco)}</p></div>
+      <div class="focus-n"><b>${foco.state === 'vencida' ? lapso(Date.now() - foco.to) : foco.state === 'curso' ? lapso(foco.to - Date.now()) : foco.state === 'aprobada' ? lapso(foco.from - Date.now()) : ago(foco.created).replace('hace ', '')}</b><span>${foco.state === 'vencida' ? 'de retraso' : foco.state === 'curso' ? 'para devolver' : foco.state === 'aprobada' ? 'para retirar' : 'desde que la enviaste'}</span></div>
+      <div class="row">${['aprobada', 'curso'].includes(foco.state) ? `<button class="btn" data-act="receipt" data-id="${foco.id}">Ver comprobante</button>` : ''}</div></section>`;
+  const stat = (num, lbl, sub, color) => `<div class="stat" style="--tc:var(--${color})"><b class="num">${num}</b><span class="lbl">${lbl}</span><small>${sub}</small></div>`;
+  const hist = r => `<li class="hist-r" data-res="${r.id}"><span class="code">${r.code}</span><span>${lista(r)}<small>${when(r.from)} · ${when(r.to)}</small></span>${tag(r.state)}</li>`;
+  return `<div class="mydb">${hero}
+    <div class="db-tiles">${stat(n(['revision']), 'Por responder', 'La bodega la está viendo', 'st-review')}${stat(n(['aprobada']), 'Por retirar', abiertas.find(r => r.state === 'aprobada') ? `Siguiente: ${day(abiertas.find(r => r.state === 'aprobada').from)}` : 'Ninguna aprobada', 'st-approved')}
+      ${stat(n(['curso', 'vencida']), 'En curso', n(['vencida']) ? 'Una está vencida' : 'Todo al día', n(['vencida']) ? 'st-overdue' : 'st-active')}${stat(cerradas.length, 'Historial', `${n(['devuelta'])} devueltas`, 'st-returned')}</div>
+    ${abiertas.length ? `<h3 class="sec">Abiertas</h3><ul class="mine">${abiertas.map(card).join('')}</ul>` : ''}
+    ${cerradas.length ? `<h3 class="sec">Historial</h3><ul class="hist">${cerradas.map(hist).join('')}</ul>` : ''}</div>`;
 }
 function portalNav() {
   const u = me(), admin = S.view === 'bodega';
