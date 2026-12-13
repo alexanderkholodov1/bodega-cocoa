@@ -100,9 +100,17 @@ function squares(free, total) {
   const n = total;
   return `<span class="sq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < free ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-const photo = (it, cls = '') => it.img || it.src
-  ? `<img class="ph ${cls}" src="${it.src ? esc(it.src) : `img/${it.img}`}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
-  : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`;
+// Una foto que no carga (la carpeta de fotos no está, el enlace venció) se cambia por el recuadro neutro: nunca un ícono roto.
+const FOTOS_ROTAS = new Set();
+const photo = (it, cls = '') => { const src = it.src ? it.src : it.img ? `img/${it.img}` : '';
+  return src && !FOTOS_ROTAS.has(src)
+    ? `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
+    : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`; };
+document.addEventListener('error', e => {
+  const i = e.target; if (!(i instanceof HTMLImageElement) || !i.classList.contains('ph')) return;
+  FOTOS_ROTAS.add(i.getAttribute('src'));
+  const d = document.createElement('div'); d.className = i.className.replace('ph', 'ph ph-none'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${i.alt}, sin foto todavía`); d.innerHTML = '<small>Foto de la bodega, pronto</small>'; i.replaceWith(d);
+}, true);
 const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
 
 let toastT;

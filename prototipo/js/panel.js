@@ -129,7 +129,7 @@ export function panelView() {
     <ul class="d-b rk">${top.map(([id, n]) => `<li><a href="${href('articulo', id)}"><span>${esc(item(id).name)}</span><i style="--w:${n / tm * 100}%"></i><b>${n}</b></a></li>`).join('') || '<li class="q-empty"><small>Aún no hay pedidos.</small></li>'}</ul></section>`;
   const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
     return { d, a: res.filter(r => HOLDING.includes(r.state) && sameDay(r.from, d)).length, b: res.filter(r => HOLDING.includes(r.state) && sameDay(r.to, d)).length }; });
-  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button></header>
+  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span></header>
     <div class="d-b">${columnas(dias)}</div></section>`;
   const sug = S().users.filter(u => sugerencia(u)).length;
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
