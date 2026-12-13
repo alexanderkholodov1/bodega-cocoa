@@ -1,5 +1,7 @@
 # Spec · Panel del día
 
+> El 13 de diciembre se rehízo el panel y todo el panel del administrador: ver [`administracion.md`](administracion.md). Lo de abajo describe el tablero original; lo vigente es: cuatro tarjetas enlazadas, agenda del día, cola de trabajo con acciones, estado, lo más pedido y los próximos 7 días, todo en una pantalla.
+
 **Historias:** H3.1, H3.5, H5.1, H5.2, H5.5 · **Reglas:** 19, 24, 26, 30, 32 · **Código:** `prototipo/js/panel.js` (`panelView()`: el tablero);
 `reqRow()`, `arrive()`, `exportCsv()` y las acciones `open`, `mdec`, `minc`, `returned`, `export` en `prototipo/js/app.js`
 

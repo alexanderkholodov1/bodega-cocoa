@@ -61,21 +61,18 @@ Los valores exactos están en `prototipo/css/tokens.css`. Contraste medido el 2 
 | `--rule` / `--rule-strong` | `#DCDCDC` / `#A9ADB1` | `#333333` / `#5A5A5A` | Bordes |
 | `--field-border` | `#8A8F94` | `#7A7A7A` | Borde de campos y estrellas vacías (3,3:1, suficiente para no-texto) |
 
-**Estados de una reserva** (texto sobre su fondo; todos superan 4,5:1):
+**Estados de una reserva.** El manual 2026 (p. 8) fija la paleta en rojo, negro y blanco y dice «no buscamos sumar nuevos colores»: los estados **no usan otros tonos** (el 13 de diciembre se retiraron el ámbar, el verde y el azul). Se distinguen por **forma y texto**, con una escala de grises para lo que ya terminó. Todos superan 4,5:1.
 
-| Estado | Claro | Oscuro | Contraste claro / oscuro |
-|---|---|---|---|
-| En revisión | `#8A5A00` sobre `#FBEFD0` | `#F3CF7A` sobre `#3A2F17` | 5,2 / 8,8 |
-| Aprobada | `#1B6B4F` sobre `#DDF1E8` | `#8FDCB2` sobre `#173527` | 5,5 / 8,3 |
-| En curso | `#0A5C8A` sobre `#DDEFF8` | `#8CC6E6` sobre `#17283D` | 6,1 / 8,1 |
-| Vencida | `#B0121A` sobre `#FBE3E3` | `#FF8D90` sobre `#3D1A1C` | 5,8 / 6,9 |
-| Devuelta | `#4F555B` sobre `#ECECEC` | `#D4D6DC` sobre `#2A2E36` | 6,4 / 9,4 |
-| Rechazada | `#9B1C1C` sobre `#F9E1E1` | `#FF9C9C` sobre `#3D1C1C` | 6,6 / 7,6 |
-| Cancelada | `#4F555B` sobre `#ECECEC` | `#D4D6DC` sobre `#2A2E36` | 6,4 / 9,4 |
-| No retirada | `#6B4A00` sobre `#F3EBDD` | `#E5C79A` sobre `#352A1A` | 6,8 / 8,7 |
+| Estado | Marca (junto al nombre) | Claro | Oscuro | Contraste claro / oscuro |
+|---|---|---|---|---|
+| En revisión | cuadro con borde discontinuo | `#4F555B` sobre `#FFFFFF` | `#C2C2C2` sobre `#1E1E1E` | 7,5 / 9,4 |
+| Aprobada | cuadro vacío | `#000000` sobre `#FFFFFF` | `#F4F4F4` sobre `#1E1E1E` | 21 / 15,2 |
+| En curso | cuadro lleno | `#000000` sobre `#ECECEC` | `#F4F4F4` sobre `#2E2E2E` | 17,8 / 12,3 |
+| Vencida | rombo rojo | `#C41B1E` sobre `#FDEBEC` | `#FF6B70` sobre `#3A1A1C` | 5,2 / 5,6 |
+| Devuelta, rechazada, cancelada, no retirada | cuadro gris (rechazada y cancelada, tachado) | `#4F555B` sobre `#ECECEC` | `#C2C2C2` sobre `#2A2A2A` | 6,4 / 8,1 |
 
-En las etiquetas de estado, el color va en un **cuadrado** junto al nombre; en las tarjetas y avisos, en una **barra a
-la izquierda** sobre fondo blanco.
+El rojo queda para lo urgente (vencida, la acción principal); las cifras principales van en una **franja negra**; las gráficas usan
+la escala de grises `--scale-0…3`. En las tarjetas y avisos, el estado va en una **barra a la izquierda** sobre fondo blanco.
 
 ## 5. Tipografía
 
@@ -106,7 +103,7 @@ Toda pieza nueva se arma con estas. Cada una existe en el prototipo.
 | **Bloque o tarjeta** | Blanco, borde 1 px, cuadrado | Hover en tarjetas de catálogo: sube 3 px con filete rojo abajo |
 | **Tarjeta de cuenta** | Barra gris de 5 px a la izquierda, perfil en Zalando mayúsculas | Hover: barra roja y se desplaza 4 px |
 | **Etiqueta de estado** | Cuadrado de color + nombre del estado | Ver §4 |
-| **Casilla de unidad** (QST-01…) | Botón cuadrado, borde 1 px, negrita | Hover: filete rojo abajo · Elegida: fondo rojo · Mantenimiento: barra ámbar · Dañada: barra roja y tachada |
+| **Casilla de unidad** (QST-01…) | Botón cuadrado, borde 1 px, negrita | Hover: filete rojo abajo · Elegida: fondo rojo · Mantenimiento: rayado gris · Dañada: barra roja y tachada |
 | **Computadora de laboratorio** | Igual que la casilla de unidad | Ocupada: desactivada |
 | **Disponibilidad** | Hasta 10 unidades, cuadrados llenos o vacíos; más de 10, una barra | — |
 | **Estrellas** | ★ en rojo (`--star`), vacías en `--field-border`; valor con una coma decimal | Solo las ve el administrador |

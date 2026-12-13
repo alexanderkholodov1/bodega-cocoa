@@ -10,6 +10,7 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [reserva.md](reserva.md) | H2.2, H2.3, H2.4, H5.3 | Catálogo, panel «Mi reserva» y pantalla de envío |
 | [mis-reservas.md](mis-reservas.md) | H2.5 | Mis reservas |
 | [panel-del-dia.md](panel-del-dia.md) | H3.1, H3.5, H5.1, H5.2, H5.5 | Panel del día |
+| [administracion.md](administracion.md) | H5.7 | Panel, tablas, detalle y exportar del administrador |
 | [aprobacion-y-comprobante.md](aprobacion-y-comprobante.md) | H3.2, H3.3 | Panel del día y comprobante |
 | [retiro-por-codigo.md](retiro-por-codigo.md) | H3.4 | Panel del día, «Listas para retirar» |
 | [catalogo-del-curso.md](catalogo-del-curso.md) | H2.7, H4.4 | Catálogo, con los datos del curso desde Firebase |

@@ -72,3 +72,23 @@ egresado **para** mantener las cuentas al día sin perder el control de la decis
 | 3 | una sugerencia de egreso | pulso «Archivar» y confirmo | la cuenta queda archivada con su historial, y puedo reactivarla |
 | 4 | una sugerencia de egreso | pulso «Sigue estudiando» | la sugerencia desaparece hasta el próximo semestre |
 | 5 | cualquier momento | pasa un semestre | ninguna cuenta se archiva, se bloquea ni se da de baja sola |
+
+## H5.7 · El panel como herramienta de todos los días
+
+**Como** administrador, **quiero** un panel claro, con cada cifra enlazada a su detalle y con tablas que escalen a miles de
+artículos, **para** trabajar en él a diario sin buscar dónde está cada cosa.
+
+- Alcance §3.12 · Spec [`administracion.md`](../specs/administracion.md) · **Estado:** hecha en la demo (pedido del cliente del 13 de diciembre)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | cualquier cifra del panel | la toco | llego a la lista exacta que representa, ya filtrada, y el botón «atrás» me devuelve |
+| 2 | cualquier tabla | cambio filtros, orden, página o búsqueda | la dirección de la página lo guarda: puedo copiarla, volver con «atrás» o abrirla desde un correo |
+| 3 | una tabla con filtros | pulso «Exportar» | elijo si exporto lo que veo (con los filtros) o todo, y el formato (Excel, CSV, PDF); el botón dice cuántas filas y columnas salen |
+| 4 | las reservas aprobadas | pulso «Comprobantes (PDF)» | descargo una hoja por reserva para la planta de seguridad |
+| 5 | el calendario | elijo día, semana, mes o semestre | veo lo mismo con su lista del periodo y puedo exportarlo a `.ics` |
+| 6 | el panel | lo miro en una pantalla de 1463×746 | veo lo urgente, la agenda del día, la cola de trabajo y el panorama, sin desplazarme |
+| 7 | cualquier pantalla | pulso Ctrl K | busco reservas, personas y artículos a la vez |
+| 8 | la lista de cuentas | busco cómo crear una | veo «Nueva cuenta» en el encabezado de la página |
+| 9 | un correo de reserva nueva | pulso «Aprobar» | llego a la reserva con una confirmación de un clic; el enlace no aprueba por sí solo |
+| 10 | el inventario con 5 000 artículos | filtro, ordeno o busco | responde en menos de 0,4 s |

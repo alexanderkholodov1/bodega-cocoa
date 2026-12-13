@@ -3,6 +3,9 @@
 ## Sin publicar · El panel del administrador y la identidad 2026
 
 ### Novedades
+- **El panel del administrador, rehecho como herramienta de todos los días:** páginas con dirección propia (reservas, calendario, inventario, unidades, cuentas, avisos y una página por reserva, artículo y persona), cada cifra enlaza a su detalle, tablas con filtros, columnas y orden que guardan su estado en la dirección, búsqueda global con Ctrl K, y «Nueva cuenta» a la vista.
+- **Exportar en cada tabla:** lo que se ve o todo, en Excel, CSV o PDF; comprobantes de reservas para seguridad; calendario `.ics`; gráficas en PNG.
+- **Servidor de avisos gratuito (Apps Script):** manda los correos y aplica las reglas del reloj sin plan Blaze ni TI; probado contra el emulador. Los correos traen enlaces para aprobar (con confirmación), ver y rechazar.
 - **Inventario en el panel:** agregar artículos que no están en el catálogo (equipo con unidades, por cantidad, kit o
   espacio), con sus códigos, su lista de accesorios y su foto; marcar cada unidad en servicio, en mantenimiento o
   dañada; y retirar un artículo del catálogo sin perder su historial. Si una unidad con reservas sale de servicio, el

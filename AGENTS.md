@@ -9,7 +9,7 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
 
 ## Stack
 
-- **Prototipo (avance 3):** HTML, CSS y JavaScript de módulos, sin framework, sin compilar y sin dependencias. El estado
+- **Prototipo (avance 3):** HTML, CSS y JavaScript de módulos, sin framework, sin compilar y sin dependencias de ejecución (los archivos Excel, PDF e imágenes se arman con código propio en `prototipo/js/exportar.js`, decisión del 13 de diciembre: sin librerías de terceros). El estado
   vive en `localStorage`. Node 20+ solo para servir y verificar.
 - **Datos (v0.3.0 en adelante):** Firebase (Firestore; luego Authentication y Storage) en el proyecto `bodega-cocoa`. Los
   emuladores locales (`npm run emulador`, proyecto `demo-bodega-cocoa`) sirven para probar sin tocar los datos reales.
