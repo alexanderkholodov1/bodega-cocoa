@@ -5,6 +5,7 @@
 // por applyRes, patchUser y persistirInv, que eligen el destino.
 import { at, iso } from './data.js';
 import { redactar } from './correos.js';
+import { href, ir } from './ruta.js';
 
 let X, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me;
 const st = () => X.S();
@@ -16,7 +17,7 @@ export function init(ctx) {
 const TIPOS = { unidades: 'Equipo con unidades', cantidad: 'Por cantidad', kit: 'Kit', espacio: 'Espacio' };
 const TIPOS_C = { unidades: 'Equipo', cantidad: 'Cantidad', kit: 'Kit', espacio: 'Espacio' };
 const ESTADO_UNIDAD = { ok: 'En servicio', mant: 'En mantenimiento', danada: 'Dañada' };
-const INCIDENCIAS = { noretiro: ['No retirada', -0.5], vencida: ['Devolución vencida', -0.5], faltante: ['Accesorio faltante', -1], dano: ['Daño', -1.5] };
+export const INCIDENCIAS = { noretiro: ['No retirada', -0.5], vencida: ['Devolución vencida', -0.5], faltante: ['Accesorio faltante', -1], dano: ['Daño', -1.5] };
 const ESTADO_CUENTA = { activo: 'Activa', bloqueado: 'Bloqueada', suspendido: 'Suspendida', baja: 'Archivada' };
 const ROLES = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -26,7 +27,7 @@ const clamp = n => Math.max(1, Math.min(5, r1(n)));
 const coma = n => String(n).replace('.', ',');
 
 // El estado de pantalla de esta parte del panel (qué está abierto, qué filtro hay); no se guarda
-const ui = { invCat: 'todo', invQ: '', invOpen: null, invForm: false, invErr: '', reasign: null,
+export const ui = { invCat: 'todo', invQ: '', invOpen: null, invForm: false, invErr: '', reasign: null,
   acctF: 'todas', acctQ: '', acctOpen: null, acctForm: false, acctErr: '', mailOpen: null, mailMine: false, edit: null };
 
 // ---------- inventario: lo que se agrega, se edita o se saca se guarda aparte del catálogo de origen ----------
@@ -50,53 +51,7 @@ function persistirInv(ok) {
 }
 const todosLosCodigos = () => new Set(st().items.flatMap(i => [...(i.units || []).map(u => u.code), ...(i.pcs || [])]).map(c => String(c).toUpperCase()));
 
-export function inventoryView() {
-  const s = st(), items = s.items, vis = items.filter(i => !i.hidden), hid = items.filter(i => i.hidden);
-  const us = vis.flatMap(i => i.units || []);
-  const kp = (n, t) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`;
-  const cats = [{ id: 'todo', name: 'Todo' }, ...X.CAT.categorias];
-  const list = vis.filter(i => (ui.invCat === 'todo' || i.cat === ui.invCat) && (!ui.invQ || `${i.name} ${i.area}`.toLowerCase().includes(ui.invQ.toLowerCase())));
-  const re = ui.reasign;
-  return `<div class="inv">
-    <div class="kpis">${kp(vis.length, 'artículos')}${kp(us.filter(u => u.state === 'ok').length, 'unidades en servicio')}${kp(us.filter(u => u.state === 'mant').length, 'en mantenimiento')}${kp(us.filter(u => u.state === 'danada').length, 'dañadas')}</div>
-    ${re ? reasignView(re) : ''}
-    <div class="inv-bar"><label class="search">Buscar<input name="inv-q" data-adm-input="inv-q" value="${esc(ui.invQ)}" placeholder="Nombre o área" autocomplete="off"></label>
-      <button class="btn" data-adm="inv-form" aria-expanded="${ui.invForm}">${ui.invForm ? 'Cerrar el formulario' : 'Agregar artículo'}</button></div>
-    ${ui.invForm ? articleForm() : ''}
-    <div class="chips" role="group" aria-label="Categorías">${cats.map(k => `<button class="chip" aria-pressed="${ui.invCat === k.id}" data-adm="inv-cat" data-id="${esc(k.id)}">${esc(k.name)}</button>`).join('')}</div>
-    <ul class="rlist inv-list">${list.map(invRow).join('') || '<li class="empty-s">Nada coincide con esa búsqueda.</li>'}</ul>
-    ${hid.length ? `<h3>Retirados del catálogo <span class="count">${hid.length}</span></h3><p class="small">No se pueden reservar, pero su historial se conserva. Publícalos de nuevo cuando quieras.</p>
-      <ul class="rlist inv-list">${hid.map(i => `<li class="req"><div class="req-h static"><span class="code">${TIPOS_C[i.type]}</span><span><b>${esc(i.name)}</b><small>${esc(i.area)}</small></span><button class="btn-2 sm" data-adm="inv-show" data-id="${esc(i.id)}">Publicar de nuevo</button></div></li>`).join('')}</ul>` : ''}</div>`;
-}
-
-function invRow(it) {
-  const open = ui.invOpen === it.id, us = it.units || [], bad = us.filter(u => u.state !== 'ok').length;
-  const cnt = it.type === 'espacio' ? (it.pcs ? `${it.pcs.length} computadoras` : 'Un cupo por franja') : it.type === 'cantidad' ? `${it.qty} en total` : `${us.length - bad} en servicio de ${us.length}`;
-  return `<li class="req inv-item${open ? ' open' : ''}"><button class="req-h" data-adm="inv-open" data-id="${esc(it.id)}" aria-expanded="${open}">
-    <span class="code">${TIPOS_C[it.type] || it.type}</span><span><b>${esc(it.name)}</b><small>${esc(it.area)}${it.custom ? ' · agregado por la bodega' : ''}</small></span>
-    <span class="small">${cnt}${bad ? ` · <b class="ustate">${bad} fuera de servicio</b>` : ''}</span></button>${open ? invBody(it) : ''}</li>`;
-}
-
-function invBody(it) {
-  const us = it.units || [], cats = X.CAT.categorias;
-  const dets = us.length ? `<div class="uedit-grid" role="group" aria-label="Unidades de ${esc(it.name)}">${us.map(u => `<label class="uedit u-${u.state}"><b class="code">${esc(u.code)}</b>
-      <select data-adm-change="ustate" data-id="${esc(it.id)}" data-code="${esc(u.code)}" aria-label="Estado de ${esc(u.code)}">${Object.entries(ESTADO_UNIDAD).map(([k, v]) => `<option value="${k}" ${u.state === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}</div>
-    <form class="row-form" data-adm-form="unit-add" data-id="${esc(it.id)}"><label>Agregar una unidad<input name="code" placeholder="Código, por ejemplo ${esc(us.at(-1)?.code || 'FX3-05')}" autocomplete="off"></label><button class="btn-2">Agregar unidad</button></form>
-    ${ui.invErr ? `<p class="err" role="alert">${ui.invErr}</p>` : ''}
-    <p class="small">Una unidad en mantenimiento o dañada deja de contar como libre y nadie puede reservarla. Mantenimiento se quita a mano; si la marcas dañada o en mantenimiento y tenía reservas, te aviso para reasignarlas.</p>` : '';
-  const qty = it.type === 'cantidad' ? `<div class="stepper"><button data-adm="qty" data-id="${esc(it.id)}" data-d="-1" aria-label="Uno menos" ${it.qty <= 0 ? 'disabled' : ''}>−</button><b>${it.qty}</b><button data-adm="qty" data-id="${esc(it.id)}" data-d="1" aria-label="Uno más">+</button><span>en total</span></div>` : '';
-  return `<div class="req-b inv-b">
-    <form class="inv-edit" data-adm-form="inv-edit" data-id="${esc(it.id)}">
-      <label>Nombre<input name="name" value="${esc(it.name)}" required></label>
-      <label>Área<input name="area" value="${esc(it.area)}"></label>
-      ${it.type !== 'espacio' ? `<label>Categoría<select name="cat">${cats.filter(c => c.id !== 'espacios').map(c => `<option value="${esc(c.id)}" ${it.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : `<label>Quién lo reserva<select name="who"><option value="todos" ${it.who !== 'profesores' ? 'selected' : ''}>Estudiantes y profesores</option><option value="profesores" ${it.who === 'profesores' ? 'selected' : ''}>Solo profesores</option></select></label>`}
-      <label class="wide-f">Descripción<textarea name="desc" rows="2">${esc(it.desc || '')}</textarea></label>
-      ${it.type === 'kit' || it.type === 'unidades' ? `<label class="wide-f">${it.type === 'kit' ? 'Lista del kit' : 'Qué incluye'} <small>una línea por accesorio; se revisa al devolver</small><textarea name="includes" rows="3">${esc((it.includes || []).join('\n'))}</textarea></label>` : ''}
-      <div class="row wide-f"><button class="btn">Guardar cambios</button><button type="button" class="btn-2" data-adm="inv-hide" data-id="${esc(it.id)}">Retirar del catálogo</button></div></form>
-    ${qty}${dets}</div>`;
-}
-
-function articleForm() {
+export function articleForm() {
   const cats = X.CAT.categorias.filter(c => c.id !== 'espacios');
   const f = ui.invDraft || {};
   return `<form class="card-form" data-adm-form="inv-new" novalidate aria-label="Agregar un artículo">
@@ -112,12 +67,12 @@ function articleForm() {
     <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores">Solo profesores</option></select></label>
     <label class="wide-f">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"></label>
     ${ui.invErr ? `<p class="err wide-f" role="alert">${ui.invErr}</p>` : ''}
-    <div class="row wide-f"><button class="btn">Guardar y publicar</button><button type="button" class="btn-2" data-adm="inv-form">Cancelar</button></div>
+    <div class="row wide-f"><button class="btn">Guardar y publicar</button><a class="btn-2" href="#/inventario">Cancelar</a></div>
     <p class="small wide-f">Queda disponible para reservar en cuanto lo guardas.</p></form>`;
 }
 
 // Reservas futuras que usaban una unidad que salió de servicio (regla 9): la bodega decide si reasignar
-function reasignView(re) {
+export function reasignView(re) {
   return `<div class="aviso warnbar" role="alert"><p><b>${esc(re.code)} salió de servicio</b> y estaba en ${re.res.length} ${re.res.length === 1 ? 'reserva' : 'reservas'}:</p>
     <ul>${re.res.map(x => `<li><span class="code">${esc(x.rcode)}</span> · ${esc(x.who)} · ${esc(x.state)}${x.nota ? ` · <em>${esc(x.nota)}</em>` : ''}</li>`).join('')}</ul>
     <div class="row">${re.res.some(x => x.puede) ? `<button class="btn" data-adm="reasignar">Reasignar a otra unidad libre</button>` : ''}<button class="btn-2" data-adm="reasign-no">Entendido</button></div></div>`;
@@ -155,24 +110,7 @@ function patchUser(u, patch, ok) {
   Object.assign(u, patch); save(); update(); if (ok) toast(ok);
 }
 
-export function accountsView() {
-  const s = st(), us = [...s.users].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  const sug = us.filter(u => sugerencia(u)), restr = us.filter(u => ['bloqueado', 'suspendido'].includes(u.state)), arch = us.filter(u => u.state === 'baja');
-  const kp = (n, t) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`;
-  const filtros = [['todas', 'Todas', us.length], ['sugerencias', 'Sugerencia de egreso', sug.length], ['restringidas', 'Bloqueadas o suspendidas', restr.length], ['archivadas', 'Archivadas', arch.length]];
-  const vis = us.filter(u => (ui.acctF === 'todas' ? u.state !== 'baja' : ui.acctF === 'sugerencias' ? sugerencia(u) : ui.acctF === 'restringidas' ? ['bloqueado', 'suspendido'].includes(u.state) : u.state === 'baja')
-    && (!ui.acctQ || `${u.name} ${u.email}`.toLowerCase().includes(ui.acctQ.toLowerCase())));
-  return `<div class="accts2">
-    <div class="kpis">${kp(us.filter(u => u.state === 'activo').length, 'cuentas activas')}${kp(sug.length, 'con sugerencia de egreso')}${kp(restr.length, 'bloqueadas o suspendidas')}${kp(arch.length, 'archivadas')}</div>
-    <div class="inv-bar"><label class="search">Buscar<input name="acct-q" data-adm-input="acct-q" value="${esc(ui.acctQ)}" placeholder="Nombre o correo" autocomplete="off"></label>
-      <button class="btn" data-adm="acct-form" aria-expanded="${ui.acctForm}">${ui.acctForm ? 'Cerrar el formulario' : 'Dar de alta una cuenta'}</button></div>
-    ${ui.acctForm ? accountForm() : ''}
-    <div class="chips" role="group" aria-label="Filtrar cuentas">${filtros.map(([k, t, n]) => `<button class="chip" aria-pressed="${ui.acctF === k}" data-adm="acct-f" data-id="${k}">${t} <span class="code">${n}</span></button>`).join('')}</div>
-    <ul class="rlist inv-list">${vis.map(acctRow).join('') || '<li class="empty-s">Ninguna cuenta en este filtro.</li>'}</ul>
-    <p class="small">Cada semestre entran unos 45 estudiantes y se quedan unos 4 años. El sistema solo aconseja: dar de baja o archivar es siempre una decisión tuya, y se deshace con «Restaurar». Archivar conserva el historial.</p></div>`;
-}
-
-function accountForm() {
+export function accountForm() {
   const f = ui.acctDraft || {};
   return `<form class="card-form" data-adm-form="acct-new" novalidate aria-label="Dar de alta una cuenta"><h3>Cuenta nueva</h3>
     <label>Correo institucional<input name="email" type="email" required value="${esc(f.email || '')}" placeholder="nombre@estud.usfq.edu.ec"></label>
@@ -181,36 +119,8 @@ function accountForm() {
     <label>WhatsApp <small>obligatorio para estudiantes y profesores</small><input name="wa" type="tel" value="${esc(f.wa || '')}" placeholder="+593 99 000 0000"></label>
     <label>Semestre de ingreso<select name="since">${semestres().map(([v, t], i) => `<option value="${v}" ${(f.since ? f.since === v : i === 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     ${ui.acctErr ? `<p class="err wide-f" role="alert">${ui.acctErr}</p>` : ''}
-    <div class="row wide-f"><button class="btn">Crear cuenta</button><button type="button" class="btn-2" data-adm="acct-form">Cancelar</button></div>
+    <div class="row wide-f"><button class="btn">Crear cuenta</button><a class="btn-2" href="#/cuentas">Cancelar</a></div>
     <p class="small wide-f">${X.isN() ? 'La persona entra con «Primera vez: activar mi cuenta»: crea su contraseña y verifica su correo.' : 'En la demo la cuenta se crea aquí mismo. Con cuentas reales, la persona la activa con su correo y su contraseña.'}</p></form>`;
-}
-
-function acctRow(u) {
-  const open = ui.acctOpen === u.id, t = tiempo(u), sg = sugerencia(u), yo = u.id === me().id;
-  return `<li class="req acct-item${open ? ' open' : ''}"><button class="req-h" data-adm="acct-open" data-id="${esc(u.id)}" aria-expanded="${open}">
-    <span class="code">${ROLES[u.role] || esc(u.role)}</span><span><b>${esc(u.name)}</b><small>${esc(u.email)} · lleva ${t.texto}</small></span>
-    <span class="small acct-r">${u.state !== 'activo' ? `<b class="ustate ${u.state}">${ESTADO_CUENTA[u.state] || u.state}</b>` : ''}${sg ? ' <b class="egreso">Posible egreso</b>' : ''}${u.stars != null ? ' ' + stars(u.stars) : ''}</span></button>
-    ${open ? acctBody(u, t, sg, yo) : ''}</li>`;
-}
-function acctBody(u, t, sg, yo) {
-  const incs = u.incidents || [], bad = u.state !== 'activo';
-  return `<div class="req-b">
-    ${sg ? `<div class="aviso egreso-box" role="note"><p><b>Posible egreso.</b> ${esc(sg)}</p><p class="small">Es solo un consejo: nada cambia hasta que tú decidas.</p>
-      <div class="row"><button class="btn" data-adm="acct-archive" data-id="${esc(u.id)}">${ui.confirmar === u.id ? 'Confirmar: archivar la cuenta' : 'Archivar la cuenta'}</button><button class="btn-2" data-adm="acct-keep" data-id="${esc(u.id)}">Sigue estudiando</button></div></div>` : ''}
-    <dl class="acct-dl"><div><dt>Ingreso</dt><dd>${t.desde}</dd></div><div><dt>Tiempo en el sistema</dt><dd>${t.texto} · ${t.sem}.º semestre</dd></div>
-      <div><dt>Estado</dt><dd>${ESTADO_CUENTA[u.state] || u.state}${u.state === 'suspendido' && u.suspension ? `: ${esc(u.suspension)}` : ''}</dd></div>
-      ${u.wa ? `<div><dt>WhatsApp</dt><dd><a class="wa" href="${wa(u)}" target="_blank" rel="noopener">${esc(u.wa)}</a></dd></div>` : ''}</dl>
-    ${u.stars != null ? `<div class="who-card"><div><b>Puntaje</b><small>Solo lo ven los administradores. Empieza en 5.</small></div>${stars(u.stars)}</div>` : ''}
-    ${incs.length ? `<ul class="inc">${incs.map(i => `<li>${esc(i.text)} <span class="code">${coma(i.delta)}</span></li>`).join('')}</ul>` : '<p class="small">Sin incidencias.</p>'}
-    ${yo ? '<p class="small">Es tu cuenta: otro administrador puede cambiarle el estado.</p>' : `
-    ${u.role !== 'admin' && u.state !== 'baja' ? `<form class="row-form" data-adm-form="inc-add" data-id="${esc(u.id)}"><label>Registrar una incidencia<select name="type">${Object.entries(INCIDENCIAS).map(([k, [n, d]]) => `<option value="${k}">${n} (${coma(d)})</option>`).join('')}</select></label>
-      <label>Detalle <small>opcional</small><input name="text" placeholder="Qué pasó"></label><button class="btn-2">Registrar</button></form>` : ''}
-    ${u.state === 'baja' ? `<div class="row"><button class="btn" data-adm="acct-restore" data-id="${esc(u.id)}">Restaurar la cuenta</button></div>` : `
-    <div class="row">${bad ? `<button class="btn" data-adm="acct-react" data-id="${esc(u.id)}">Reactivar</button>` : ''}
-      ${u.state !== 'bloqueado' ? `<button class="btn-2" data-adm="acct-block" data-id="${esc(u.id)}">Bloquear</button>` : ''}
-      <button class="btn-2" data-adm="acct-archive" data-id="${esc(u.id)}">${ui.confirmar === u.id ? 'Confirmar: dar de baja' : 'Dar de baja (archivar)'}</button></div>
-    ${u.state !== 'suspendido' ? `<form class="row-form" data-adm-form="acct-susp" data-id="${esc(u.id)}"><label>Suspender hasta que un administrador la quite<input name="motivo" placeholder="Motivo: lo ve la persona al entrar"></label><button class="btn-2">Suspender</button></form>` : ''}`}`}
-    ${ui.acctErr && ui.acctOpen === u.id ? `<p class="err" role="alert">${ui.acctErr}</p>` : ''}</div>`;
 }
 
 function puedeQuitarAdmin(u) {
@@ -239,22 +149,6 @@ export const avisos = {
 };
 const TIPO_MAIL = { nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
 
-export function avisosView(propios) {
-  const s = st(), yo = me(), box = (s.outbox || []).filter(m => !propios || m.para.some(p => p.includes(`<${yo.email}>`)));
-  return `<div class="mails">
-    <p class="aviso">${X.isN() ? 'Con cuentas reales, estos avisos todavía no salen solos: enviarlos desde el servidor necesita un plan de Firebase de pago. Aquí ves lo que cada persona recibiría.'
-      : 'Es una demostración: los correos no salen de verdad. Aquí ves exactamente lo que recibiría cada persona cuando pase algo.'}</p>
-    ${!propios && !X.isN() ? `<div class="row"><button class="btn-2" data-adm="sim-recordar">Simular: recordatorios del día</button><button class="btn-2" data-adm="sim-vence">Simular: una devolución vence</button></div>` : ''}
-    <ul class="rlist">${box.map(m => { const op = ui.mailOpen === m.id;
-      return `<li class="req mail${op ? ' open' : ''}"><button class="req-h" data-adm="mail-open" data-id="${m.id}" aria-expanded="${op}"><span class="code">${TIPO_MAIL[m.tipo] || m.tipo}</span><span><b>${esc(m.asunto)}</b><small>Para: ${esc(m.para.join(', '))}</small></span><span class="small">${ago(m.t)}</span></button>
-        ${op ? `<div class="req-b"><pre class="mail-body">${esc(m.cuerpo)}</pre>${propios ? '' : porWhatsApp(m)}</div>` : ''}</li>`; }).join('') || '<li class="empty-s">Todavía no se envió ningún aviso. Aparecen aquí cuando llega una reserva o la bodega decide algo.</li>'}</ul></div>`;
-}
-// Mientras el correo no salga solo, la bodega puede mandar el mismo aviso por WhatsApp con un clic (el WhatsApp es obligatorio, regla 3)
-function porWhatsApp(m) {
-  const gente = m.para.map(p => st().users.find(u => p.includes(`<${u.email}>`))).filter(u => u && u.role !== 'admin' && /\d{9,}/.test((u.wa || '').replace(/\D/g, '')));
-  if (!gente.length) return '';
-  return `<div class="row">${gente.map(u => `<a class="btn-2" target="_blank" rel="noopener" href="https://wa.me/${u.wa.replace(/\D/g, '')}?text=${encodeURIComponent(`${m.asunto}\n\n${m.cuerpo}`)}">Enviar a ${esc(u.name.split(' ')[0])} por WhatsApp</a>`).join('')}</div>`;
-}
 function simRecordar() {
   const s = st(), n = [];
   for (const r of s.res) {
@@ -456,6 +350,32 @@ function act(a, id, b) {
   }
 }
 
+// Cambios en bloque que piden las tablas (varias unidades, artículos o cuentas a la vez)
+export function marcarUnidades(codes, v) {
+  const s = st(); s.inv ||= emptyInv(); const antes = new Map(codes.map(c => [c, afectadas(c)]));
+  s.inv.ustate = { ...s.inv.ustate, ...Object.fromEntries(codes.map(c => [c, v])) };
+  persistirInv(`${codes.length} ${codes.length === 1 ? 'unidad' : 'unidades'}: ${ESTADO_UNIDAD[v].toLowerCase()}.`);
+  const conRes = codes.filter(c => v !== 'ok' && antes.get(c).length);
+  if (conRes.length) { const c = conRes[0]; ui.reasign = { code: c, res: antes.get(c).map(r => ({ id: r.id, rcode: r.code, who: user(r.userId).name, state: STATES[r.state][0], puede: r.state !== 'curso' && !!unidadLibre(r, r.lines.find(l => l.units.includes(c)), c), nota: r.state === 'curso' ? 'ya está en poder de la persona' : '' })) }; update(); }
+}
+export function ocultarArticulos(ids, ocultar) {
+  const s = st(); s.inv ||= emptyInv(); const h = new Set(s.inv.hidden || []);
+  for (const id of ids) ocultar ? h.add(id) : h.delete(id);
+  s.inv.hidden = [...h]; persistirInv(`${ids.length} ${ids.length === 1 ? 'artículo' : 'artículos'} ${ocultar ? 'salieron del catálogo: su historial se conserva' : 'se publicaron de nuevo'}.`);
+}
+export function archivarCuentas(ids) {
+  const us = ids.map(user).filter(u => u.state !== 'baja' && u.id !== me().id && !(u.role === 'admin' && admins().length <= 2));
+  if (!us.length) return toast('No se archivó ninguna: tu propia cuenta y los dos últimos administradores no se pueden archivar.');
+  if (X.isN()) return X.enNube(Promise.all(us.map(u => nube.guardarCuenta({ email: u.id, state: 'baja' }))), () => toast(`${us.length} cuentas archivadas. Se restauran cuando quieras.`));
+  us.forEach(u => { u.state = 'baja'; }); save(); update(); toast(`${us.length} ${us.length === 1 ? 'cuenta archivada' : 'cuentas archivadas'}: ya no pueden entrar y su historial se conserva. Se restauran cuando quieras.`);
+}
+export function restaurarCuentas(ids) {
+  const us = ids.map(user).filter(u => u.state === 'baja');
+  if (!us.length) return toast('Ninguna de las seleccionadas está archivada.');
+  if (X.isN()) return X.enNube(Promise.all(us.map(u => nube.guardarCuenta({ email: u.id, state: 'activo', keepEgreso: iso(new Date()) }))), () => toast(`${us.length} cuentas restauradas.`));
+  us.forEach(u => { u.state = 'activo'; u.keepEgreso = iso(new Date()); }); save(); update(); toast(`${us.length} ${us.length === 1 ? 'cuenta restaurada' : 'cuentas restauradas'}.`);
+}
+
 function reasignar() {
   const re = ui.reasign; if (!re) return;
   const hechos = [];
@@ -545,8 +465,8 @@ async function articuloNuevo(f) {
   } else if (type === 'cantidad') { nuevo.qty = Math.max(1, parseInt(f.get('qty'), 10) || 1); nuevo.units = undefined; }
   else if (type === 'espacio') nuevo.who = f.get('who');
   try { const foto = await reducirFoto(f.get('foto')); if (foto) nuevo.src = foto; } catch { /* sin foto */ }
-  s.inv.extra = [...s.inv.extra, nuevo]; ui.invForm = false; ui.invDraft = null; ui.invErr = ''; ui.invOpen = nuevo.id; ui.invCat = 'todo';
-  persistirInv(`${name} quedó publicado: ya se puede reservar.`);
+  s.inv.extra = [...s.inv.extra, nuevo]; ui.invForm = false; ui.invDraft = null; ui.invErr = '';
+  ir(href('articulo', nuevo.id)); persistirInv(`${name} quedó publicado: ya se puede reservar.`);
 }
 function cuentaNueva(f) {
   const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim(), role = f.get('role'), w = String(f.get('wa') || '').trim();
@@ -555,7 +475,7 @@ function cuentaNueva(f) {
   if (ui.acctErr) { ui.acctDraft = { email: String(f.get('email') || ''), name, role, wa: w, since: f.get('since') }; return update(); }
   ui.acctDraft = null;
   const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now() };
-  ui.acctForm = false;
+  ui.acctForm = false; ir(href('cuenta', email));
   if (X.isN()) return X.enNube(nube.guardarCuenta(c), () => toast(`Cuenta creada. ${name} ya puede activarla con su correo.`));
   st().users.push({ id: email, ...c, demo: true }); save(); update(); toast(`Cuenta creada (demo). Con cuentas reales, ${name.split(' ')[0]} la activa con su correo.`);
 }
@@ -567,11 +487,6 @@ document.addEventListener('change', e => {
   if (t.dataset?.admChange === 'ustate') return setUnit(t.dataset.id, t.dataset.code, t.value);
   if (t.dataset?.admChange === 'newtype') { const f = t.closest('form'); f.querySelectorAll('[data-for]').forEach(l => { l.hidden = !l.dataset.for.split(' ').includes(t.value); }); return; }
   if (t.name?.startsWith('e-') && t.name !== 'e-add') editChange(t);
-});
-document.addEventListener('input', e => {
-  const t = e.target; if (!X || !t.dataset?.admInput) return;
-  if (t.dataset.admInput === 'inv-q') { ui.invQ = t.value; X.render(); }
-  if (t.dataset.admInput === 'acct-q') { ui.acctQ = t.value; X.render(); }
 });
 // Al abrir el formulario del artículo, solo se ven los campos que su tipo necesita
 new MutationObserver(() => document.querySelectorAll('form[data-adm-form="inv-new"] select[name=type]').forEach(s => {

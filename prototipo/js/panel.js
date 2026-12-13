@@ -1,146 +1,139 @@
-// El Panel del día de la bodega, como tablero: lo urgente en números, el día en una línea de tiempo, el estado y la
-// carga en gráficas, y el trabajo en tres colas. Solo dibuja; lo que se hace (aprobar, entregar, devolver) lo siguen
-// manejando app.js y admin.js. Los colores salen de tokens.css: el de cada estado es el de la etiqueta de estado.
+// El Panel del día: todo lo del día de la bodega en una sola pantalla. Cuatro cifras arriba (cada una lleva a su lista),
+// la agenda del día como un calendario, la cola de trabajo con sus acciones a un clic y, a la derecha, el estado de
+// las reservas, lo más pedido y la carga de la semana. Solo dibuja: lo que se hace lo siguen manejando app.js y admin.js.
+// Todo número o nombre es un enlace a su página (ruta.js), así nadie tiene que acordarse de dónde está cada cosa.
+import { R, href, poner } from './ruta.js';
 import { sugerencia } from './admin.js';
 
 let X;
-// Lo que solo vive en pantalla: la cola abierta y el día que muestra la agenda (0 = hoy)
-const ui = { cola: null, dia: 0 };
-export const init = ctx => {
-  X = ctx;
-  document.addEventListener('click', e => {
-    const c = e.target.closest('[data-cola]'), d = e.target.closest('[data-dia]');
-    if (c) { ui.cola = c.dataset.cola; if (!c.matches('[data-act]')) X.update(); }
-    if (d) { ui.dia = d.dataset.dia === '0' ? 0 : ui.dia + +d.dataset.dia; X.update(); }
-  });
-};
+export const init = ctx => { X = ctx; };
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], DIA3 = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const OPEN = 8 * 60 + 30, CLOSE = 17 * 60 + 20;               // el horario de la bodega
-const G0 = 8 * 60, G1 = 18 * 60, HORA = 60, EV = 58;            // la agenda dibuja de 08:00 a 18:00, 60 px por hora
+const OPEN = 8 * 60 + 30, CLOSE = 17 * 60 + 20, G0 = 8 * 60, G1 = 18 * 60;   // horario de la bodega y rango que dibuja la agenda
 const mins = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
-const yOf = m => (Math.max(G0, Math.min(G1, m)) - G0) / 60 * HORA;
 const sameDay = (t, d) => new Date(t).toDateString() === d.toDateString();
-const firstName = n => String(n).split(' ')[0];
+const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const deIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const lista = (r, item) => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)];
+const resumen = (r, item) => { const l = lista(r, item); return l.length > 2 ? `${l[0]} y ${l.length - 1} más` : l.join(' · '); };
 
-export function panelView(queues) {
-  const { S, esc, user, item, hm, tag, usable, freeCount, wa, HOLDING, STATES } = X, now = Date.now(), hoy = new Date();
+// ---------- agenda tipo calendario: las horas a la izquierda, un bloque por retiro o devolución ----------
+// dias: lista de fechas (1 en el panel, 5 en la semana). La usa también la página Calendario.
+export function agenda(dias, { px = 44, compacto = false, destacar } = {}) {
+  const { S, esc, user, item, hm, HOLDING } = X, res = S().res.filter(r => HOLDING.includes(r.state)), ahora = Date.now();
+  const alto = (G1 - G0) / 60 * px, y = m => (Math.max(G0, Math.min(G1, m)) - G0) / 60 * px, EV = compacto ? 34 : 46;
+  const horas = Array.from({ length: (G1 - G0) / 60 + 1 }, (_, i) => G0 / 60 + i);
+  const col = d => {
+    const evs = [];
+    for (const r of res) {
+      if (sameDay(r.from, d)) evs.push({ r, t: r.from, k: 'ret' });
+      if (sameDay(r.to, d)) evs.push({ r, t: r.to, k: 'dev' });
+    }
+    evs.sort((a, b) => mins(a.t) - mins(b.t) || a.k.localeCompare(b.k));
+    // carriles: lo que se solapa en el tiempo se pone lado a lado
+    const cars = []; let grupo = [], fin = -1;
+    for (const e of evs) { e.y = y(mins(e.t)); e.fin = e.y + EV;
+      if (e.y >= fin && grupo.length) { cars.push(grupo); grupo = []; } grupo.push(e); fin = Math.max(fin, e.fin); }
+    if (grupo.length) cars.push(grupo);
+    for (const g of cars) { const fines = []; for (const e of g) { let c = fines.findIndex(f => f <= e.y); if (c < 0) c = fines.length; fines[c] = e.fin; e.c = c; } g.forEach(e => { e.n = fines.length; }); }
+    const hoy = sameDay(ahora, d), m = mins(ahora);
+    return `<div class="ag-col${hoy ? ' hoy' : ''}${destacar && sameDay(destacar, d) ? ' pick' : ''}" style="height:${alto}px" data-dia="${isoDia(d)}">
+      <i class="ag-off" style="top:0;height:${y(OPEN)}px" aria-hidden="true"></i><i class="ag-off" style="top:${y(CLOSE)}px;height:${alto - y(CLOSE)}px" aria-hidden="true"></i>
+      ${evs.map(e => { const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
+        return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}" href="${href('reserva', r.id)}" style="top:${e.y}px;height:${EV - 3}px;left:calc(${e.c / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
+          <span class="ev-t">${hm(e.t)}<em>${e.k === 'ret' ? (r.state === 'revision' ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve'}</em></span><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; }).join('')}
+      ${hoy && m >= G0 && m <= G1 ? `<i class="ag-now" style="top:${y(m)}px" aria-label="Ahora, ${hm(ahora)}"><b>${hm(ahora)}</b></i>` : ''}</div>`;
+  };
+  return `<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}" data-px="${px}" data-ahora="${hoyY(px)}">
+    ${compacto ? `<div class="ag-heads"><span></span>${dias.map(d => `<a class="ag-h${sameDay(ahora, d) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"><small>${DIA3[d.getDay()]}</small><b>${d.getDate()}</b></a>`).join('')}</div>` : ''}
+    <div class="ag-body"><div class="ag-hours" style="height:${alto}px">${horas.map(h => `<span style="top:${(h * 60 - G0) / 60 * px}px">${String(h).padStart(2, '0')}:00</span>`).join('')}</div>
+    <div class="ag-cols" style="height:${alto}px;--hpx:${px}px">${dias.map(col).join('')}</div></div></div>`;
+}
+const hoyY = px => Math.max(0, (Math.max(G0, Math.min(G1, mins(Date.now()))) - G0) / 60 * px - 2 * px);
+
+// ---------- gráficas pequeñas, en SVG (así se pueden exportar como imagen) ----------
+export function dona(partes, { total, etiqueta = 'reservas', id = 'dona' } = {}) {
+  const R0 = 40, C = 2 * Math.PI * R0, suma = partes.reduce((a, p) => a + p.n, 0) || 1; let off = 0;
+  const arcos = partes.filter(p => p.n).map(p => { const l = p.n / suma * C, g = partes.filter(q => q.n).length > 1 ? 1.5 : 0, el = `<circle r="${R0}" cx="60" cy="60" fill="none" stroke="${p.color}" stroke-width="16" stroke-dasharray="${Math.max(0, l - g)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${p.t}: ${p.n}</title></circle>`; off += l; return el; }).join('');
+  return `<svg id="${id}" class="dona" viewBox="0 0 120 120" role="img" aria-label="${partes.map(p => `${p.t}: ${p.n}`).join('; ')}"><circle r="${R0}" cx="60" cy="60" fill="none" stroke="var(--scale-0)" stroke-width="16"/>${arcos}
+    <text x="60" y="62" text-anchor="middle" font-family="Zalando Sans Expanded, Arial Black, sans-serif" font-weight="900" font-size="26" fill="var(--ink)">${total ?? suma}</text>
+    <text x="60" y="78" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9" fill="var(--ink-soft)">${etiqueta}</text></svg>`;
+}
+export function columnas(dias, { id = 'carga' } = {}) { // dias: [{ d, a: retiros, b: devoluciones }]
+  const W = 320, H = 104, base = 78, max = Math.max(1, ...dias.map(x => x.a + x.b)), bw = 26, paso = W / dias.length, h = n => n / max * 52;
+  return `<svg id="${id}" class="c7" viewBox="0 0 ${W} ${H}" role="img" aria-label="Retiros y devoluciones por día">
+    <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="var(--rule-strong)"/>
+    ${dias.map((x, i) => { const cx = paso * i + paso / 2, ha = h(x.a), hb = h(x.b), t = x.a + x.b;
+      return `<a href="${href('calendario', null, { vista: 'dia', fecha: isoDia(x.d) })}"><title>${DIAS[x.d.getDay()]} ${x.d.getDate()}: ${plural(x.a, 'retiro', 'retiros')}, ${plural(x.b, 'devolución', 'devoluciones')}</title>
+        <rect x="${cx - paso / 2 + 2}" y="0" width="${paso - 4}" height="${H}" fill="transparent"/>
+        ${x.b ? `<rect x="${cx - bw / 2}" y="${base - ha - hb}" width="${bw}" height="${hb}" fill="var(--scale-1)"/>` : ''}${x.a ? `<rect x="${cx - bw / 2}" y="${base - ha}" width="${bw}" height="${ha}" fill="var(--scale-3)"/>` : ''}
+        <text x="${cx}" y="${base - ha - hb - 4}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="var(--ink)">${t || ''}</text>
+        <text x="${cx}" y="${base + 13}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="${sameDay(Date.now(), x.d) ? 'var(--red-text)' : 'var(--ink-soft)'}" font-weight="${sameDay(Date.now(), x.d) ? 700 : 400}">${sameDay(Date.now(), x.d) ? 'hoy' : DIA3[x.d.getDay()]}</text>
+        <text x="${cx}" y="${base + 25}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="var(--ink-soft)">${x.d.getDate()}</text></a>`; }).join('')}</svg>`;
+}
+
+// ---------- el panel ----------
+export function panelView() {
+  const { S, esc, user, item, hm, tag, usable, wa, HOLDING, STATES, ago, isN } = X, now = Date.now(), hoy = new Date();
   const res = S().res, items = S().items.filter(i => !i.hidden);
-  const review = res.filter(r => r.state === 'revision').sort((a, b) => a.from - b.from);
-  const pick = res.filter(r => r.state === 'aprobada').sort((a, b) => a.from - b.from);
-  const curso = res.filter(r => r.state === 'curso').sort((a, b) => a.to - b.to);
-  const overdue = res.filter(r => r.state === 'vencida');
+  const por = est => res.filter(r => est.includes(r.state));
+  const review = por(['revision']).sort((a, b) => a.from - b.from), pick = por(['aprobada']).sort((a, b) => a.from - b.from);
+  const curso = por(['curso']).sort((a, b) => a.to - b.to), overdue = por(['vencida']).sort((a, b) => a.to - b.to);
   const retiros = res.filter(r => ['aprobada', 'revision'].includes(r.state) && sameDay(r.from, hoy)).sort((a, b) => a.from - b.from);
   const devs = res.filter(r => ['curso', 'vencida'].includes(r.state) && sameDay(r.to, hoy)).sort((a, b) => a.to - b.to);
-  const atender = review.length + overdue.length;
-  const lista = r => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)].join(' · ');
 
-  // ----- las cuatro tarjetas de arriba: el número y la razón para mirarlo -----
-  const sub = {
-    review: review[0] ? `La más antigua: ${esc(user(review[0].userId).name)}, ${X.ago(review[0].created)}` : 'Todo revisado',
-    ret: retiros[0] ? `Siguiente: ${hm(retiros[0].from)} · ${esc(user(retiros[0].userId).name)}` : 'Ninguno para hoy',
-    dev: devs[0] ? `Siguiente: ${hm(devs[0].to)} · ${esc(user(devs[0].userId).name)}` : 'Ninguna para hoy',
-    ven: overdue[0] ? `${esc(user(overdue[0].userId).name)}, hace ${Math.max(1, Math.round((now - overdue[0].to) / 60e3))} min` : 'Nada vencido',
-  };
-  const stat = (n, lbl, s, color, cola, alerta) => `<button class="stat${alerta ? ' alert' : ''}" data-cola="${cola}" style="--tc:var(--${color})"><b class="num">${n}</b><span class="lbl">${lbl}</span><small>${s}</small></button>`;
-  const tiles = `<div class="db-tiles">${stat(review.length, 'Por revisar', sub.review, 'st-review', 'revision')}
-    ${stat(retiros.length, 'Retiros hoy', sub.ret, 'st-approved', 'retiro')}${stat(devs.length, 'Devoluciones hoy', sub.dev, 'st-active', 'curso')}
-    ${stat(overdue.length, overdue.length === 1 ? 'Vencida' : 'Vencidas', sub.ven, 'st-overdue', 'vencida', overdue.length > 0)}</div>`;
+  // --- cuatro cifras, cada una enlaza a su lista ---
+  const kpi = (n, lbl, sub, h, cls = '') => `<a class="kpi ${cls}" href="${h}"><span class="lbl">${lbl}</span><b class="fig">${n}</b><small>${sub}</small><i class="go" aria-hidden="true">→</i></a>`;
+  const kpis = `<div class="db-kpis">
+    ${kpi(review.length, 'Por revisar', review[0] ? `La más antigua: ${esc(user(review[0].userId).name.split(' ')[0])}, ${ago(review[0].created)}` : 'Todo revisado', href('reservas', null, { estado: 'revision' }), 'band')}
+    ${kpi(retiros.length, 'Retiros de hoy', retiros[0] ? `Siguiente ${hm(retiros[0].from)} · ${esc(user(retiros[0].userId).name.split(' ')[0])}` : 'Ninguno para hoy', href('reservas', null, { estado: 'aprobada,revision', retiro: 'hoy' }))}
+    ${kpi(devs.length, 'Devoluciones de hoy', devs[0] ? `Siguiente ${hm(devs[0].to)} · ${esc(user(devs[0].userId).name.split(' ')[0])}` : 'Ninguna para hoy', href('reservas', null, { estado: 'curso,vencida', devolucion: 'hoy' }))}
+    ${kpi(overdue.length, overdue.length === 1 ? 'Vencida' : 'Vencidas', overdue[0] ? `${esc(user(overdue[0].userId).name.split(' ')[0])}, hace ${Math.max(1, Math.round((now - overdue[0].to) / 60e3))} min` : 'Nada vencido', href('reservas', null, { estado: 'vencida' }), overdue.length ? 'alert' : '')}</div>`;
 
-  // ----- agenda del día, como la de un calendario: las horas a la izquierda y cada retiro o devolución en su hora -----
-  const dia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + ui.dia), esHoy = ui.dia === 0;
-  const evs = [];
-  for (const r of res.filter(x => HOLDING.includes(x.state))) {
-    if (sameDay(r.from, dia)) evs.push({ r, t: r.from, k: 'ret', txt: ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retiro' });
-    if (sameDay(r.to, dia)) evs.push({ r, t: r.to, k: 'dev', txt: 'Devolución' });
-  }
-  evs.sort((a, b) => a.t - b.t || a.k.localeCompare(b.k));
-  const laid = []; let cl = [], clEnd = -1;
-  const flush = () => { const n = Math.max(1, ...cl.map(e => e.col + 1)); cl.forEach(e => { e.n = n; laid.push(e); }); cl = []; };
-  for (const e of evs) { e.y = Math.min(yOf(mins(e.t)), (G1 - G0) / 60 * HORA - EV);
-    if (cl.length && e.y >= clEnd) flush();
-    const used = cl.filter(c => c.y + EV > e.y).map(c => c.col); let col = 0; while (used.includes(col)) col++;
-    e.col = col; cl.push(e); clEnd = Math.max(clEnd, e.y + EV); }
-  flush();
-  const color = s => `st-${s === 'revision' ? 'review' : s === 'aprobada' ? 'approved' : s === 'curso' ? 'active' : 'overdue'}`;
-  const cola = s => s === 'revision' ? 'revision' : s === 'aprobada' ? 'retiro' : s === 'curso' ? 'curso' : 'vencida';
-  const horas = []; for (let h = G0 / 60; h < G1 / 60; h++) horas.push(h);
-  const ahoraY = esHoy && mins(now) >= G0 && mins(now) <= G1 ? yOf(mins(now)) : null;
-  const dlabel = esHoy ? 'Hoy' : ui.dia === 1 ? 'Mañana' : ui.dia === -1 ? 'Ayer' : DIAS[dia.getDay()];
-  const agenda = `<section class="db-card ag"><h3>Agenda <span class="ag-nav"><button data-dia="-1" aria-label="Día anterior">‹</button><button data-dia="0"${esHoy ? ' disabled' : ''}>Hoy</button><button data-dia="1" aria-label="Día siguiente">›</button></span></h3>
-    <p class="ag-day"><b>${dlabel}</b> · ${DIA3[dia.getDay()]} ${dia.getDate()} de ${MESES[dia.getMonth()]} <small>${evs.length ? plural(evs.length, 'movimiento', 'movimientos') : 'sin movimientos'}</small></p>
-    <div class="ag-grid" style="height:${(G1 - G0) / 60 * HORA}px">
-      <div class="ag-off" style="top:0;height:${yOf(OPEN)}px"></div><div class="ag-off" style="top:${yOf(CLOSE)}px;bottom:0"></div>
-      ${horas.map(h => `<div class="ag-h" style="top:${(h * 60 - G0) / 60 * HORA}px"><span>${String(h).padStart(2, '0')}:00</span></div>`).join('')}
-      <div class="ag-plot">${laid.map(e => `<button class="ag-ev ${e.k}" data-act="open" data-id="${e.r.id}" data-cola="${cola(e.r.state)}" style="top:${e.y}px;height:${EV}px;left:${e.col / e.n * 100}%;width:calc(${100 / e.n}% - 4px);--tc:var(--${color(e.r.state)})" title="${esc(user(e.r.userId).name)} · ${e.r.code} · ${STATES[e.r.state][0]}">
-        <b>${hm(e.t)} <em>${e.txt}</em></b><span>${esc(user(e.r.userId).name)}</span>${e.n < 2 ? `<small>${esc(lista(e.r))}</small>` : ''}</button>`).join('')}
-        ${ahoraY != null ? `<div class="ag-now" style="top:${ahoraY}px"><span>${hm(now)}</span></div>` : ''}
-        ${evs.length ? '' : '<p class="ag-empty">Nada que retirar ni devolver este día.</p>'}</div></div></section>`;
+  // --- agenda del día (con navegación entre días) ---
+  const fecha = deIso(R.q.get('fecha')) || new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()), dia = fecha, esHoy = sameDay(now, dia);
+  const mv = n => href('panel', null, { fecha: isoDia(new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + n)) });
+  const ag = `<section class="d-card ag-card" aria-label="Agenda del día"><header class="d-h"><h2>Agenda · ${esHoy ? 'hoy' : DIA3[dia.getDay()]}, ${dia.getDate()} de ${MESES[dia.getMonth()]}</h2>
+      <span class="d-nav"><a class="icon" href="${mv(-1)}" aria-label="Día anterior">‹</a><a class="icon txt${esHoy ? ' on' : ''}" href="${href('panel')}">Hoy</a><a class="icon" href="${mv(1)}" aria-label="Día siguiente">›</a></span></header>
+    <div class="d-b ag-scroll">${agenda([dia])}</div>
+    <footer class="d-f"><span><i class="k ret"></i>Retiro <i class="k dev"></i>Devolución <i class="k late"></i>Vencida</span><a href="${href('calendario', null, { vista: 'semana', fecha: isoDia(dia) })}">Ver la semana →</a></footer></section>`;
 
-  // ----- colas de trabajo: una sola a la vez, con su contador siempre a la vista -----
-  const enCurso = r => `<li class="req" data-res="${r.id}"><div class="req-h static"><span class="code">${r.code}</span><span><b>${esc(user(r.userId).name)}</b><small>${esc(lista(r))}</small></span><span class="small">devuelve ${X.when(r.to)}</span></div>
-    <div class="req-b"><button class="btn-2" data-act="returned" data-id="${r.id}">Registrar devolución</button></div></li>`;
-  const venc = r => { const u = user(r.userId);
-    return `<li class="overdue" data-res="${r.id}">${tag('vencida')}<p><b>${esc(u.name)}</b> debía devolver ${r.lines.map(l => l.units.join(', ')).join(', ')} a las ${hm(r.to)}. Está bloqueado hasta que devuelva.</p>
-      <div class="row"><a class="btn-2" href="${wa(u)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn-2" data-act="returned" data-id="${r.id}">Registrar devolución</button></div></li>`; };
-  const colas = [['revision', 'Por revisar', review, queues.reqRow, 'st-review', 'Todo revisado. Las nuevas aparecen aquí solas.'],
-    ['retiro', 'Para retirar', pick, queues.reqRow, 'st-approved', 'Nada por entregar.'],
-    ['curso', 'En curso', curso, enCurso, 'st-active', 'Nada en la calle.'],
-    ['vencida', 'Vencidas', overdue, venc, 'st-overdue', 'Nada vencido.']];
-  if (!colas.some(c => c[0] === ui.cola)) ui.cola = (colas.find(c => c[2].length) || colas[0])[0];
-  const act = colas.find(c => c[0] === ui.cola);
-  const queue = `<section class="db-card qcard"><div class="qtabs" role="tablist">${colas.map(c => `<button role="tab" class="qtab${c[0] === 'vencida' && c[2].length ? ' hot' : ''}" aria-selected="${c[0] === ui.cola}" data-cola="${c[0]}" style="--tc:var(--${c[4]})">${c[1]} <span class="count">${c[2].length}</span></button>`).join('')}</div>
-    <ul class="rlist qlist">${act[2].map(act[3]).join('') || `<li class="empty-s">${act[5]}</li>`}</ul></section>`;
+  // --- cola de trabajo, con la acción principal a un clic ---
+  const colas = [['revision', 'Por revisar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
+  const pedida = R.q.get('cola'), actual = colas.find(c => c[0] === pedida) || colas.find(c => c[2].length) || colas[0];
+  const acc = r => { const ver = `<a class="btn-2 sm" href="${href('reserva', r.id)}">Ver</a>`;
+    if (r.state === 'revision') return `<button class="btn sm" data-act="approve" data-id="${r.id}">Aprobar</button><a class="btn-2 sm" href="${href('reserva', r.id, { accion: 'rechazar' })}">Rechazar</a>`;
+    if (r.state === 'aprobada') return `<a class="btn sm" href="${href('reserva', r.id, { accion: 'entregar' })}">Entregar</a>${ver}`;
+    if (r.state === 'curso') return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button>${ver}`;
+    return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button><a class="btn-2 sm" href="${wa(user(r.userId))}" target="_blank" rel="noopener">WhatsApp</a>`; };
+  const cuando = r => r.state === 'revision' ? [ago(r.created), 'llegó'] : r.state === 'aprobada' ? [hm(r.from), X.day(r.from)] : r.state === 'curso' ? [hm(r.to), `devuelve ${X.day(r.to)}`] : [`${Math.max(1, Math.round((now - r.to) / 60e3))} min`, 'de retraso'];
+  const fila = r => { const u = user(r.userId), [a, b] = cuando(r);
+    return `<li class="q-r st-${r.state}" data-res="${r.id}"><a class="q-main" href="${href('reserva', r.id)}"><b>${esc(u.name)}</b><small><span class="code">${r.code}</span> · ${esc(resumen(r, item))}</small></a>
+      <span class="q-when"><b>${esc(a)}</b><small>${esc(b)}</small></span><span class="q-acts">${acc(r)}</span></li>`; };
+  const q = `<section class="d-card qu-card" aria-label="Trabajo pendiente"><header class="d-h"><h2>Trabajo de la bodega</h2><a class="d-all" href="${href('reservas')}">Todas las reservas →</a></header>
+    <div class="d-tabs" role="tablist">${colas.map(([k, t, l]) => `<a role="tab" class="${k === actual[0] ? 'on' : ''}${k === 'vencida' && l.length ? ' warn' : ''}" aria-selected="${k === actual[0]}" href="${href('panel', null, { cola: k, fecha: R.q.get('fecha') })}">${t}<b>${l.length}</b></a>`).join('')}</div>
+    <ul class="d-b q-list">${actual[2].map(fila).join('') || `<li class="q-empty"><b>Nada en «${actual[1]}»</b><small>${actual[0] === 'revision' ? 'Cuando llegue una reserva nueva aparece aquí, sola.' : 'No hay reservas en este estado.'}</small></li>`}</ul></section>`;
 
-  // ----- estado de todas las reservas: una barra delgada con su lista -----
-  const grupos = [['revision', 'En revisión', 'review'], ['aprobada', 'Aprobada', 'approved'], ['curso', 'En curso', 'active'], ['vencida', 'Vencida', 'overdue']];
-  const cerradas = res.filter(r => !HOLDING.includes(r.state)).length;
-  const filas = [...grupos.map(([k, n, c]) => ({ n, c: `var(--st-${c})`, v: res.filter(r => r.state === k).length })), { n: 'Cerradas', c: 'var(--field-border)', v: cerradas }];
-  const total = filas.reduce((a, f) => a + f.v, 0) || 1;
-  const estado = `<section class="db-card"><h3>Estado de las reservas</h3>
-    <p class="big"><b>${res.filter(r => HOLDING.includes(r.state)).length}</b> abiertas <small>de ${res.length} en total</small></p>
-    <div class="seg" role="img" aria-label="${filas.map(f => `${f.n}: ${f.v}`).join(', ')}">${filas.filter(f => f.v).map(f => `<i style="flex:${f.v};background:${f.c}" title="${f.n}: ${f.v}"></i>`).join('')}</div>
-    <ul class="lg">${filas.map(f => `<li><i style="background:${f.c}"></i><span>${f.n}</span><b>${f.v}</b><small>${Math.round(f.v / total * 100)}%</small></li>`).join('')}</ul></section>`;
-
-  // ----- próximos días: cuántos retiros y devoluciones trae cada uno -----
-  const dias = []; for (let k = 0, d = new Date(hoy); dias.length < 7 && k < 14; k++, d = new Date(d.getTime() + 864e5)) { if (k && [0, 6].includes(d.getDay())) continue; dias.push(new Date(d)); }
-  const cuenta = dias.map(d => ({ d, r: res.filter(x => HOLDING.includes(x.state) && sameDay(x.from, d)).length, v: res.filter(x => HOLDING.includes(x.state) && sameDay(x.to, d)).length }));
-  const tope = Math.max(4, ...cuenta.map(c => c.r + c.v));
-  const proximos = `<section class="db-card"><h3>Próximos días <small>Retiros y devoluciones</small></h3>
-    <div class="c7s" role="img" aria-label="${cuenta.map(c => `${DIA3[c.d.getDay()]} ${c.d.getDate()}: ${c.r} retiros, ${c.v} devoluciones`).join('; ')}">${cuenta.map((c, i) => `<div class="c7${i === 0 ? ' hoy' : ''}"><div class="c7-col">${c.r + c.v ? `<span class="c7-n">${c.r + c.v}</span>` : ''}
-      <div class="c7-stack" style="height:${Math.max(4, (c.r + c.v) / tope * 110)}px" title="${c.r} retiros, ${c.v} devoluciones">${c.v ? `<i class="d" style="flex:${c.v}"></i>` : ''}${c.r ? `<i class="r" style="flex:${c.r}"></i>` : ''}</div></div>
-      <span class="c7-d">${DIA3[c.d.getDay()]} ${c.d.getDate()}</span></div>`).join('')}</div>
-    <p class="key"><i class="r"></i>Retiros <i class="d"></i>Devoluciones</p></section>`;
-
-  // ----- cuánto del inventario está en la calle ahora -----
-  const porCat = X.CAT.categorias.filter(c => c.id !== 'espacios').map(c => { let tot = 0, uso = 0;
-    for (const it of items.filter(i => i.cat === c.id && i.type !== 'espacio')) { const t = usable(it); tot += t; uso += Math.max(0, t - freeCount(it, now, now + 36e5)); }
-    return { n: c.name, tot, uso }; }).filter(c => c.tot);
-  const ocupacion = `<section class="db-card"><h3>En la calle ahora <small>Unidades prestadas</small></h3>
-    <ul class="mt">${porCat.map(c => { const p = c.uso / c.tot; return `<li><span>${esc(c.n)}</span><div class="mt-bar" role="img" aria-label="${c.uso} de ${c.tot}"><i style="width:${Math.max(p * 100, c.uso ? 3 : 0)}%"${p >= .8 ? ' class="hot"' : ''}></i></div><b>${c.uso}<small> / ${c.tot}</small></b></li>`; }).join('') || '<li class="empty-s">Sin equipo en el catálogo.</li>'}</ul></section>`;
-
-  // ----- lo que más se pide -----
-  const pedidos = new Map();
-  for (const r of res.filter(x => !['rechazada', 'cancelada'].includes(x.state))) { for (const l of r.lines) pedidos.set(l.itemId, (pedidos.get(l.itemId) || 0) + l.qty); for (const s of r.spaces) pedidos.set(s.itemId, (pedidos.get(s.itemId) || 0) + 1); }
-  const top = [...pedidos].sort((a, b) => b[1] - a[1]).slice(0, 5), maxP = top[0]?.[1] || 1;
-  const masPedido = `<section class="db-card"><h3>Lo más pedido <small>Sin rechazadas</small></h3>
-    <ul class="mt">${top.map(([id, n], i) => `<li><span>${esc(item(id).name)}</span><div class="mt-bar"><i style="width:${n / maxP * 100}%"${i ? ' class="soft"' : ''}></i></div><b>${n}</b></li>`).join('') || '<li class="empty-s">Todavía no hay reservas.</li>'}</ul></section>`;
-
-  // ----- control: lo que no es una reserva pero la bodega debe ver -----
-  const fuera = items.flatMap(i => (i.units || []).filter(u => u.state !== 'ok'));
-  const restringidas = S().users.filter(u => ['bloqueado', 'suspendido'].includes(u.state)).length;
-  const egresos = S().users.filter(u => sugerencia(u)).length;
-  const avisosHoy = (S().outbox || []).filter(m => sameDay(m.t, hoy)).length;
-  const ctl = (n, t, s, page) => `<button class="ctl" data-act="page" data-id="${page}"><b>${n}</b><span><b>${t}</b><small>${s}</small></span></button>`;
-  const control = `<div class="db-ctl">${ctl(fuera.length, 'Fuera de servicio', fuera.length ? `${fuera.filter(u => u.state === 'mant').length} en mantenimiento, ${fuera.filter(u => u.state === 'danada').length} dañadas` : 'Todo en servicio', 'inventario')}
-    ${ctl(restringidas, 'Restringidas', 'Bloqueadas o suspendidas', 'cuentas')}${ctl(egresos, 'Posibles egresos', 'Decide la bodega', 'cuentas')}${ctl(avisosHoy, 'Avisos hoy', 'Correos del sistema', 'avisos')}</div>`;
-
-  const fecha = `${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}`;
-  return `<div class="db">
-    <header class="db-head"><div><h2>${fecha}</h2><p>${atender ? `Hay <b>${plural(atender, 'cosa', 'cosas')}</b> que atender ahora: ${[review.length && plural(review.length, 'solicitud por revisar', 'solicitudes por revisar'), overdue.length && plural(overdue.length, 'devolución vencida', 'devoluciones vencidas')].filter(Boolean).join(' y ')}.` : 'Nada urgente: todo al día.'} <span class="live"><i></i>en vivo</span></p></div>
-      <div class="row">${X.isN() ? '' : '<button class="sim" data-act="arrive">Simular: llega una reserva nueva</button>'}<button class="btn-2" data-act="export">Exportar a Excel</button></div></header>
-    ${tiles}
-    <div class="db-main"><div class="db-col">${agenda}</div><div class="db-col">${queue}${estado}${proximos}</div><div class="db-col">${ocupacion}${masPedido}${control}</div></div></div>`;
+  // --- derecha: estado, lo más pedido, carga de la semana ---
+  const cerradas = por(['devuelta', 'rechazada', 'cancelada', 'noretiro']).length;
+  const partes = [{ t: 'En revisión', n: review.length, color: 'var(--scale-1)', est: 'revision' }, { t: 'Aprobadas', n: pick.length, color: 'var(--scale-2)', est: 'aprobada' }, { t: 'En curso', n: curso.length, color: 'var(--scale-3)', est: 'curso' },
+    { t: 'Vencidas', n: overdue.length, color: 'var(--red)', est: 'vencida' }, { t: 'Cerradas', n: cerradas, color: 'var(--scale-0)', est: 'devuelta,rechazada,cancelada,noretiro' }];
+  const estado = `<section class="d-card" aria-label="Estado de las reservas"><header class="d-h"><h2>Estado de las reservas</h2><button class="icon sm" data-exp-img="dona" data-nombre="estado-reservas" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button></header>
+    <div class="d-b dn">${dona(partes, { total: res.length })}<ul class="lg">${partes.map(p => `<li><a href="${href('reservas', null, { estado: p.est })}"><i style="background:${p.color}"></i><span>${p.t}</span><b>${p.n}</b></a></li>`).join('')}</ul></div></section>`;
+  const cuentas = new Map(); for (const r of res.filter(x => !['rechazada', 'cancelada'].includes(x.state))) for (const l of r.lines) cuentas.set(l.itemId, (cuentas.get(l.itemId) || 0) + l.qty);
+  const top = [...cuentas].sort((a, b) => b[1] - a[1]).slice(0, 3), tm = top[0]?.[1] || 1;
+  const calle = items.reduce((n, i) => n + (i.units || []).filter(u => res.some(r => ['curso', 'vencida'].includes(r.state) && r.lines.some(l => l.units.includes(u.code)))).length, 0);
+  const pedido = `<section class="d-card" aria-label="Lo más pedido"><header class="d-h"><h2>Lo más pedido</h2><a class="d-all" href="${href('inventario')}">Inventario →</a></header>
+    <ul class="d-b rk">${top.map(([id, n]) => `<li><a href="${href('articulo', id)}"><span>${esc(item(id).name)}</span><i style="--w:${n / tm * 100}%"></i><b>${n}</b></a></li>`).join('') || '<li class="q-empty"><small>Aún no hay pedidos.</small></li>'}</ul></section>`;
+  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    return { d, a: res.filter(r => HOLDING.includes(r.state) && sameDay(r.from, d)).length, b: res.filter(r => HOLDING.includes(r.state) && sameDay(r.to, d)).length }; });
+  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button></header>
+    <div class="d-b">${columnas(dias)}</div></section>`;
+  const sug = S().users.filter(u => sugerencia(u)).length;
+  const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
+  const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad', 'unidades')} en la calle</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
+    <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
+  return `<div class="db">${cabeza}${kpis}<div class="db-grid">${ag}${q}${lateral}</div></div>`;
 }

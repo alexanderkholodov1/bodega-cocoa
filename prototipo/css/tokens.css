@@ -7,13 +7,20 @@
   --accent: var(--red); --on-accent: #FFFFFF; --accent-hover: #C41B1E; --accent-text: var(--red-text); --link: var(--red-text); --focus: #000000;
   --field-border: #8A8F94; --avail: #212529; --star: var(--red);
 
-  --st-review: #8A5A00; --st-review-bg: #FBEFD0; --st-approved: #1B6B4F; --st-approved-bg: #DDF1E8;
-  --st-active: #0A5C8A; --st-active-bg: #DDEFF8; --st-overdue: #B0121A; --st-overdue-bg: #FBE3E3;
-  --st-returned: #4F555B; --st-returned-bg: #ECECEC; --st-rejected: #9B1C1C; --st-rejected-bg: #F9E1E1;
-  --st-cancelled: #4F555B; --st-cancelled-bg: #ECECEC; --st-noshow: #6B4A00; --st-noshow-bg: #F3EBDD;
+  /* Estados: el manual no suma colores (rojo, negro y blanco). El estado va escrito y con su forma; el color solo separa
+     lo urgente (rojo) de lo normal (tinta) y de lo cerrado (gris). */
+  --st-review: #4F555B; --st-review-bg: #FFFFFF; --st-approved: #000000; --st-approved-bg: #FFFFFF;
+  --st-active: #000000; --st-active-bg: #ECECEC; --st-overdue: #C41B1E; --st-overdue-bg: #FDEBEC;
+  --st-returned: #4F555B; --st-returned-bg: #ECECEC; --st-rejected: #4F555B; --st-rejected-bg: #ECECEC;
+  --st-cancelled: #4F555B; --st-cancelled-bg: #ECECEC; --st-noshow: #4F555B; --st-noshow-bg: #ECECEC;
+  --white: #FFFFFF; --black: #000000; --on-dark: #FFFFFF; --on-dark-soft: #C2C2C2; --red-on-dark: #FF6B70;
+  --band: #000000; --tint: #EDEDED; --hatch: #C9CCCF; --scale-0: #E6E6E6; --scale-1: #A9ADB1; --scale-2: #4F555B; --scale-3: #000000;
+  --receipt-ink: #000000; --receipt-soft: #4F555B; --receipt-rule: #DCDCDC; --receipt-faint: #ECECEC; --receipt-dash: #A9ADB1;
   --f-display: 'Zalando Sans Expanded', 'Arial Black', system-ui, sans-serif;
   --f-body: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif; --f-code: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
   --t-h1: clamp(1.8rem, 3.6vw, 3rem); --t-h2: 1.5rem; --t-body: 1.125rem; --t-small: .95rem; --t-code: .95rem;
+  /* Panel de administración: densidad, rejilla de 8 px y escala de cifras */
+  --t-ui: .875rem; --t-label: .7rem; --t-stat: 2.1rem; --t-stat-s: 1.5rem; --g1: 8px; --g2: 16px; --g3: 24px; --chrome: 145px; --hpx: 44px;
   --r-print: 0; --r-field: 2px; --r-button: 0; --r-card: 0;
   --shadow: none;
   --ease: cubic-bezier(.16, 1, .3, 1); --d-fast: 150ms; --d-base: 300ms; --d-slow: 600ms;
@@ -23,9 +30,10 @@
 :root[data-theme="dark"] {
   --paper: #141414; --sheet: #1E1E1E; --ink: #F4F4F4; --ink-soft: #C2C2C2; --rule: #333333; --rule-strong: #5A5A5A; --sunk: #2A2A2A;
   --accent-text: #FF6B70; --link: #FF6B70; --focus: #F4F4F4; --field-border: #7A7A7A; --avail: #F4F4F4; --star: #FF6B70;
-  --st-review: #F3CF7A; --st-review-bg: #3A2F17; --st-approved: #8FDCB2; --st-approved-bg: #173527;
-  --st-active: #8CC6E6; --st-active-bg: #17283D; --st-overdue: #FF8D90; --st-overdue-bg: #3D1A1C;
-  --st-returned: #D4D6DC; --st-returned-bg: #2A2E36; --st-rejected: #FF9C9C; --st-rejected-bg: #3D1C1C;
-  --st-cancelled: #D4D6DC; --st-cancelled-bg: #2A2E36; --st-noshow: #E5C79A; --st-noshow-bg: #352A1A;
+  --st-review: #C2C2C2; --st-review-bg: #1E1E1E; --st-approved: #F4F4F4; --st-approved-bg: #1E1E1E;
+  --st-active: #F4F4F4; --st-active-bg: #2E2E2E; --st-overdue: #FF6B70; --st-overdue-bg: #3A1A1C;
+  --st-returned: #C2C2C2; --st-returned-bg: #2A2A2A; --st-rejected: #C2C2C2; --st-rejected-bg: #2A2A2A;
+  --st-cancelled: #C2C2C2; --st-cancelled-bg: #2A2A2A; --st-noshow: #C2C2C2; --st-noshow-bg: #2A2A2A;
+  --band: #000000; --tint: #262626; --hatch: #3A3A3A; --scale-0: #2E2E2E; --scale-1: #5A5A5A; --scale-2: #A9ADB1; --scale-3: #F4F4F4;
   color-scheme: dark;
 }

@@ -8,6 +8,10 @@ import { cargarCatalogo } from './catalogo.js';
 import * as nube from './nube.js';
 import * as A from './admin.js';
 import * as P from './panel.js';
+import * as Rt from './ruta.js';
+import * as T from './tabla.js';
+import * as PG from './paginas.js';
+import * as GE from './gestion.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -338,42 +342,24 @@ function send(checked) {
 
 // ---------- demo: bodega ----------
 let open = null, rejecting = null, scanning = {};
-function adminView() { return P.panelView({ reqRow }); }
-
-function reqRow(r) {
-  const u = user(r.userId), isOpen = open === r.id;
-  const items = [...r.lines.map(l => `${item(l.itemId).name} × ${l.qty}`), ...r.spaces.map(s => item(s.itemId).name + (s.pcs.length ? ` (${s.pcs.length} computadoras)` : ''))].join(' · ');
-  let body = '';
-  if (isOpen && r.state === 'revision') body = `<div class="req-b">
-    <div class="who-card"><div><b>${esc(u.name)}</b><small>${u.role === 'profesor' ? 'Profesor' : 'Estudiante'} · ${esc(u.email)}</small></div>${stars(u.stars)}
-      <a class="wa" href="${wa(u)}" target="_blank" rel="noopener">WhatsApp</a></div>
-    ${u.incidents.length ? `<ul class="inc">${u.incidents.map(i => `<li>${esc(i.text)} <span class="code">${String(i.delta).replace('.', ',')}</span></li>`).join('')}</ul>` : ''}
-    <p><b>Motivo.</b> ${esc(r.motivo)}</p>${r.nota ? `<p><b>Nota.</b> ${esc(r.nota)}</p>` : ''}
-    <p class="small">Retiro ${when(r.from)} · devolución ${when(r.to)}</p>
-    <ul class="mod">${r.lines.map(l => { const it = item(l.itemId), free = freeCount(it, r.from, r.to, r.id);
-      return `<li><span>${esc(it.name)}</span><div class="stepper"><button data-act="mdec" data-id="${r.id}" data-item="${it.id}" aria-label="Uno menos">−</button><b>${l.qty}</b><button data-act="minc" data-id="${r.id}" data-item="${it.id}" ${l.qty >= free ? 'disabled' : ''} aria-label="Uno más">+</button></div><small>${free} libres</small></li>`; }).join('')}
-      ${r.spaces.map(s => `<li><span>${esc(item(s.itemId).name)}</span><small class="code">${s.pcs.join(' ')}</small></li>`).join('')}</ul>
-    ${A.editing(r.id) ? A.editView(r) : ''}
-    ${rejecting === r.id ? `<label>Motivo del rechazo<textarea name="rej" rows="2" placeholder="Lo recibe ${esc(u.name.split(' ')[0])} por correo"></textarea></label>${errors.rej ? `<p class="err">${errors.rej}</p>` : ''}
-      <div class="row"><button class="btn" data-act="reject-ok" data-id="${r.id}">Rechazar y avisar</button><button class="btn-2" data-act="reject-no">Volver</button></div>`
-      : A.editing(r.id) ? '' : `<div class="row"><button class="btn" data-act="approve" data-id="${r.id}">Aprobar</button><button class="btn-2" data-act="reject" data-id="${r.id}">Rechazar</button><button class="btn-2" data-adm="edit" data-id="${r.id}">Modificar la reserva</button></div>`}</div>`;
-  if (isOpen && r.state === 'aprobada') {
-    const all = r.lines.flatMap(l => l.units);
-    body = `<div class="req-b"><p class="small">Escanea o escribe el código de cada unidad que entregas.</p>
-      ${all.map(code => { const v = scanning[r.id + code] || ''; const bad = v && v.toUpperCase() !== code;
-        const serial = N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean);
-        return `<label class="scanrow"><span>Asignada <b class="code">${code}</b>${serial ? ` <small>serie <span class="code">${esc(serial)}</span></small>` : ''}</span><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'N.º de activo'}…" autocomplete="off">
-          ${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
-      ${A.editing(r.id) ? A.editView(r) : `<div class="row"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button><button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button><button class="btn-2" data-adm="edit" data-id="${r.id}">Modificar la reserva</button></div>`}</div>`;
+function adminView() {
+  switch (S.page) {
+    case 'reservas': return PG.reservasView(); case 'reserva': return PG.reservaView(Rt.R.id); case 'calendario': return PG.calendarioView();
+    case 'inventario': return GE.inventarioView(); case 'unidades': return GE.unidadesView(); case 'articulo': return GE.articuloView(Rt.R.id);
+    case 'cuentas': return GE.cuentasView(); case 'cuenta': return GE.cuentaView(Rt.R.id); case 'avisos': return GE.avisosView(false);
+    default: return P.panelView();
   }
-  return `<li class="req${isOpen ? ' open' : ''}" data-res="${r.id}"><button class="req-h" data-act="open" data-id="${r.id}" aria-expanded="${isOpen}">
-    <span class="code">${r.code}</span><span><b>${esc(u.name)}</b><small>${esc(items)}</small></span><span class="small">${r.state === 'revision' ? ago(r.created) : 'retira ' + when(r.from)}</span></button>${body}</li>`;
 }
-
 function assign(r) {
   for (const l of r.lines) { const it = item(l.itemId); if (it.type === 'cantidad') continue;
     const busy = new Set(S.res.filter(x => x.id !== r.id && HOLDING.includes(x.state) && overlaps(x, r.from, r.to)).flatMap(x => x.lines.filter(y => y.itemId === it.id).flatMap(y => y.units)));
     l.units = it.units.filter(u => u.state === 'ok' && !busy.has(u.code)).slice(0, l.qty).map(u => u.code); }
+}
+function aprobarLote(ids) {
+  const yo = me().name;
+  if (N) return enNube(Promise.all(ids.map(id => nube.cambiar(id, r => ({ state: 'aprobada', approvedBy: yo, history: hist(r, 'Aprobada por ' + yo) }), { item, asignar: true }))), () => toast(`${ids.length} reservas aprobadas.`));
+  for (const id of ids) { const r = S.res.find(x => x.id === id); if (!r || r.state !== 'revision') continue; assign(r); r.state = 'aprobada'; r.approvedBy = yo; r.history.push({ t: Date.now(), text: 'Aprobada por ' + yo }); A.avisos.aprobada(r); }
+  save(); update(); toast(`${ids.length} ${ids.length === 1 ? 'reserva aprobada' : 'reservas aprobadas'}: cada persona recibe su comprobante.`);
 }
 function arrive() {
   const t1 = workday(1), n = S.res.filter(r => r.userId === 'u-val' && r.motivo.startsWith('Rodaje')).length;
@@ -381,16 +367,6 @@ function arrive() {
     motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: CAT.cast.cam2, qty: 1, units: [] }, { itemId: CAT.cast.mic, qty: 2, units: [] }, { itemId: CAT.cast.lote, qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
   S.res.unshift(r); A.avisos.nueva(r); save(); render(); flashRow(r.id); toast(`Nueva reserva ${r.code} de ${user(r.userId).name}. Llegó sola, sin recargar. Los administradores también reciben un correo.`);
 }
-function exportCsv() {
-  const rows = [['Código', 'Estado', 'Usuario', 'Correo', 'Retiro', 'Devolución', 'Artículos', 'Motivo']].concat(S.res.map(r => { const u = user(r.userId);
-    return [r.code, STATES[r.state][0], u.name, u.email, `${dateIn(r.from)} ${hm(r.from)}`, `${dateIn(r.to)} ${hm(r.to)}`,
-      [...r.lines.map(l => `${item(l.itemId).name} x${l.qty}${l.units.length ? ' (' + l.units.join(' ') + ')' : ''}`), ...r.spaces.map(s => item(s.itemId).name)].join('; '), r.motivo]; }));
-  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `reservas-${dateIn(Date.now())}.csv`; a.click();
-  toast('Descargado: se abre en Excel con una columna por dato.');
-}
-
-
 // ---------- portal: entrar y la cuenta de cada perfil ----------
 const DEMO = {
   estudiante: { id: 'u-cam', view: 'estudiante', page: 'catalogo', what: 'Reserva equipos y espacios, y sigue sus reservas.' },
@@ -401,9 +377,23 @@ const DEMO = {
 // nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
 const CUENTAS_REALES = false;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
-function signIn(kind, userId) {
-  const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save();
+const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos']);
+// La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
+function aplicarRuta() {
+  Rt.sync(); const ok = (S.view === 'bodega' ? PAGINAS_ADMIN : PAGINAS_USUARIO).has(Rt.R.page);
+  if (ok) S.page = Rt.R.page; else { history.replaceState(null, '', location.pathname + location.search + Rt.href(S.page)); Rt.sync(); }
 }
+function signIn(kind, userId) {
+  const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save(); aplicarRuta();
+}
+function navegar(page, id, params) { sent = null; errors = {}; const h = Rt.href(page, id, params); if (location.hash === h) update('small'); else Rt.ir(h); }
+function alCambiarRuta() {
+  const antes = `${Rt.R.page}/${Rt.R.id}`; Rt.sync(); if (!S.view) return;
+  const era = S.page; aplicarRuta(); const igual = antes === `${Rt.R.page}/${Rt.R.id}` && era === S.page;
+  if (!igual) { sent = null; errors = {}; rejecting = null; scrollTo({ top: 0, behavior: 'instant' }); }
+  update(igual ? 'small' : 'big');
+}
+addEventListener('hashchange', alCambiarRuta);
 function loginView() {
   const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
@@ -421,47 +411,14 @@ function loginView() {
       ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : ''}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
-function myView() {
-  const u = me(), mine = S.res.filter(r => r.userId === u.id);
-  const order = ['vencida', 'curso', 'aprobada', 'revision', 'devuelta', 'rechazada', 'noretiro', 'cancelada'];
-  mine.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || b.from - a.from);
-  if (!mine.length) return `<div class="done"><div class="done-in"><h3>Todavía no tienes reservas</h3><p>Empieza por el catálogo: todo lo que necesitas va en una sola reserva.</p><button class="btn" data-act="page" data-id="catalogo">Ir al catálogo</button></div></div>`;
-  const left = r => { const m = Math.round((r.to - Date.now()) / 60e3);
-    if (r.state === 'vencida') return `Vencida hace ${Math.max(1, -m)} min. Devuélvela hoy en la bodega.`;
-    if (r.state === 'curso') return m < 60 ? `Faltan ${m} min para devolver.` : `Devuelves ${day(r.to)} a las ${hm(r.to)}.`;
-    if (r.state === 'aprobada') return `Retiras ${day(r.from)} a las ${hm(r.from)}.`;
-    if (r.state === 'revision') return 'La bodega la está revisando. Te avisamos por correo.';
-    if (r.state === 'rechazada') return `Motivo de la bodega: ${esc(r.rejectReason || '')}`;
-    return STATES[r.state][1] + '.'; };
-  const lista = r => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}${l.units.length ? ` <span class="code">${l.units.join(' ')}</span>` : ''}`), ...r.spaces.map(s => item(s.itemId).name + (s.pcs.length ? ` <span class="code">${s.pcs.join(' ')}</span>` : ''))].join(' · ');
-  const card = r => { const canCancel = ['revision', 'aprobada'].includes(r.state), late = r.from - Date.now() < 36e5;
-    return `<li class="my st-bg-${r.state}" data-res="${r.id}"><div class="my-h">${tag(r.state)}<span class="code">${r.code}</span></div>
-      <p class="my-items">${lista(r)}</p><p class="small">Retiro ${when(r.from)} · devolución ${when(r.to)}</p><p class="my-left">${left(r)}</p>
-      <div class="row">${['aprobada', 'curso'].includes(r.state) ? `<button class="btn-2" data-act="receipt" data-id="${r.id}">Ver comprobante</button>` : ''}
-      ${canCancel ? late ? `<span class="small">Falta menos de una hora para el retiro: pide a la bodega que la cancele.</span>` : `<button class="btn-2" data-act="cancel" data-id="${r.id}">Cancelar</button>` : ''}</div></li>`; };
-  const abiertas = mine.filter(r => HOLDING.includes(r.state)), cerradas = mine.filter(r => !HOLDING.includes(r.state));
-  const n = k => mine.filter(r => k.includes(r.state)).length;
-  const lapso = ms => { const m = Math.max(1, Math.round(ms / 60e3)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${Math.round(m / 1440)} d`; };
-  const foco = mine.find(r => r.state === 'vencida') || mine.filter(r => r.state === 'curso').sort((a, b) => a.to - b.to)[0] || mine.filter(r => r.state === 'aprobada').sort((a, b) => a.from - b.from)[0] || mine.find(r => r.state === 'revision');
-  const hero = !foco ? `<section class="focus"><div><span class="eyebrow">Lo próximo</span><h3>No tienes nada pendiente</h3><p>Cuando reserves algo, aquí ves qué sigue y cuánto falta.</p></div><div class="row"><button class="btn" data-act="page" data-id="catalogo">Ir al catálogo</button></div></section>`
-    : `<section class="focus"><div><span class="eyebrow">Lo próximo · ${STATES[foco.state][0]}</span>
-      <h3>${foco.state === 'vencida' ? `Devolución vencida: llévala hoy` : foco.state === 'curso' ? `Devuelves ${day(foco.to)} a las ${hm(foco.to)}` : foco.state === 'aprobada' ? `Retiras ${day(foco.from)} a las ${hm(foco.from)}` : 'La bodega está revisando tu reserva'}</h3>
-      <p>${lista(foco)}</p></div>
-      <div class="focus-n"><b>${foco.state === 'vencida' ? lapso(Date.now() - foco.to) : foco.state === 'curso' ? lapso(foco.to - Date.now()) : foco.state === 'aprobada' ? lapso(foco.from - Date.now()) : ago(foco.created).replace('hace ', '')}</b><span>${foco.state === 'vencida' ? 'de retraso' : foco.state === 'curso' ? 'para devolver' : foco.state === 'aprobada' ? 'para retirar' : 'desde que la enviaste'}</span></div>
-      <div class="row">${['aprobada', 'curso'].includes(foco.state) ? `<button class="btn" data-act="receipt" data-id="${foco.id}">Ver comprobante</button>` : ''}</div></section>`;
-  const stat = (num, lbl, sub, color) => `<div class="stat" style="--tc:var(--${color})"><b class="num">${num}</b><span class="lbl">${lbl}</span><small>${sub}</small></div>`;
-  const hist = r => `<li class="hist-r" data-res="${r.id}"><span class="code">${r.code}</span><span>${lista(r)}<small>${when(r.from)} · ${when(r.to)}</small></span>${tag(r.state)}</li>`;
-  return `<div class="mydb">${hero}
-    <div class="db-tiles">${stat(n(['revision']), 'Por responder', 'La bodega la está viendo', 'st-review')}${stat(n(['aprobada']), 'Por retirar', abiertas.find(r => r.state === 'aprobada') ? `Siguiente: ${day(abiertas.find(r => r.state === 'aprobada').from)}` : 'Ninguna aprobada', 'st-approved')}
-      ${stat(n(['curso', 'vencida']), 'En curso', n(['vencida']) ? 'Una está vencida' : 'Todo al día', n(['vencida']) ? 'st-overdue' : 'st-active')}${stat(cerradas.length, 'Historial', `${n(['devuelta'])} devueltas`, 'st-returned')}</div>
-    ${abiertas.length ? `<h3 class="sec">Abiertas</h3><ul class="mine">${abiertas.map(card).join('')}</ul>` : ''}
-    ${cerradas.length ? `<h3 class="sec">Historial</h3><ul class="hist">${cerradas.map(hist).join('')}</ul>` : ''}</div>`;
-}
-function portalNav(wide) {
-  const u = me(), admin = S.view === 'bodega';
-  const pages = admin ? [['panel', 'Panel del día'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
-    : [['catalogo', 'Catálogo'], ['mis', `Mis reservas <span class="count">${S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length}</span>`], ['avisos', 'Mis avisos']];
-  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap${wide ? ' wide' : ''}"><div class="tabs" role="tablist">${pages.map(([k, t]) => `<button role="tab" aria-selected="${S.page === k}" data-act="page" data-id="${k}">${t}</button>`).join('')}</div>
+const myView = () => PG.misReservasView();
+function portalNav() {
+  const u = me(), admin = S.view === 'bodega', porRevisar = S.res.filter(r => r.state === 'revision').length;
+  const pages = admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', porRevisar], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
+    : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length], ['avisos', 'Mis avisos']];
+  const grupo = { reserva: admin ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[S.page] || S.page;
+  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs">${pages.map(([k, t, n]) => `<a href="${Rt.href(k)}" ${grupo === k ? 'aria-current="page"' : ''}>${t}${n ? ` <span class="count">${n}</span>` : ''}</a>`).join('')}</div>
+    <button class="buscar" data-paleta type="button" aria-label="Buscar en todo (Ctrl K)"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg><span>Buscar en todo</span><kbd>Ctrl K</kbd></button>
     <span class="who-me"><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</span>
     <button class="link" data-act="logout">Cambiar de cuenta</button></div></nav>`;
 }
@@ -492,13 +449,11 @@ function update(kind = 'small') {
 function render() {
   const root = $('#portal'); if (!root) return;
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
-  if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('wide-admin'); return; }
-  const blocked = S.view !== 'bodega' && me().state !== 'activo';
-  const body = S.view === 'bodega' ? ({ inventario: A.inventoryView, cuentas: A.accountsView, avisos: () => A.avisosView(false) }[S.page] || adminView)()
-    : S.page === 'mis' ? myView() : S.page === 'avisos' ? A.avisosView(true) : studentView();
-  const wide = S.view === 'bodega' && (!S.page || S.page === 'panel');
-  document.body.classList.toggle('wide-admin', wide);
-  root.innerHTML = portalNav(wide) + `<div class="wrap pbody${wide ? ' wide' : ''}">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
+  if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('adm'); return; }
+  const blocked = S.view !== 'bodega' && me().state !== 'activo', adm = S.view === 'bodega';
+  const body = adm ? adminView() : S.page === 'mis' ? myView() : S.page === 'reserva' ? PG.reservaView(Rt.R.id) : S.page === 'avisos' ? GE.avisosView(true) : studentView();
+  document.body.classList.toggle('adm', adm);
+  root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
       : me().state === 'baja' ? 'Tu cuenta está archivada: puedes ver el catálogo, pero no hacer reservas. Si es un error, escribe a la bodega.'
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
@@ -540,7 +495,7 @@ function nubeAct(a, id, b) {
       open = null; enNube(nube.cambiar(id, r => ({ state: 'curso', history: hist(r, 'Retirada: ' + all.join(', ')) }), opt),
         () => toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`)); return true; }
     case 'returned': A.devolver(id); return true;
-    case 'logout': N.off?.(); N = null; nube.salir(); S = load(); S.view = null; S.me = null; loginErr = ''; update('big'); return true;
+    case 'logout': N.off?.(); N = null; nube.salir(); S = load(); S.view = null; S.me = null; loginErr = ''; history.replaceState(null, '', location.pathname + location.search); Rt.sync(); update('big'); return true;
     case 'arrive': case 'rival': case 'to-bodega': case 'reset': case 'view': return true; // solo en la demo
     default: return false;
   }
@@ -552,8 +507,8 @@ document.addEventListener('click', e => {
   const line = id && c.lines.find(l => l.itemId === id);
   switch (a) {
     case 'view': signIn(id); break;
-    case 'page': S.page = id; sent = null; errors = {}; scrollTo({ top: 0, behavior: 'instant' }); break;
-    case 'logout': S.view = null; S.me = null; loginErr = ''; forgotSent = false; scrollTo({ top: 0, behavior: 'instant' }); break;
+    case 'page': navegar(id); return;
+    case 'logout': S.view = null; S.me = null; loginErr = ''; forgotSent = false; history.replaceState(null, '', location.pathname + location.search); Rt.sync(); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'forgot': { const email = nube.correo($('[name=email]')?.value), demoU = S.users.some(u => u.email === email);
       if (CAT.fuente !== 'firebase' || demoU) { forgotSent = true; loginErr = ''; break; }
       if (!email) { loginErr = 'Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».'; break; }
@@ -573,12 +528,11 @@ document.addEventListener('click', e => {
     case 'send': if (!validate()) { update('small'); requestAnimationFrame(() => $('#portal .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
       send(true); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'again': sent = null; break;
-    case 'to-bodega': { const r = sent; signIn('bodega'); open = r; save(); update('big'); setTimeout(() => flashRow(r), 450); return; }
+    case 'to-bodega': { const r = sent; signIn('bodega'); history.replaceState(null, '', location.pathname + location.search + Rt.href('reserva', r)); aplicarRuta(); save(); update('big'); setTimeout(() => flashRow(r), 450); return; }
     case 'reset': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Pulsa otra vez para reiniciar'; return; }
       localStorage.removeItem(KEY); S = fresh(); sent = null; open = null; errors = {}; break;
     case 'cancel': { const r = S.res.find(x => x.id === id); r.state = 'cancelada'; r.history.push({ t: Date.now(), text: 'Cancelada por ' + me().name });
       toast('Cancelada. Las unidades quedan libres para otra persona.'); break; }
-    case 'open': open = open === id ? null : id; rejecting = null; errors = {}; break;
     case 'mdec': case 'minc': { const r = S.res.find(x => x.id === id), l = r.lines.find(x => x.itemId === b.dataset.item);
       l.qty += a === 'minc' ? 1 : -1; if (!l.qty) r.lines = r.lines.filter(x => x !== l); r.modified = true; break; }
     case 'approve': { const r = S.res.find(x => x.id === id); assign(r); r.state = 'aprobada'; r.approvedBy = me().name;
@@ -596,7 +550,6 @@ document.addEventListener('click', e => {
       r.state = 'curso'; open = null; toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`); break; }
     case 'returned': A.devolver(id); return;
     case 'arrive': arrive(); return;
-    case 'export': exportCsv(); return;
     case 'print': print(); return;
     case 'close': { const d = $('#modal'); d.classList.add('closing'); setTimeout(() => { d.close(); d.classList.remove('closing'); }, reduceMotion ? 0 : 180); return; }
     default: return;
@@ -647,12 +600,15 @@ if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setA
 
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
 const q = new URLSearchParams(location.search).get('cuenta');
-if ($('#portal') && q && DEMO[q]) { signIn(q); history.replaceState(null, '', location.pathname); }
+if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
 // Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
 A.init({ S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
-P.init({ update, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, tag, usable, freeCount, wa, HOLDING, STATES, ago, when });
+const CX = { A, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
+  rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
+P.init(CX); PG.init(CX); GE.init(CX); T.init(CX);
+Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla
