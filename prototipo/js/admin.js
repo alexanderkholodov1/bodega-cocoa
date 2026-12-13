@@ -242,13 +242,13 @@ function editSave(r) {
   const patch = { from: e.from, to: e.to, lines: e.lines.map(l => ({ itemId: l.itemId, qty: l.qty, units: l.units })), spaces: e.spaces, modified: true };
   ui.edit = null;
   const nota = `Modificada por ${me().name}`;
-  if (X.isN()) return X.enNube(applyRes(r, patch, nota), () => toast('Guardado. La persona ve los cambios en Mis reservas.'));
+  if (X.isN()) return X.enNube(applyRes(r, patch, nota, 'modificada'), () => toast('Guardado. La persona ve los cambios en Mis reservas.'));
   applyRes(r, patch, nota); avisos.modificada(r, cambios.length ? cambios : ['Se revisó la reserva']); save(); update();
   toast(`Guardado. ${user(r.userId).name.split(' ')[0]} recibe un correo con lo que cambió (míralo en Avisos).`);
 }
-function applyRes(r, patch, text) {
+function applyRes(r, patch, text, avisar = '') {
   const history = [...(r.history || []), { t: Date.now(), text }];
-  if (X.isN()) return nube.cambiar(r.id, () => ({ ...patch, history }), { item });
+  if (X.isN()) return nube.cambiar(r.id, () => ({ ...patch, history }), { item, avisar });
   Object.assign(r, patch, { history }); return Promise.resolve(r);
 }
 

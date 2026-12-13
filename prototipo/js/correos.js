@@ -12,19 +12,22 @@ export const hora = t => fecha(t).slice(-5);
 export function lista(r, nombre = id => id) {
   return [...r.lines.map(l => `${l.name || nombre(l.itemId)}${l.qty > 1 ? ` × ${l.qty}` : ''}`), ...r.spaces.map(s => s.name || nombre(s.itemId))].join(', ');
 }
-export function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [] } = {}) {
+// base: la dirección del portal (https://…/app.html). Cada aviso lleva enlaces a la reserva para llegar con un clic: el de
+// aprobar abre una página de confirmación, nunca aprueba por sí solo (los filtros de seguridad del correo abren los enlaces).
+export function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], base = '' } = {}) {
+  const ver = (acc = '') => `${base}#/reserva/${r.id}${acc}`;
   const yo = (u?.name || 'Hola').split(' ')[0], todo = lista(r, nombre), unidades = r.lines.filter(l => l.units?.length).map(l => `${l.name || nombre?.(l.itemId) || l.itemId}: ${l.units.join(', ')}`).join('\n');
   switch (tipo) {
     case 'nueva': return { tipo, destino: 'admins', asunto: `Nueva reserva ${r.code} de ${u.name}`,
-      cuerpo: `${u.name} pidió ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nMotivo: ${r.motivo || '—'}\n\nEntra al panel del día para aprobarla o rechazarla.` };
+      cuerpo: `${u.name} pidió ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nMotivo: ${r.motivo || '—'}\n\nAprobarla: ${ver('?accion=aprobar')}\nVer los detalles: ${ver()}\nRechazarla: ${ver('?accion=rechazar')}` };
     case 'aprobada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} fue aprobada`,
-      cuerpo: `Hola ${yo}: la bodega aprobó tu reserva.\nRetiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.\n${unidades}\n\nPresenta tu comprobante al retirar: lo ves en Mis reservas. Aprobó ${r.approvedBy || 'la bodega'}.` };
+      cuerpo: `Hola ${yo}: la bodega aprobó tu reserva.\nRetiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.\n${unidades}\n\nPresenta tu comprobante al retirar: ábrelo aquí ${ver()}. Aprobó ${r.approvedBy || 'la bodega'}.` };
     case 'rechazada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} no fue aprobada`,
-      cuerpo: `Hola ${yo}: la bodega no pudo aprobar tu reserva.\nMotivo: ${r.rejectReason || ''}\n\nPuedes pedir otra con otras fechas o con otro equipo.` };
+      cuerpo: `Hola ${yo}: la bodega no pudo aprobar tu reserva.\nMotivo: ${r.rejectReason || ''}\n\nVer la reserva: ${ver()}\nPuedes pedir otra con otras fechas o con otro equipo.` };
     case 'modificada': return { tipo, destino: 'usuario', asunto: `La bodega modificó tu reserva ${r.code}`,
-      cuerpo: `Hola ${yo}: la bodega cambió tu reserva.\n${cambios.map(c => `· ${c}`).join('\n')}\n\nAhora: ${todo}. Retiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.` };
+      cuerpo: `Hola ${yo}: la bodega cambió tu reserva.\n${cambios.map(c => `· ${c}`).join('\n')}\n\nAhora: ${todo}. Retiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.\n\nVer la reserva: ${ver()}` };
     case 'vencida': return { tipo, destino: 'ambos', asunto: `La reserva ${r.code} está vencida`,
-      cuerpo: `${u.name} no devolvió ${todo} a las ${hora(r.to)}.\nSu cuenta queda bloqueada hasta que devuelva: no puede hacer reservas nuevas.` };
+      cuerpo: `${u.name} no devolvió ${todo} a las ${hora(r.to)}.\nSu cuenta queda bloqueada hasta que devuelva: no puede hacer reservas nuevas.\n\nAbrir la reserva: ${ver()}` };
     case 'recordatorioRetiro': return { tipo: 'recordatorio', destino: 'usuario', asunto: `Mañana retiras tu reserva ${r.code}`,
       cuerpo: `Hola ${yo}: mañana ${hora(r.from)} retiras ${todo}.\nLa bodega atiende de 08:30 a 17:20. Trae tu comprobante.` };
     case 'recordatorioDevolucion': return { tipo: 'recordatorio', destino: 'usuario', asunto: `En 2 horas vence la devolución de ${r.code}`,

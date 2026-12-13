@@ -10,6 +10,8 @@
     "crear-cuenta": "node scripts/crear-cuenta.mjs",
     "emulador": "firebase emulators:start --project demo-bodega-cocoa",
     "probar-reglas": "node scripts/probar-reglas.mjs",
+    "probar-avisos": "node scripts/probar-avisos.mjs",
+    "construir-avisos": "node scripts/construir-avisos.mjs",
     "vista-previa": "firebase hosting:channel:deploy avance --expires 30d --project bodega-cocoa --non-interactive"
   },
   "engines": {

@@ -11,8 +11,8 @@ Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya
 | Cuentas con correo institucional, activación, recuperación de contraseña | Funciona en el proyecto real, detrás de `CUENTAS_REALES = false` |
 | Reservas, aprobación, retiro, devolución, estados | Funciona con cuentas reales |
 | Inventario del administrador | Se guarda en Firebase (`inventario/actual`, `inventario-fotos/`): probado de punta a punta en el emulador, **reglas sin desplegar** |
-| Redacción de los 8 correos (reglas 26 a 29) | Hecha: `prototipo/js/correos.js`, la misma que usará el servidor |
-| Reglas del reloj (cancelar sola, no retirada, vencida, recordatorios) | Hechas y probadas como funciones: `prototipo/js/reloj.js`. **Falta quién las ejecute con el reloj real** (ver «Servidor») |
+| Redacción de los 8 correos (reglas 26 a 29) | Hecha: `prototipo/js/correos.js`, la misma que usa el servidor; cada aviso trae enlaces para aprobar (con confirmación), ver detalles y rechazar |
+| Reglas del reloj (cancelar sola, no retirada, vencida, recordatorios) | Hechas y probadas como funciones: `prototipo/js/reloj.js`. Las ejecuta el servidor de avisos (`servidor/`), probado contra el emulador; **falta instalarlo con tu cuenta** (ver «B») |
 | Espacios y laboratorios con cuentas reales | El administrador los crea desde «Inventario» (tipo «Espacio»); antes eran solo de la demo (D-15) |
 
 ## Paso a paso
@@ -25,7 +25,7 @@ Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya
    persona (el ingreso), así que también es decisión tuya.
 4. **Dar de alta** a las personas desde «Cuentas». Cada una activa su contraseña con el enlace que Firebase le envía.
 5. **Cargar el inventario real**: lo que la bodega agregue o cambie queda guardado; los espacios se crean como artículos de tipo «Espacio».
-6. **Los avisos por correo y las reglas por reloj**: ver abajo. Es lo único que exige una decisión de dinero y de la USFQ.
+6. **Los avisos por correo y las reglas por reloj**: ver «B». Gratis y sin TI: Apps Script con la cuenta del dueño del proyecto.
 7. **Publicar en `bodega-cocoa.web.app`** (con tu palabra) y poner el logo del COCOA cuando llegue.
 
 ## Los correos, de parte de quién
@@ -50,61 +50,70 @@ Hay **dos canales distintos**, con remitentes distintos.
   [firebase.google.com/docs/auth/limits](https://firebase.google.com/docs/auth/limits).)
 
 ### B. Avisos del sistema (reserva nueva, aprobada, rechazada, modificada, vencida, recordatorios, faltante)
-Los redacta `correos.js`. Para que **salgan** hace falta un programa en un servidor que corra con el reloj real
-(también ejecuta `reloj.js`: cancelar solas las solicitudes sin respuesta, la no retirada, la vencida). El plan gratuito
-de Firebase no tiene servidor: las Cloud Functions exigen el plan Blaze, de pago por uso, con una parte gratuita cada
-mes ([planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)). No confirmé
-cifras de Cloud Scheduler: revísalas en la página de precios antes de decidir.
 
-#### Dónde corre el servidor (alternativas, de más a menos integrada con Firebase)
+**Decisión del 13 de diciembre: sin plan Blaze y sin pedirle nada a TI de la USFQ.** El servidor de avisos es un proyecto de
+**Google Apps Script** con un reloj de 5 minutos, que corre con la cuenta de Google del dueño del proyecto de Firebase.
+El texto de los correos es `prototipo/js/correos.js` y las reglas del reloj son `prototipo/js/reloj.js`: el mismo código que usa
+el portal. Lo que se construyó está en `servidor/` y `scripts/` (`npm run construir-avisos`, `npm run probar-avisos`).
 
-| Opción | Cómo funciona | Costo y requisitos | Precisión | Observación |
-|---|---|---|---|---|
-| **1. Firebase Cloud Functions (plan Blaze)** | Una función programada (cada 5 minutos) ejecuta `reloj.js` sobre Firestore y envía los correos con `correos.js`; otra función reacciona a «reserva nueva» y «aprobada» | Exige el plan Blaze (tarjeta) ([Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)). Cloud Functions de segunda generación incluye 2 millones de invocaciones al mes sin costo y Cloud Scheduler incluye 3 trabajos por cuenta de facturación ([Cloud Scheduler](https://cloud.google.com/scheduler/pricing)); con este volumen se espera pagar cero, con una alerta de gasto (que avisa, no limita) | Al minuto | Es lo más natural: mismo proyecto, mismas reglas, mismo repositorio |
-| **2. Cloudflare Worker (plan gratuito)** | Un Worker con una tarea programada (Cron Trigger) lee y escribe Firestore por su API REST con una cuenta de servicio ([ejemplo de Cloudflare](https://blog.cloudflare.com/api-at-the-edge-workers-and-firestore)) y envía los correos | La fuente que encontré pone 5 tareas programadas por cuenta gratis, pero la página oficial no me lo confirmó: revísalo. La llave de la cuenta de servicio vive como secreto de Cloudflare, nunca en el repositorio. Cloudflare Email Sending, en el plan gratuito, solo envía a direcciones verificadas; a cualquiera exige el plan de pago ([Cloudflare](https://developers.cloudflare.com/changelog/post/2026-04-16-email-sending-public-beta/)), así que el envío saldría por Microsoft Graph o un servicio de correo | Al minuto | No exige Blaze. Suma una segunda plataforma y un segundo lugar con una llave |
-| **3. Reloj en el navegador de la bodega** | Mientras el panel esté abierto en el mostrador, el propio portal ejecuta `reloj.js` y escribe los cambios en Firestore | Gratis, sin servidor | Solo durante el horario con el panel abierto; no cubre recordatorios de la víspera ni de noche | Sirve para las reglas de estado en el día; el correo seguiría necesitando un servidor |
-| **4. GitHub Actions programado** | Un flujo con `cron` | Gratis | Mala: los retrasos son frecuentes en horas de carga y a veces la ejecución se omite ([comentarios de la comunidad](https://github.com/orgs/community/discussions/27130)) | Solo como parche |
-| **5. WhatsApp con un clic** | Cada aviso trae un botón «Enviar por WhatsApp» que abre el chat con el texto escrito (el WhatsApp de cada persona ya es obligatorio, regla 3) | Gratis, sin servidor | Manual: lo envía una persona de la bodega | Sirve ya en la entrega parcial; el envío automático por WhatsApp Business es plan post-entrega |
+#### Qué está probado y qué no
 
-**Recomendación, en tres fases.** El servidor y el transporte del correo son dos decisiones separadas; separarlas evita rehacer nada:
+| Pieza | Estado | Cómo se comprobó |
+|---|---|---|
+| Lógica de los avisos y de las reglas 18, 23, 25 y 28 sobre Firestore | **Probada** (27 comprobaciones) | `npm run probar-avisos` contra el emulador, con datos inventados: manda 6 avisos exactos, cancela sola la que nadie respondió, marca no retirada y vencida, libera lo apartado, bloquea la cuenta y baja el puntaje; una segunda vuelta no repite nada |
+| El archivo de Apps Script ejecutado como allá (síncrono, con los servicios de Google simulados) | **Probado** | La misma prueba lo corre en un contexto aislado |
+| Que la cuenta de Google del dueño puede leer y escribir Firestore **saltándose las reglas** (rol de Cloud Datastore) | **Sin probar contra el proyecto real**: pide tu cuenta | Lo comprueba la función `probarPermiso()`, una vez (paso 5 abajo). La documentación de Firebase solo lo dice con certeza de las cuentas de servicio; con la cuenta de una persona es lo habitual pero no está escrito. **Si da 403**, el plan B sigue siendo gratis: un usuario «robot» de Firebase Auth con reglas propias |
+| Que los correos lleguen a `@usfq.edu.ec` y no a spam | **Sin probar**: pide tu cuenta | `correoDePrueba()` a tu propio correo y a uno institucional (paso 7) |
+| El reloj de 5 minutos | **Sin probar** hasta instalarlo | Google lo permite cada minuto (página de activadores de Apps Script) |
 
-1. **Entrega (16 de diciembre):** los avisos se ven en «Avisos» tal como se recibirían y cada uno se manda por WhatsApp con un
-   clic desde el teléfono de la bodega. Gratis y funciona hoy.
-2. **Activación:** Cloud Functions en el plan Blaze. Cuatro de los ocho correos (nueva, aprobada, rechazada, modificada) se
-   envían en el instante en que cambia el documento de la reserva en Firestore, sin reloj. Solo las reglas por hora
-   (no retirada, vencida, recordatorios) necesitan una función programada cada 5 minutos: 8 640 ejecuciones al mes frente a 2
-   millones gratis. Además el servidor valida las reglas que hoy solo cuida el portal (D-19). Blaze se necesita de todas
-   formas para lo que venga después (fotos en Storage, reportes), no es un gasto solo por los correos.
-3. **Cuando TI autorice:** cambiar el transporte del correo al buzón compartido por Microsoft Graph. Es una sola función
-   (`enviar()`); el texto (`correos.js`) y las reglas (`reloj.js`) no cambian. Mientras tanto el transporte puede ser una
-   cuenta de correo propia de la bodega (no personal) que envíe por SMTP, con la dirección a la vista y la respuesta a la bodega.
+#### Límites gratuitos verificados en las páginas oficiales de Google (13 de diciembre de 2026)
+- Correos: **100 destinatarios por día** en una cuenta de Gmail normal; cada destinatario cuenta aparte. Un día con 20 reservas nuevas, cada una a 2 administradores, son 40; con recordatorios y respuestas puede llegar a unos 100. Si algún día se pasa, Google no envía más hasta el día siguiente. Una cuenta de Google Workspace tendría 1 500.
+- Tiempo del reloj: **90 minutos al día** de ejecución en total; una vuelta dura pocos segundos (288 vueltas al día ≈ 15 minutos).
+- Lecturas de Firestore: el plan Spark da 50 000 al día. Cada vuelta lee solo las reservas abiertas y las que tienen un aviso pendiente (unas decenas), nunca las cerradas.
+- Cualquiera de estas cifras puede cambiar sin aviso (lo dice la propia página de cuotas).
 
-**Quién los manda: recomendación.** Un **buzón compartido de la bodega** en el correo de la USFQ, con un nombre que
-decida la USFQ (por ejemplo `bodega.cocoa@usfq.edu.ec`; es solo un ejemplo, no existe hasta que TI lo cree). Así el
-correo dice «De: Bodega COCOA», las respuestas llegan a la bodega y, como los estudiantes y profesores están en el mismo
-correo de la USFQ, el mensaje es interno y no cae en spam.
+#### Cómo se evitan los correos duplicados y los enlaces peligrosos
+- El portal marca en la reserva el aviso pendiente (`avisar`); el servidor lo manda y lo limpia. Las reglas por reloj se aplican con la condición «solo si nadie tocó la reserva a la vez», y cada recordatorio deja su marca.
+- **Aprobar desde el correo:** el correo trae tres enlaces: aprobar, ver los detalles y rechazar. «Aprobar» **no aprueba por sí solo**: abre la reserva con un panel «¿Aprobar la reserva…?» y un botón de confirmar (un clic tras entrar). Es a propósito: los filtros de Microsoft (Safe Links) abren los enlaces de los correos antes de que la persona los vea, y un enlace que aprobara con solo abrirlo aprobaría solo.
 
-Por qué no desde otro servicio con una dirección `@usfq.edu.ec`: la USFQ usa Microsoft 365 (su correo apunta a
-`*.mail.protection.outlook.com`), su registro SPF no incluye a ningún servicio de terceros y termina en `-all`, y su
-DMARC es `p=quarantine`. Un correo que diga ser `@usfq.edu.ec` pero salga de otro servidor sería puesto en cuarentena.
-Por eso **no usar nunca** una cuenta personal (ni tuya ni de un estudiante) ni «falsificar» la dirección.
+#### Pasos para encenderlo (los hace quien sea dueño del proyecto de Firebase; unos 15 minutos)
+1. Entrar a [script.google.com](https://script.google.com) con la cuenta de Gmail que será el remitente provisional → «Proyecto nuevo».
+2. En «Configuración del proyecto»: marcar «Mostrar el archivo de manifiesto appsscript.json» y copiar el contenido de `servidor/apps-script/dist/appsscript.json`; pegar `servidor/apps-script/dist/Codigo.js` en el editor (o, con la terminal: `npx @google/clasp login`, `clasp create`, `clasp push`).
+3. En «Configuración del proyecto» → «Proyecto de Google Cloud Platform»: escribir el **número del proyecto** `bodega-cocoa` (Firebase → Configuración → General).
+4. En la consola de Google Cloud, proyecto `bodega-cocoa`: comprobar que la API de Firestore está activa y, en IAM, dar a esa cuenta de Gmail el rol «Usuario de Cloud Datastore».
+5. Ejecutar `probarPermiso()` y aceptar los permisos. Debe decir «Permiso correcto».
+6. Ejecutar `instalarReloj()` (crea el reloj de 5 minutos). En «Propiedades del script» puede ponerse `BASE` (la dirección del portal) y `RESPONDER_A` (la dirección de la bodega).
+7. Ejecutar `correoDePrueba()`: llega a esa misma cuenta; reenviar uno a un correo `@usfq.edu.ec` y revisar que no caiga en spam.
+8. Solo entonces, con tu palabra: desplegar las reglas (paso 2 de arriba) y encender las cuentas reales.
 
-Tres formas de enviar, de mejor a peor para este caso:
+**Remitente:** mientras tanto los correos salen de la cuenta de Gmail del dueño del proyecto (decisión del 13 de diciembre) con el nombre «Bodega COCOA» y, si se configura, la respuesta a la bodega. Un buzón propio de la bodega, con un dominio, queda para después de la entrega (ver «Después de la entrega»). Por qué no usar otra dirección `@usfq.edu.ec`: la USFQ usa Microsoft 365, su SPF termina en `-all` y su DMARC es `p=quarantine`; un correo que diga ser `@usfq.edu.ec` y salga de otro servidor sería puesto en cuarentena.
 
-| Opción | Qué necesita | Ventaja | Riesgo |
-|---|---|---|---|
-| 1. Buzón compartido + Microsoft Graph (`sendMail`) | TI registra una aplicación y le da permiso de enviar **solo** desde ese buzón; plan Blaze para el servidor | Llega como interno, sin contraseñas, con registro de lo enviado | Depende de TI de la USFQ |
-| 2. Buzón compartido + SMTP | TI habilita SMTP autenticado para una cuenta con permiso «Enviar como» en el buzón | Es lo más simple de programar | Microsoft retira la autenticación básica de SMTP: sigue igual hasta fines de diciembre de 2026, luego viene apagada por defecto y solo se mantiene con OAuth ([Microsoft](https://techcommunity.microsoft.com/blog/Exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)); no construir sobre contraseña |
-| 3. Un servicio de correo con un dominio propio del proyecto (no `usfq.edu.ec`) | Un dominio que controlemos; el remitente sería `Bodega COCOA <avisos@ese-dominio>` con respuesta a la bodega | No depende de TI | Los filtros de la USFQ pueden mandarlo a spam o cuarentena; el cliente lo vería como correo externo |
+#### Alternativas gratuitas consideradas
+| Opción | Veredicto |
+|---|---|
+| **Apps Script con reloj de 5 minutos** | **La elegida.** Es el único camino gratuito que envía desde una dirección de Gmail real, sin tarjeta y sin dominio |
+| Cloudflare Workers (plan gratuito) | El reloj sirve (5 tareas programadas, 10 ms de CPU), y llamar a Firestore con una cuenta de servicio está documentado, pero **su servicio de correo solo envía a direcciones verificadas en tu cuenta si no se paga, y exige un dominio en Cloudflare**: no puede escribirle a `@usfq.edu.ec`. Serviría solo como reloj que llame a Apps Script: complejidad sin ganancia |
+| GitHub Actions programado | Mínimo cada 5 minutos pero con retrasos y omisiones frecuentes en horas de carga; se desactiva tras 60 días sin actividad en el repositorio. Además exigiría guardar una llave de cuenta de servicio como secreto. Queda como respaldo |
+| Firebase Cloud Functions / Extensiones («Trigger Email») | **Exigen Blaze**: descartadas por decisión |
+| Brevo, Resend, MailerSend, SendGrid | Gratuitos con límites, pero casi todos exigen un dominio propio verificado o tarjeta; y desde una dirección `@gmail.com` el correo fallaría la verificación DMARC. Sirven si algún día hay dominio propio |
+| Reloj en el navegador del mostrador | Respaldo: solo corre con el panel abierto |
+| WhatsApp con un clic | Ya funciona en «Avisos»: respaldo humano |
 
-## Preguntas abiertas (decisión del cliente y de TI de la USFQ)
-1. ¿Qué nombre y dirección tendrá el buzón compartido que envía los avisos? (Propuesto: un buzón de la bodega; el nombre lo da TI.)
-2. ¿TI de la USFQ autoriza el envío desde ese buzón por Graph o SMTP con OAuth? Sin eso queda la opción 3 o el parche.
-3. ¿Quién paga el plan Blaze, o se usa el parche gratuito? (Configurar una alerta de gasto en cualquier caso: una alerta no limita el gasto.)
-4. ¿A quién le llega el aviso de «reserva nueva»: al buzón compartido o al correo de cada administrador?
-5. ¿Cuál es el correo del cliente para la primera cuenta de administrador, y quién es el segundo administrador?
+## Preguntas abiertas (decisión del cliente)
+1. ¿Cuál es el correo del cliente para la primera cuenta de administrador, y quién es el segundo administrador?
+2. ¿Quién es el dueño de la cuenta de Google que enviará los avisos mientras no haya un buzón propio de la bodega?
+3. ¿A quién le llega el aviso de «reserva nueva»: a todos los administradores activos (como está hecho) o a una dirección única?
+
+## Después de la entrega (para proponer al cliente)
+Lo que se deja fuera a propósito y es una continuación natural; cada punto es independiente:
+- **Buzón propio y dominio de la bodega:** los avisos y los correos de cuenta salen con su propia dirección y sin el tope de 100 al día.
+- **Importación de cuentas por CSV** al cambiar el semestre (unas 45 personas) con revisión previa antes de crear nada.
+- **Informe mensual para la dirección** en PDF, con el uso del inventario y las incidencias.
+- **Migración del historial de EZRentOut**, copias de seguridad y registro de auditoría de lo que hace cada administrador.
+- **Inventario con decenas de miles de artículos**: un documento por artículo y consultas paginadas en Firestore (hoy la demo maneja 5 000 en el navegador sin problemas; con cuentas reales el inventario es un solo documento de hasta 1 MB).
+- **Servidor de avisos propio** si el volumen supera los 100 correos diarios: Workspace de la USFQ (1 500) o un servicio de correo con dominio.
+- **Informe de qué se exportó y cuándo** y plantillas de PDF con el logo del COCOA cuando llegue.
 
 ## Qué decir en la presentación del 16 de diciembre
-- Si para entonces TI aprobó y se encendió el servidor: «activo y funcional», sin más.
-- Si no: «los correos están redactados y se ven tal como los recibiría cada persona; enviarlos requiere un buzón
-  autorizado por la USFQ y un servidor, y es lo único pendiente». Es verdad y no se queda corto: el resto funciona.
+- Si para entonces se instaló el servidor y se probó el envío: «activo y funcional», sin más.
+- Si no: «los correos están redactados, probados contra un emulador y se ven tal como los recibiría cada persona; encenderlos son 8 pasos de 15 minutos con la cuenta del dueño del proyecto». Es verdad y no se queda corto.

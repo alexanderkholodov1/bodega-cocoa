@@ -122,7 +122,9 @@ export async function enviar(r, item) {
       if (it.pcs ? hs.some(h => (h.pcs || []).some(p => s.pcs.includes(p))) : hs.length) throw new Aviso(`${it.name} ya está ocupado en ese horario. Elige otro.`);
     }
     const n = cont.data()?.n || 2700;
-    const nueva = { ...r, id: ref.id, code: `${PREFIJO}-${n}` };
+    // el nombre de cada artículo viaja en la reserva: el servidor de avisos redacta el correo sin consultar el catálogo
+    const nueva = { ...r, id: ref.id, code: `${PREFIJO}-${n}`, avisar: 'nueva',
+      lines: r.lines.map(l => ({ ...l, name: item(l.itemId)?.name || l.itemId })), spaces: r.spaces.map(s => ({ ...s, name: item(s.itemId)?.name || s.itemId })) };
     tx.set(ref, nueva);
     tx.set(fs.doc(db, 'contadores', 'reservas'), { n: n + 1 });
     for (const id of ids) {
@@ -136,12 +138,15 @@ export async function enviar(r, item) {
 
 // Cambia una reserva. cambio(r) devuelve los campos nuevos; si el estado llega a uno final, se libera lo apartado.
 // Con asignar, elige las unidades exactas libres (al aprobar). Con cantidades, ajusta lo apartado (al modificar).
-export async function cambiar(id, cambio, { item, asignar = false } = {}) {
+export async function cambiar(id, cambio, { item, asignar = false, avisar = '' } = {}) {
   const { fs, db } = await firebase();
   const ref = fs.doc(db, 'reservas', id);
   return fs.runTransaction(db, async tx => {
     const r = (await tx.get(ref)).data();
     const nuevo = { ...r, ...cambio(r) };
+    // Lo que el servidor de avisos debe mandar. Solo lo marca la bodega: la persona que cancela no puede tocar más campos (reglas).
+    const aviso = avisar || (nuevo.state !== r.state && ['aprobada', 'rechazada'].includes(nuevo.state) ? nuevo.state : '');
+    if (aviso) nuevo.avisar = aviso;
     // los artículos de antes y de después: si la bodega añade o quita uno, su apartado también cambia
     const ids = [...new Set([...r.lines, ...nuevo.lines].map(l => l.itemId).concat([...r.spaces, ...nuevo.spaces].map(s => s.itemId)))];
     const disp = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await tx.get(fs.doc(db, 'disponibilidad', i))).data()?.holds || []])));
