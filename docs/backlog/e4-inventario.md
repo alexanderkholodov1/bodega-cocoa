@@ -42,8 +42,7 @@ reservar sin esperar una carga de Excel.
 escribirlo a mano.
 
 - Alcance §3.16 · Spec [`catalogo-del-curso.md`](../specs/catalogo-del-curso.md) · **Estado:** parcial (el catálogo
-  demo del curso se carga en Firestore con un script; falta hacerlo desde el panel del administrador y con el
-  inventario completo, D-13)
+  completo del curso se carga en Firestore con un script; falta la carga masiva desde el panel del administrador, D-13)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

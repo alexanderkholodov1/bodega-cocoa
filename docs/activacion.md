@@ -1,6 +1,7 @@
 # Activación: qué falta para que todo funcione de verdad
 
-Estado al 12 de diciembre de 2026. Hoy el portal es una demostración con tres cuentas de un clic. Esto es lo que hay que
+Estado al 15 de diciembre de 2026. Hoy el portal es una demostración con tres cuentas de un clic, sobre el catálogo
+completo de la bodega. Esto es lo que hay que
 hacer, en orden, para que lo use la bodega con cuentas reales, con quién y cuándo se decide cada cosa, y qué lo bloquea.
 Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya está construido y probado donde se pudo.
 
@@ -19,8 +20,8 @@ Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya
 
 1. **El cliente aprueba la demo y da su correo real.** Su correo institucional será la primera cuenta de administrador.
    La regla 2 pide al menos dos administradores activos: hace falta una segunda persona de la bodega.
-2. **Desplegar las reglas al proyecto real** (`firebase deploy --only firestore:rules`), después de `npm run probar-reglas`.
-   Es fuera de la demo, así que se hace con tu palabra.
+2. ~~Desplegar las reglas al proyecto real~~ **Hecho el 14 de diciembre** (`firebase deploy --only firestore:rules`,
+   después de `npm run probar-reglas`). Si las reglas cambian, se repite.
 3. **Encender las cuentas reales** (`CUENTAS_REALES = true` en `prototipo/js/app.js`). Cambia lo primero que ve la
    persona (el ingreso), así que también es decisión tuya.
 4. **Dar de alta** a las personas desde «Cuentas». Cada una activa su contraseña con el enlace que Firebase le envía.
@@ -98,6 +99,25 @@ el portal. Lo que se construyó está en `servidor/` y `scripts/` (`npm run cons
 | Brevo, Resend, MailerSend, SendGrid | Gratuitos con límites, pero casi todos exigen un dominio propio verificado o tarjeta; y desde una dirección `@gmail.com` el correo fallaría la verificación DMARC. Sirven si algún día hay dominio propio |
 | Reloj en el navegador del mostrador | Respaldo: solo corre con el panel abierto |
 | WhatsApp con un clic | Ya funciona en «Avisos»: respaldo humano |
+
+## Cuenta de revisión para el docente
+
+El curso pide entregar en D2L el correo y la contraseña de un administrador creado solo para la revisión: nunca una
+cuenta personal, y nunca escritos en el repositorio. Todo está listo; falta lo que es decisión del autor.
+
+1. **Un buzón institucional real solo para la revisión** (por ejemplo, un alias o una cuenta de servicio de la USFQ).
+   Tiene que recibir correo: la cuenta se activa verificando el correo (`nube.js`), y solo se aceptan direcciones
+   `@usfq.edu.ec` o `@estud.usfq.edu.ec`.
+2. **Encender las cuentas reales** (paso 3 de arriba). Mientras `CUENTAS_REALES = false`, el portal solo ofrece las
+   cuentas demo y ninguna contraseña sirve.
+3. **Darla de alta como administrador:**
+   `npm run crear-cuenta -- <correo de revisión> "Revisión Desarrollo Web 3" admin --llave "<llave>.json"`.
+4. **Activarla** en el portal con «Primera vez: activar mi cuenta», con una contraseña generada solo para esto, y abrir
+   el enlace de verificación que llega al buzón.
+5. **Entregar** el correo y la contraseña solo por D2L. Después de la calificación, archivarla desde «Cuentas».
+
+Mientras las cuentas reales sigan apagadas, el docente entra como administrador con el botón «Administrador» de la
+demo, sin contraseña.
 
 ## Preguntas abiertas (decisión del cliente)
 1. ¿Cuál es el correo del cliente para la primera cuenta de administrador, y quién es el segundo administrador?

@@ -1,8 +1,12 @@
 # Cambios
 
-## Sin publicar · El panel del administrador y la identidad 2026
+## Sin publicar · Entrega final: el catálogo completo, el panel del administrador y la identidad 2026
 
 ### Novedades
+- **El catálogo completo de la bodega** (508 productos, 965 unidades, 179 lotes, 81 kits, 246 fotos), el que entregó el profesor el 14 de diciembre, en lugar del demo de 30 productos. Los productos sin categoría aparecen en «Sin categoría»; los equipos registrados a la vez con serie y como stock se cuentan solo por sus unidades y lo avisan; los kits sin contenido dicen «Contenido en la descripción».
+- **Sin datos inventados en el portal:** si Firebase no responde, el portal lo dice y ofrece «Reintentar» en vez de mostrar los artículos de la demo.
+- **Documentos para la entrega final:** el PRD 1.2 con la priorización y el estado de cada funcionalidad y las decisiones del autor; cómo se resolvió cada pedido del 2 de diciembre; backlog, deuda técnica, README y AGENTS.md al día; la cuenta de revisión del docente en `docs/activacion.md`.
+- **La presentación final** suma «Cómo se construyó» (una historia de su criterio a su spec y su código) y «Qué queda pendiente», según el PRD y la deuda técnica.
 - **El panel del administrador, rehecho como herramienta de todos los días:** páginas con dirección propia (reservas, calendario, inventario, unidades, cuentas, avisos y una página por reserva, artículo y persona), cada cifra enlaza a su detalle, tablas con filtros, columnas y orden que guardan su estado en la dirección, búsqueda global con Ctrl K, y «Nueva cuenta» a la vista.
 - **Exportar en cada tabla:** lo que se ve o todo, en Excel, CSV o PDF; comprobantes de reservas para seguridad; calendario `.ics`; gráficas en PNG.
 - **Servidor de avisos gratuito (Apps Script):** manda los correos y aplica las reglas del reloj sin plan Blaze ni TI; probado contra el emulador. Los correos traen enlaces para aprobar (con confirmación), ver y rechazar.

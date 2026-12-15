@@ -1,7 +1,8 @@
 # PRD · Bodega COCOA
 
-- **Versión:** 1.1 · 2 de diciembre de 2026, con las decisiones de la presentación del prototipo (v1.0 aprobada el 25 de
-  noviembre)
+- **Versión:** 1.2 · 15 de diciembre de 2026, para la entrega final: alcance priorizado con su estado (§3), catálogo
+  completo del curso y decisiones del autor (§6). v1.1 del 2 de diciembre, con las decisiones de la presentación del
+  prototipo; v1.0 aprobada el 25 de noviembre
 - **Autor:** Alexander Kholodov
 - **Equipo:** proyecto individual
 - **Cliente:** Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ): Santiago, que administra la bodega,
@@ -13,9 +14,11 @@
   - **I**: el inventario que entregó el cliente (activos únicos, ítems por cantidad, kits y catálogo de fotos).
   - **S1, S2…**: supuestos declarados en la sección 7, con la pregunta que los confirma.
   - **V**: lo que dijo el cliente en la presentación del prototipo, el 2 de diciembre de 2026 (`docs/visitas/2026-12-02.md`).
-  - **C**: el catálogo demo que entregó el profesor el 2 de diciembre de 2026 (30 productos, 100 unidades, 10 lotes por
-    cantidad y 5 kits), una versión reducida del catálogo real con sus mismas tablas.
+  - **C**: el catálogo que entregó el profesor, con las tablas de la base del cliente: el demo del 2 de diciembre de
+    2026 (30 productos, 100 unidades, 10 lotes por cantidad y 5 kits) y el **completo del 14 de diciembre** (508
+    productos, 965 unidades con serie, 179 lotes por cantidad, 81 kits y 246 fotos), que es el que usa la aplicación.
   - **Propuesta**: una decisión que el cliente dejó abierta y que este proyecto propone; también está en la sección 7.
+  - **Autor**: una decisión técnica o de entrega que tomé yo, fechada en §6; nunca cambia lo que pidió el cliente.
 
 ## 1. Problema y objetivo
 
@@ -77,6 +80,34 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
     sin depender de la carga inicial (V).
 18. **Ver cuánto tiempo lleva cada persona en el sistema** y recibir una **sugerencia de egreso** cuando ya debería
     haberse graduado; el administrador decide si la cuenta sigue, se archiva o se da de baja (V).
+
+### Priorización y estado para la entrega final
+
+**Debe:** el flujo principal (buscar, reservar, aprobar o rechazar, retirar y devolver) y lo que el cliente pidió o
+aprobó el 2 de diciembre (D23, D26); sin ello la bodega no puede dejar EZRentOut. **Debería:** lo que el cliente pidió y
+mejora el uso diario, pero cuya falta no detiene una reserva. El estado detallado de cada historia está en
+`docs/backlog/` y lo pendiente, con su motivo, en `docs/deuda-tecnica.md`.
+
+| § | Funcionalidad | Prioridad | Estado al 15 de diciembre |
+| --- | --- | --- | --- |
+| 3.1 | Iniciar sesión y recuperar la contraseña | Debe | Hecha y probada en el proyecto real; apagada en la demo hasta que el cliente apruebe (D-15) |
+| 3.2 | Crear y dar de baja cuentas | Debe | Hecha en la demo; con cuentas reales, alta desde «Cuentas» |
+| 3.3 | Catálogo | Debe | Hecha, con el catálogo completo (C) |
+| 3.4 | Ficha con calendario | Debería | Hecha |
+| 3.5 | Armar una reserva con varios artículos | Debe | Hecha |
+| 3.6 | Enviar la reserva y apartar las unidades | Debe | Hecha; con cuentas reales, en una transacción de Firestore (falta validarlo en las reglas, D-19) |
+| 3.7 | Mis reservas y cancelar | Debe | Hecha |
+| 3.8 | Revisar, aprobar, rechazar y modificar | Debe | Hecha, incluida la reserva entera (regla 19) |
+| 3.9 | Comprobante | Debe | Hecha |
+| 3.10 | Retiro por código y devolución con accesorios | Debe | Hecha |
+| 3.11 | Panel del día sin recargar | Debe | Hecha; en la demo, entre pestañas del mismo navegador |
+| 3.12 | Inventario, mantenimiento y dañada | Debe | Hecha en la demo; con cuentas reales se guarda en Firestore |
+| 3.13 | Bloquear, suspender, puntaje, WhatsApp | Debe | Hecha; el WhatsApp lleva el número con cuentas reales (D-12) |
+| 3.14 | Avisos por correo | Debería | Redactados y su servidor probado; no se envían hasta encender las cuentas reales (D-21) |
+| 3.15 | Exportar a Excel | Debería | Hecha: cada tabla, filtrada por fechas o completa, en Excel, CSV o PDF |
+| 3.16 | Cargar el inventario inicial | Debería | Parcial: el catálogo completo se carga con un script, no desde el panel (D-13) |
+| 3.17 | Agregar artículos nuevos | Debe | Hecha en la demo |
+| 3.18 | Tiempo en el sistema y sugerencia de egreso | Debería | Hecha en la demo |
 
 ## 4. Reglas de negocio
 
@@ -192,6 +223,19 @@ prototipo, el 2 de diciembre de 2026 (V).
 | D25 | 2 dic 2026 | Hay que ver cuánto tiempo lleva cada persona; al graduarse sale del sistema, pero como muchos se demoran más semestres, la automatización solo aconseja: la decisión es siempre del administrador | Nuevo; reglas 34 y 35 |
 | D26 | 2 dic 2026 | Aprobó también lo explicado de palabra y aún no implementado en el panel del administrador: inventario, unidades en mantenimiento, cuentas, bloqueos y puntaje | Confirma §3.2, §3.12 y §3.13 |
 
+### Decisiones del autor
+
+Decisiones técnicas o de entrega, tomadas por mí; no cambian lo que pidió el cliente.
+
+| # | Fecha | Decisión | Por qué |
+| --- | --- | --- | --- |
+| A1 | 2 dic 2026 | Firebase en el proyecto `bodega-cocoa` es la plataforma (§9) | No detener el desarrollo; el modelo copia las tablas del curso para poder pasar a Supabase |
+| A2 | 12 dic 2026 | El cliente ve primero la demo con cuentas de un clic; las cuentas reales se encienden con su aprobación y su correo | Que el cliente apruebe antes de usar su correo y sus datos reales |
+| A3 | 13 dic 2026 | Plan gratuito (Spark), sin Blaze y sin pedir nada a TI de la USFQ: los avisos los envía un servidor de Apps Script | Costo cero (S14) y ninguna dependencia de terceros para operar |
+| A4 | 13 dic 2026 | El panel del administrador es una herramienta de todos los días: cada cifra enlaza a su detalle, tablas que escalan, exportar donde se trabaja (H5.7) | El administrador vive en el panel; la lista del avance 3 no escalaba |
+| A5 | 13 dic 2026 | Excel, PDF e imágenes se generan con código propio, sin librerías de terceros | Sin dependencias que mantener ni que carguen de otro sitio |
+| A6 | 15 dic 2026 | El portal usa el catálogo completo (C) y, si Firebase falla, muestra el error en vez de artículos inventados | El curso pide datos reales, sin datos inventados |
+
 ## 7. Supuestos y preguntas abiertas
 
 | # | Pregunta abierta | Supuesto mientras tanto |
@@ -238,18 +282,24 @@ prototipo, el 2 de diciembre de 2026 (V).
   la plataforma que se publicará (R5).
 - Desarrollo de una sola persona, apoyada por IA.
 - El inventario inicial viene de los archivos de Excel de la bodega: 954 equipos con código, 180 ítems por cantidad y
-  80 kits (I). Las fotos están en EZRentOut y deben descargarse antes de que se cierre esa cuenta.
+  80 kits (I). El catálogo completo del curso (C), con las mismas fuentes, trae 965 unidades, 179 lotes y 81 kits. Las fotos están en EZRentOut y deben descargarse antes de que se cierre esa cuenta.
 - Costo de operación bajo (S14).
-- **Plataforma técnica (decisión del autor, 2 de diciembre de 2026):** Firebase (Authentication, Firestore, Storage y
-  Hosting en el proyecto `bodega-cocoa`) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
+- **Plataforma técnica (decisión del autor, 2 de diciembre de 2026):** Firebase (Authentication, Firestore y
+  Hosting en el proyecto `bodega-cocoa`; Storage pide el plan Blaze, así que las fotos se publican junto al sitio) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
   demo del curso llega armado para Supabase; el modelo de datos copia sus tablas y nombres (`products`, `assets`,
   `stock_items`, `kits`, `kit_items`, `categories`, `product_images`), de modo que pasar a Supabase sea cambiar el
   adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Lo que está en avance se publica en una
   URL temporal de vista previa; el dominio oficial `bodega-cocoa.web.app` queda para lo terminado.
-- **El catálogo demo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
+- **El catálogo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
   entra al repositorio público y los precios, fechas de compra y proveedores no se cargan donde los lea un estudiante.
 
 ## Uso de IA
+
+**Entrega final (16 de diciembre):** Webber (Claude, en Claude Code) construyó el panel del administrador, el
+inventario, las cuentas, la edición de reservas, la ficha con calendario, los avisos y su servidor de Apps Script, y
+cargó el catálogo completo; escribió cada historia y su spec antes del código, probó las reglas de Firestore y el
+servidor de avisos con pruebas automáticas y recorrió las pantallas en el navegador. Yo decidí lo que está en §6
+(«Decisiones del autor»), revisé cada pantalla como herramienta de uso diario y pedí las correcciones.
 
 **Avance 3 (2 de diciembre):** Webber construyó el prototipo desde este PRD y el DESIGN.md: escribió las historias y las
 specs de `docs/`, implementó cada pantalla, la recorrió en el navegador con capturas en claro, oscuro y celular, y

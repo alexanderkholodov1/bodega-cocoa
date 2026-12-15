@@ -5,8 +5,8 @@
 **Como** administrador, **quiero** ver cuántas solicitudes, retiros, devoluciones y vencidas tengo hoy, y que lo nuevo
 llegue solo **para** no refrescar la página.
 
-- Alcance §3.11 · Regla 26 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (llega sola
-  entre pestañas del mismo navegador; falta el servidor)
+- Alcance §3.11 · Regla 26 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** hecha con cuentas reales
+  (el panel escucha Firestore); en la demo llega sola entre pestañas del mismo navegador (D-15)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -51,8 +51,8 @@ historia.
 
 **Como** administrador, **quiero** descargar las reservas **para** mis reportes.
 
-- Alcance §3.15 · Spec [`panel-del-dia.md`](../specs/panel-del-dia.md) · **Estado:** parcial (exporta todas; falta
-  elegir el rango de fechas)
+- Alcance §3.15 · Specs [`panel-del-dia.md`](../specs/panel-del-dia.md) y [`administracion.md`](../specs/administracion.md) · **Estado:** hecha (cada tabla filtra
+  por «Desde» y «Hasta» y exporta lo filtrado o todo, en Excel, CSV o PDF)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ egresado **para** mantener las cuentas al día sin perder el control de la decis
 **Como** administrador, **quiero** un panel claro, con cada cifra enlazada a su detalle y con tablas que escalen a miles de
 artículos, **para** trabajar en él a diario sin buscar dónde está cada cosa.
 
-- Alcance §3.12 · Spec [`administracion.md`](../specs/administracion.md) · **Estado:** hecha en la demo (pedido del cliente del 13 de diciembre)
+- Alcance §3.12 · Spec [`administracion.md`](../specs/administracion.md) · **Estado:** hecha en la demo (pedido del autor del 13 de diciembre, no del cliente)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

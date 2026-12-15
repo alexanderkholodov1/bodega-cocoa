@@ -5,8 +5,8 @@
 **Como** estudiante, profesor o administrador, **quiero** entrar con mi correo de la USFQ y mi contraseña **para** ver
 lo que me corresponde a mi perfil.
 
-- Alcance §3.1 · Reglas 1, 2 · Spec [`entrar.md`](../specs/entrar.md) · **Estado:** parcial (sin backend: la contraseña
-  no se comprueba)
+- Alcance §3.1 · Reglas 1, 2 · Spec [`entrar.md`](../specs/entrar.md) · **Estado:** hecha en el código y probada en el proyecto
+  real (Firebase Auth); apagada en la demo, que entra con un clic (D-15)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ lo que me corresponde a mi perfil.
 
 **Como** usuario, **quiero** pedir una contraseña nueva desde la página **para** no depender de la bodega.
 
-- Alcance §3.1 · Spec [`entrar.md`](../specs/entrar.md) · **Estado:** parcial (el mensaje aparece; el correo no se envía)
+- Alcance §3.1 · Spec [`entrar.md`](../specs/entrar.md) · **Estado:** hecha con cuentas reales (Firebase envía el enlace); en la demo solo aparece el mensaje (D-15)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

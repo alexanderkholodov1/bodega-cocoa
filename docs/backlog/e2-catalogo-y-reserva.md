@@ -48,8 +48,8 @@ la bodega la rechace.
 **Como** estudiante, **quiero** saber si otra persona se llevó la última unidad antes de que yo enviara **para** elegir
 otra fecha u otro equipo.
 
-- Alcance §3.6 · Regla 10 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** parcial (se comprueba en el
-  navegador; falta el servidor)
+- Alcance §3.6 · Regla 10 · Spec [`reserva.md`](../specs/reserva.md) · **Estado:** hecha con cuentas reales (transacción de
+  Firestore, reglas probadas con `npm run probar-reglas`; las reglas aún no cruzan lo apartado con las reservas, D-19); en la demo se comprueba en el navegador (D-15)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ el equipo.
 **Como** estudiante, **quiero** ver las fotos, lo que incluye y un calendario de disponibilidad **para** elegir fechas
 en las que esté libre.
 
-- Alcance §3.4 · **Estado:** pendiente
+- Alcance §3.4 · Spec [`ficha.md`](../specs/ficha.md) · **Estado:** hecha
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ en las que esté libre.
 reservar lo que de verdad hay y no una lista de ejemplo.
 
 - Alcance §3.3, §3.16 · Reglas 5, 6, 8 · Fuente C · Spec [`catalogo-del-curso.md`](../specs/catalogo-del-curso.md) ·
-  **Estado:** hecha (con el catálogo demo del curso)
+  **Estado:** hecha (con el catálogo completo del curso, desde el 15 de diciembre)
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |

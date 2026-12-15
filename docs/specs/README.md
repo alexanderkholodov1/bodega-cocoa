@@ -1,6 +1,6 @@
 # Specs
 
-Una spec por cada funcionalidad implementada en el prototipo. Cada una dice de qué historias sale, cómo se comporta,
+Una spec por cada funcionalidad implementada en la aplicación. Cada una dice de qué historias sale, cómo se comporta,
 qué datos usa, en qué parte del código vive y cómo se verifica.
 
 | Spec | Historias | Pantalla |
@@ -21,9 +21,9 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [ficha.md](ficha.md) | §3.4 | Catálogo, «Ver ficha y fechas» |
 | [portada.md](portada.md) | (presentación al cliente) | `index.html` |
 
-**Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el del curso desde Firestore o,
-sin emulador, el inventado de la demo ([catalogo-del-curso.md](catalogo-del-curso.md)). Lo demás (usuarios, reservas y
-la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v3:<fuente>`. Se siembra al primer
+**Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el catálogo completo del curso desde Firestore
+([catalogo-del-curso.md](catalogo-del-curso.md)); si no responde, el portal lo dice y no inventa artículos. Lo demás (usuarios, reservas y
+la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v4:<fuente>`. Se siembra al primer
 uso desde `prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas
 del mismo navegador se actualizan entre sí con el evento `storage`. Las personas y las reservas son inventadas; los
 artículos, sus números de activo y sus series son los del catálogo del curso cuando sale de Firebase.
