@@ -891,3 +891,6 @@ h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
 .scanrow .scan-in { flex-wrap: nowrap; gap: .6rem; } .scanrow .scan-in input { flex: 1 1 8ch; min-width: 6ch; }
 .scanrow .scan-in .btn-3 { flex: none; white-space: nowrap; }
 @media (max-width: 640px) { .scanrow { grid-template-columns: minmax(0, 1fr); } .scanrow .scan-in { flex-wrap: wrap; } }
+.login-real { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--rule-strong); } .login-real input:disabled { background: var(--sunk); cursor: not-allowed; }
+.soporte ul { margin: 0 0 var(--g2); padding-left: 1.2em; } .soporte li { margin: 4px 0; } .cajon-aj { display: grid; gap: 8px; }
+footer.site .link { font: inherit; color: inherit; text-decoration: underline; padding: 0; background: none; border: 0; cursor: pointer; }

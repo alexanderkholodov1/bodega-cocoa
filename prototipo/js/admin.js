@@ -495,6 +495,7 @@ function form(kind, id, f, el) {
       const e = { name, area: String(f.get('area') || '').trim() || item(id).area, desc: String(f.get('desc') || '').trim() };
       if (f.has('cat')) { e.cat = f.get('cat'); }
       if (f.has('who')) e.who = f.get('who');
+      if (f.has('maxPcsEstudiante')) e.maxPcsEstudiante = Math.max(1, Math.round(+f.get('maxPcsEstudiante') || 1));
       if (f.has('includes')) e.includes = String(f.get('includes')).split('\n').map(x => x.trim()).filter(Boolean);
       s.inv.edits = { ...s.inv.edits, [id]: { ...(s.inv.edits[id] || {}), ...e } };
       return persistirInv('Guardado. El catálogo ya muestra los cambios.'); }

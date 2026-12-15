@@ -270,7 +270,7 @@ function perfilView() {
   return PG.cabeza('Mi perfil', `${ROL_T[u.role] || u.role} · ${esc(u.email)}`, `<button class="btn-2" data-act="logout">Cambiar de cuenta</button>`) + `<div class="dt-main">${kp}
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
       <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
-      <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button></div></form></div></section></div>
+      <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button><button type="button" class="btn-3" data-completa="Reservar y recibir avisos por WhatsApp" data-completa-d="Un asistente en WhatsApp para reservar, ver tus reservas y recibir los recordatorios. Mientras tanto, los avisos llegan a tu correo.">Reservar por WhatsApp</button></div></form></div></section></div>
     <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
       ${admin ? `<section class="dc"><header><h2>Tu cuenta en el panel</h2></header><div class="dc-b"><p class="small">Ahí ves tu historial y lo que otros administradores ven de tu cuenta.</p><div class="grupo"><a class="btn-3" href="${Rt.href('cuenta', u.id)}">Ver en Cuentas</a></div></div></section>` : ''}</aside></div></div>`;
 }
@@ -650,7 +650,9 @@ function loginView() {
       ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${forgotSent ? `<p class="ok" role="status">Te enviamos un enlace a tu correo para crear una contraseña nueva.</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
       <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
       ${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
-      ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : ''}
+      ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : `<p class="or"><span>o con tu correo institucional</span></p>
+    <div class="login-real candado"><label>Correo<input type="email" disabled placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input type="password" disabled></label>
+      <button type="button" class="btn wide" data-completa="Entrar con tu correo institucional">Entrar</button><button type="button" class="link" data-completa="Recuperar la contraseña sin pedirla a la bodega">¿Olvidaste tu contraseña?</button></div>`}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();

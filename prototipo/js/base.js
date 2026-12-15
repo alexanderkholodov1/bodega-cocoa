@@ -114,7 +114,7 @@ export function abrirMenu() {
     : `<a href="${x.h}" ${x.actual ? 'aria-current="page"' : ''}>${x.t}${x.n ? ` <span class="count">${x.n}${x.q ? ` ${x.q}` : ''}</span>` : ''}</a>`;
   dMenu.innerHTML = `<div class="cajon-in"><header><b>${titulo}</b><button type="button" class="icon-btn" data-cerrar-menu aria-label="Cerrar el menú"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header>
     ${nav.length ? `<nav class="cajon-nav" aria-label="Ir a">${nav.map(enlace).join('')}</nav>` : ''}
-    <div class="cajon-aj"><button type="button" class="btn-2 wide" data-abrir-ajustes>Ajustes</button></div>
+    <div class="cajon-aj"><button type="button" class="btn-2 wide" data-abrir-ajustes>Ajustes</button><button type="button" class="btn-3 wide" data-abrir-soporte>Soporte técnico</button></div>
     ${cuenta.length ? `<nav class="cajon-nav cajon-cta" aria-label="Tu cuenta">${cuenta.map(enlace).join('')}</nav>` : ''}</div>`;
   abrir(dMenu); document.getElementById('menu')?.setAttribute('aria-expanded', 'true');
   dMenu.addEventListener('close', () => document.getElementById('menu')?.setAttribute('aria-expanded', 'false'), { once: true });
@@ -170,7 +170,19 @@ export function versionCompleta(que, mientras = '') {
     <div class="row grupo"><a class="btn" href="${AUTOR.linkedin}" target="_blank" rel="noopener">Hablar con ${AUTOR.nombre.split(' ')[0]}</a><button class="btn-3" value="ok">Seguir viendo</button></div></form>`;
   abrir(dCompleta); dCompleta.querySelector('.btn').focus();
 }
+// Soporte técnico: quién hizo la plataforma y cómo pedirle ayuda (pasar los datos del sistema anterior, ajustes, algo
+// que no funciona). Está en el menú de todas las páginas.
+let dSoporte;
+export function abrirSoporte() {
+  if (!dSoporte) { dSoporte = document.createElement('dialog'); dSoporte.id = 'soporte'; dSoporte.className = 'ventana'; dSoporte.setAttribute('aria-label', 'Soporte técnico'); document.body.append(dSoporte); }
+  dSoporte.innerHTML = `<form method="dialog" class="modal-in soporte"><p class="completa-et">Soporte técnico</p><h3>${AUTOR.nombre}</h3>
+    <p>Diseñó y construyó la plataforma de la Bodega COCOA. Escríbele para:</p>
+    <ul><li>Pasar en un solo paso los datos del sistema anterior: inventario, cuentas e historial.</li><li>Ajustar la plataforma a cómo trabaja la bodega.</li><li>Avisar de algo que no funciona como esperabas.</li></ul>
+    <div class="row grupo"><a class="btn" href="${AUTOR.linkedin}" target="_blank" rel="noopener">Escribirle en LinkedIn</a><a class="btn-3" href="${AUTOR.portafolio}" target="_blank" rel="noopener">Ver su portafolio</a><button class="btn-3" value="ok">Cerrar</button></div></form>`;
+  if (dMenu?.open) cerrar(dMenu); abrir(dSoporte); dSoporte.querySelector('.btn').focus();
+}
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-abrir-soporte]')) { e.preventDefault(); return abrirSoporte(); }
   const c = e.target.closest('[data-completa]'); if (c) { e.preventDefault(); return versionCompleta(c.dataset.completa, c.dataset.completaD || ''); }
   if (e.target.closest('[data-abrir-ajustes]')) return abrirAjustes();
   if (e.target.closest('[data-cerrar-ajustes]')) return cerrar(dAjustes);

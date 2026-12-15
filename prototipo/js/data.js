@@ -117,7 +117,9 @@ export function seedUsers() {
     { id: 'u-luc', since: '2018-01-22', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, calificaciones: [], incidents: [] },
     { id: 'u-adm1', since: '2020-02-03', name: 'Paula Andrade', role: 'admin', email: 'pandrade@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
     { id: 'u-adm2', since: '2022-08-01', name: 'Jorge Cevallos', role: 'admin', email: 'jcevallos@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
-    ...generadas(),
+    // las 4 últimas cuentas se crearon hace pocos días y todavía no cambian la contraseña del correo de bienvenida
+    ...generadas().map((u, i, a) => { const k = a.length - i; if (k > 4) return u; const enviada = Date.now() - (k * 2 - 1) * 864e5;
+      return { ...u, since: new Date(enviada).toISOString().slice(0, 10), calificaciones: [], incidents: [], stars: 5, clave: { estado: 'pendiente', enviada } }; }),
   ];
 }
 
