@@ -340,8 +340,8 @@ function studentView() {
   if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
-      ${qrAprobar(r)}
-      <div class="row grupo"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
+      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div>
+      ${qrAprobar(r)}</div></div>`; }
   const d = catalogoDatos(), { f } = d, list = d.lista.slice(0, f.n);
   const inCart = id => c.lines.find(l => l.itemId === id);
   const cards = list.map(it => {
@@ -388,8 +388,8 @@ function studentView() {
 }
 
 // Cuántas computadoras de un espacio elige esta cuenta: el profesor, las que quiera o el espacio completo; el estudiante,
-// las que diga el espacio (pcsEstudiante, 1 si no lo dice)
-const topePcs = (it, u = me()) => u.role === 'profesor' ? Infinity : Math.max(1, it.pcsEstudiante ?? 1);
+// las que diga el espacio (maxPcsEstudiante, 1 si no lo dice)
+const topePcs = (it, u = me()) => u.role === 'profesor' ? Infinity : Math.max(1, it.maxPcsEstudiante ?? 1);
 const topePcsTxt = it => { const n = topePcs(it, { role: 'estudiante' }); return n === 1 ? 'Una computadora por estudiante' : `Hasta ${n} computadoras por estudiante`; };
 const soloProf = it => it.who === 'profesores' && me().role !== 'profesor';
 
@@ -419,7 +419,7 @@ function cartView() {
       return `<li class="${errE ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
         ${soloProf(it) ? '' : it.pcs ? `<p class="small">${tope === Infinity ? 'Elige las computadoras, o todo el espacio:' : tope === 1 ? 'Elige la computadora que vas a usar (una por estudiante):' : `Elige hasta ${tope} computadoras:`}</p>
           <div class="pcs" role="group" aria-label="Computadoras de ${esc(it.name)}">${it.pcs.map(p => `<button class="code" name="pc-${esc(it.id)}-${p}" data-act="pc" data-sp="${it.id}" data-id="${p}" aria-pressed="${l.pcs.includes(p)}" aria-label="Computadora ${p}${taken.has(p) ? ', ocupada' : ''}" ${taken.has(p) ? 'disabled title="Ocupada"' : ''}>${p.slice(3)}</button>`).join('')}</div>
-          ${tope === Infinity && libres.length ? `<div class="grupo"><button class="btn-3 sm" name="pcs-todas-${esc(it.id)}" data-act="pcs-todas" data-sp="${it.id}">${todas ? 'Quitar todas' : `Todo el espacio (${libres.length} libres)`}</button></div>` : ''}` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}
+          ${tope === Infinity && libres.length ? `<div class="grupo"><button class="btn-3 sm" name="pcs-todas-${esc(it.id)}" data-act="pcs-todas" data-sp="${it.id}">${todas ? 'Quitar todas' : 'Todo el espacio'}</button></div>` : ''}` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}
         ${errE ? `<p class="err" role="alert">${esc(errE)}</p>` : ''}</li>`; }
     const free = freeCount(it, c.from, c.to), short = l.qty > free;
     return `<li class="${short ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
@@ -490,7 +490,7 @@ function abrirFechas() {
   const c = S.cart;
   RG = { a: medianoche(c.from), b: medianoche(c.to), ta: hm(c.from), tb: hm(c.to), paso: 'retiro', foco: medianoche(c.from) };
   RG.mes = new Date(new Date(RG.a).getFullYear(), new Date(RG.a).getMonth(), 1);
-  let d = $('#fechas'); if (!d) { d = document.createElement('dialog'); d.id = 'fechas'; d.className = 'ventana'; d.setAttribute('aria-labelledby', 'fechas-t'); document.body.append(d); }
+  let d = $('#fechas'); if (!d) { d = document.createElement('dialog'); d.id = 'fechas'; d.className = 'ventana'; d.setAttribute('aria-labelledby', 'fechas-t'); d.innerHTML = '<div class="modal-in rango"></div>'; document.body.append(d); }
   dibujarFechas(); BA.abrir(d); d.querySelector('.rg-d[tabindex="0"]')?.focus();
 }
 // Lo que se sabe de un día: si se puede elegir y, con algo en la reserva, si todo está libre
@@ -514,15 +514,16 @@ function dibujarFechas() {
   // lo que no alcanza en esas fechas, para decirlo antes de usarlas
   const faltan = err ? [] : S.cart.lines.filter(l => item(l.itemId).type !== 'espacio' && freeCount(item(l.itemId), desde, hasta) < l.qty).map(l => `${item(l.itemId).name} (quedan ${freeCount(item(l.itemId), desde, hasta)})`);
   const hoyMes = new Date(); hoyMes.setDate(1); hoyMes.setHours(0, 0, 0, 0);
-  d.innerHTML = `<div class="modal-in rango">
+  // solo cambia el contenido: la ventana no vuelve a entrar con su movimiento en cada toque
+  d.firstElementChild.innerHTML = `
     <header><h3 id="fechas-t">Fechas de tu reserva</h3><p class="small" aria-live="polite">${RG.paso === 'retiro' ? 'Toca el día de retiro.' : 'Ahora toca el día de devolución (o el mismo día).'}</p></header>
     <div class="rg-nav"><button type="button" class="icon-btn" data-rg="ant" aria-label="Mes anterior" ${+RG.mes <= +hoyMes ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
-      <b>${MESES_L[RG.mes.getMonth()]} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+      <b>${MESES_L[RG.mes.getMonth()].replace(/^./, x => x.toUpperCase())} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
     ${mesRango({ mes: RG.mes, desde: RG.a, hasta: RG.b, foco: RG.foco, dia: diaRango })}
     <p class="leyenda rg-ley"><span><i class="rg-i-sel"></i>tus fechas</span>${S.cart.lines.length ? '<span><i class="rg-i-falta"></i>algo de tu reserva no está libre</span>' : ''}<span>De lunes a viernes, hasta el ${new Date(`${FIN_SEMESTRE}T12:00`).getDate()} de ${MESES_L[new Date(`${FIN_SEMESTRE}T12:00`).getMonth()]}, fin del semestre</span></p>
-    <div class="rg-horas">${sel('rg-ta', TIMES, RG.ta, `Retiro <small>${day(desde)}</small>`)}${sel('rg-tb', horasDev, RG.tb, `Devolución <small>${day(hasta)}</small>`)}</div>
-    ${err ? `<p class="err" role="alert">${esc(err)}</p>` : faltan.length ? `<p class="warn" role="status">En esas fechas no alcanza: ${esc(faltan.join(', '))}. Puedes usarlas y bajar la cantidad.</p>` : `<p class="small" role="status">Retiro ${dayLong(desde)}, ${hm(desde)} · devolución ${dayLong(hasta)}, ${hm(hasta)}</p>`}
-    <div class="row grupo"><button type="button" class="btn" data-rg="ok" ${err ? 'disabled' : ''}>Usar estas fechas</button><button type="button" class="btn-3" data-rg="no">Cancelar</button></div></div>`;
+    <div class="rg-horas">${sel('rg-ta', TIMES, RG.ta, `<span>Hora de retiro <small>${day(desde)}</small></span>`)}${sel('rg-tb', horasDev, RG.tb, `<span>Hora de devolución <small>${day(hasta)}</small></span>`)}</div>
+    ${err ? `<p class="err" role="alert">${esc(err)}</p>` : faltan.length ? `<p class="warn" role="status">En esas fechas no alcanza: ${esc(faltan.join(', '))}. Puedes usarlas y bajar la cantidad.</p>` : `<p class="small" role="status">Retiro ${when(desde)} · devolución ${when(hasta)}</p>`}
+    <div class="row grupo"><button type="button" class="btn" data-rg="ok" ${err ? 'disabled' : ''}>Usar estas fechas</button><button type="button" class="btn-3" data-rg="no">Cancelar</button></div>`;
 }
 function elegirDiaRango(t) {
   if (RG.paso === 'retiro' || t < RG.a) { RG.a = RG.b = t; RG.paso = 'devolucion'; }
@@ -552,6 +553,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   const dia = e.target.closest?.('#fechas [data-rg-dia]'); if (!dia || !RG) return;
+  const [y, m, dd] = dia.dataset.rgDia.split('-').map(Number); RG.foco = +new Date(y, m - 1, dd);
   const mov = { ArrowLeft: [-1], ArrowRight: [1], ArrowUp: [-7], ArrowDown: [7], PageUp: [0, -1], PageDown: [0, 1],
     Home: [-((new Date(RG.foco).getDay() + 6) % 7)], End: [6 - ((new Date(RG.foco).getDay() + 6) % 7)] }[e.key];
   if (!mov) return; e.preventDefault(); moverFoco(...mov);

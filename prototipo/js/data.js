@@ -21,7 +21,7 @@ export const CATEGORIAS = [
 ];
 
 // Cada espacio dice quién lo reserva (who: 'profesores' | 'todos') y, si tiene computadoras, cuántas puede elegir un
-// estudiante (pcsEstudiante; sin el campo, 1). Los profesores eligen varias o el espacio completo. El administrador los
+// estudiante (maxPcsEstudiante; sin el campo, 1). Los profesores eligen varias o el espacio completo. El administrador los
 // configura; aquí van los valores de la bodega (reunión del 15 de diciembre: el H104 es solo para profesores).
 export function seedItems() {
   return [
@@ -67,7 +67,7 @@ export function seedItems() {
       desc: 'Cabina tratada con cuatro micrófonos y consola.', who: 'todos', includes: [] },
     { id: 'lab', name: 'Laboratorio MS-204', cat: 'espacios', area: 'Espacio', type: 'espacio', alt: 'Computadora iMac del laboratorio',
       desc: 'Laboratorio de edición. Se reserva junto con la computadora exacta que vas a usar; las computadoras se devuelven a cualquier hora.',
-      who: 'todos', pcs: Array.from({ length: 16 }, (_, i) => `PC-${String(i + 1).padStart(2, '0')}`), pcsEstudiante: 1, anyReturn: true, includes: [] },
+      who: 'todos', pcs: Array.from({ length: 16 }, (_, i) => `PC-${String(i + 1).padStart(2, '0')}`), maxPcsEstudiante: 1, anyReturn: true, includes: [] },
     { id: 'sonido', name: 'Sala de sonido', cat: 'espacios', area: 'Espacio', type: 'espacio', img: null,
       desc: 'Sala de mezcla y grabación de efectos.', who: 'profesores', includes: [] },
     { id: 'h104', name: 'Aula H104', cat: 'espacios', area: 'Espacio', type: 'espacio', img: null,
