@@ -10,9 +10,9 @@ Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya
 |---|---|
 | Cuentas con correo institucional, activación, recuperación de contraseña | Funciona en el proyecto real, detrás de `CUENTAS_REALES = false` |
 | Reservas, aprobación, retiro, devolución, estados | Funciona con cuentas reales |
-| Inventario del administrador | Se guarda en Firebase (`inventario/actual`, `inventario-fotos/`): probado de punta a punta en el emulador, **reglas sin desplegar** |
+| Inventario del administrador | Se guarda en Firebase (`inventario/actual`, `inventario-fotos/`): probado de punta a punta en el emulador, reglas **desplegadas al proyecto real el 14 de diciembre** |
 | Redacción de los 8 correos (reglas 26 a 29) | Hecha: `prototipo/js/correos.js`, la misma que usa el servidor; cada aviso trae enlaces para aprobar (con confirmación), ver detalles y rechazar |
-| Reglas del reloj (cancelar sola, no retirada, vencida, recordatorios) | Hechas y probadas como funciones: `prototipo/js/reloj.js`. Las ejecuta el servidor de avisos (`servidor/`), probado contra el emulador; **falta instalarlo con tu cuenta** (ver «B») |
+| Reglas del reloj (cancelar sola, no retirada, vencida, recordatorios) | Hechas y probadas como funciones: `prototipo/js/reloj.js`. Las ejecuta el servidor de avisos (`servidor/`), probado contra el emulador; el proyecto de Apps Script «Bodega COCOA · Avisos» está creado y autorizado con la cuenta del dueño (14 de diciembre); **falta solo `instalarReloj()`**, el día que se enciendan las cuentas reales (ver «B») |
 | Espacios y laboratorios con cuentas reales | El administrador los crea desde «Inventario» (tipo «Espacio»); antes eran solo de la demo (D-15) |
 
 ## Paso a paso
@@ -62,7 +62,7 @@ el portal. Lo que se construyó está en `servidor/` y `scripts/` (`npm run cons
 |---|---|---|
 | Lógica de los avisos y de las reglas 18, 23, 25 y 28 sobre Firestore | **Probada** (27 comprobaciones) | `npm run probar-avisos` contra el emulador, con datos inventados: manda 6 avisos exactos, cancela sola la que nadie respondió, marca no retirada y vencida, libera lo apartado, bloquea la cuenta y baja el puntaje; una segunda vuelta no repite nada |
 | El archivo de Apps Script ejecutado como allá (síncrono, con los servicios de Google simulados) | **Probado** | La misma prueba lo corre en un contexto aislado |
-| Que la cuenta de Google del dueño puede leer y escribir Firestore **saltándose las reglas** (rol de Cloud Datastore) | **Sin probar contra el proyecto real**: pide tu cuenta | Lo comprueba la función `probarPermiso()`, una vez (paso 5 abajo). La documentación de Firebase solo lo dice con certeza de las cuentas de servicio; con la cuenta de una persona es lo habitual pero no está escrito. **Si da 403**, el plan B sigue siendo gratis: un usuario «robot» de Firebase Auth con reglas propias |
+| Que la cuenta de Google del dueño puede leer y escribir Firestore **saltándose las reglas** | **Probado el 14 de diciembre de 2026** contra el proyecto real | `probarPermiso()` respondió «Permiso correcto: se lee Firestore con la cuenta del dueño» |
 | Que los correos lleguen a `@usfq.edu.ec` y no a spam | **Sin probar**: pide tu cuenta | `correoDePrueba()` a tu propio correo y a uno institucional (paso 7) |
 | El reloj de 5 minutos | **Sin probar** hasta instalarlo | Google lo permite cada minuto (página de activadores de Apps Script) |
 
