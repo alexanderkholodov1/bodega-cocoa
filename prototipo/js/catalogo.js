@@ -60,7 +60,7 @@ export function desdeTablas(t) {
     // Algunos equipos están a la vez como unidades con serie y como stock: se cuentan solo por sus unidades, y se avisa
     let desc = limpio(p.description);
     if (units.length && qty) desc = `${desc ? `${desc} ` : ''}(El inventario también lo registra como ${qty} en stock sin serie; aquí se cuentan solo sus ${units.length} unidades con código.)`;
-    return { id: `p${p.id}`, name: p.name, cat: c?.slug || 'sin-categoria', area: c?.name || 'Sin categoría', type: units.length ? 'unidades' : 'cantidad',
+    return { id: `p${p.id}`, name: p.name, cat: c?.slug || 'sin-categoria', area: nombreCat(c?.name) || 'Sin categoría', type: units.length ? 'unidades' : 'cantidad',
       src: foto(p.id), alt: p.name, desc, brand: p.vendor, includes: [], units, qty };
   });
 
@@ -88,13 +88,16 @@ export function desdeTablas(t) {
 
   const usadas = new Set(productos.map(p => p.cat));
   const categorias = [...t.categories].filter(c => usadas.has(c.slug)).sort((a, b) => a.name.localeCompare(b.name, 'es'))
-    .map(c => ({ id: c.slug, name: c.name }));
+    .map(c => ({ id: c.slug, name: nombreCat(c.name) }));
   if (usadas.has('sin-categoria')) categorias.push({ id: 'sin-categoria', name: 'Sin categoría' });
   if (kits.length) categorias.push({ id: 'kits', name: 'Kits' });
   categorias.push({ id: 'espacios', name: 'Espacios' });
 
   return { fuente: 'firebase', categorias, items, cast: elenco(productos, kits) };
 }
+
+// «Default» es el nombre interno de la tienda web para lo que no se clasificó: en pantalla, «Otros»
+function nombreCat(n) { return n && /^default$/i.test(n.trim()) ? 'Otros' : n; }
 
 // Elige, para cada papel de las reservas de ejemplo, un artículo real con unidades suficientes
 function elenco(productos, kits) {

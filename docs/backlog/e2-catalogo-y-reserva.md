@@ -13,6 +13,10 @@ saber al instante si puedo reservarlo.
 | 2 | el catálogo abierto | elijo la categoría «Audio» | solo veo los artículos de audio |
 | 3 | 17 Meta Quest 2, uno en mantenimiento y uno dañado | miro su tarjeta | veo un solo artículo con «15 de 17 libres» (menos las apartadas en mis fechas) |
 | 4 | cambio la fecha de retiro o de devolución | suelto el control | la disponibilidad de todas las tarjetas se recalcula al instante |
+| 5 | soy profesor y busco un estudio | abro la pestaña «Espacios» | veo solo los espacios, con los de profesores marcados |
+| 6 | el catálogo de la bodega, con más de 500 artículos | lo abro | veo 24, las categorías con cuántos tiene cada una, y «Ver 24 más» |
+| 7 | una búsqueda y una categoría sin resultados | miro la lista | dice qué filtré y me ofrece ver todo |
+| 8 | un artículo sin foto | miro su tarjeta | veo el dibujo de lo que es (cámara, luz, cable…), no un recuadro vacío |
 
 ## H2.2 · Reservar varios artículos en una sola reserva
 

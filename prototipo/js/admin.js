@@ -6,6 +6,7 @@
 import { at, iso } from './data.js';
 import { redactar } from './correos.js';
 import { href, ir } from './ruta.js';
+import { calendario } from './disponibilidad.js';
 
 let X, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me;
 const st = () => X.S();
@@ -287,29 +288,22 @@ function cerrarDevolucion(r, falt) {
 // ---------- ficha del artículo con calendario de disponibilidad (§3.4) ----------
 function dlg(html) { const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}</div>`; d.classList.remove('cerrando'); if (!d.open) d.showModal(); }
 export function ficha(id) {
-  const it = item(id), now = Date.now(), esEsp = it.type === 'espacio';
-  const total = esEsp ? null : usable(it), dias = [];
-  for (let off = 0; dias.length < 20 && off < 40; off++) { const d = new Date(at(off, '12:00')); if (d.getDay() !== 0 && d.getDay() !== 6) dias.push({ off, d }); }
-  const celdas = dias.map(({ off, d }) => {
-    const from = at(off, '08:30'), to = at(off, '17:20'), pasada = from < now + 2 * 36e5;
-    let libre, lleno, txt;
-    if (esEsp && !it.pcs) { lleno = X.spaceTaken(it, from, to); libre = !lleno; txt = lleno ? 'Ocupado' : 'Libre'; }
-    else if (esEsp) { const ocup = X.pcsTaken(it, from, to).size, n = it.pcs.length - ocup; libre = n === it.pcs.length; lleno = n === 0; txt = `${n} de ${it.pcs.length}`; }
-    else { const f = freeCount(it, from, to); libre = f === total; lleno = f === 0; txt = lleno ? 'Sin unidades' : `${f} de ${total}`; }
-    return `<button class="cal-day ${lleno ? 'full' : libre ? 'free' : 'some'}" data-adm="cal-day" data-id="${esc(id)}" data-off="${off}" ${pasada || lleno ? 'disabled' : ''} aria-label="${day(from)} ${d.getDate()}: ${txt}">
-      <small>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}</small><b>${txt}</b></button>`;
-  });
-  const lead = (dias[0].d.getDay() + 6) % 7; // lunes = 0
-  dlg(`<div class="ficha"><div class="ficha-top">${photo(it)}<div><h3>${esc(it.name)}</h3><p class="small">${esc(it.area)} · ${TIPOS[it.type] || ''}${esEsp ? ` · ${it.who === 'profesores' ? 'solo profesores' : 'estudiantes y profesores'}` : ''}</p>
+  const it = item(id), esEsp = it.type === 'espacio', total = esEsp ? null : usable(it);
+  // Tocar un día lo elige para la reserva; un día sin cupo no se puede elegir
+  const cal = calendario(it, { spaceTaken: X.spaceTaken, pcsTaken: X.pcsTaken, freeCount, usable }, { semanas: 4,
+    celda: (d, info) => {
+      // se pide con 2 horas de aviso: un día cuyo retiro (09:00) ya no las tiene no se puede elegir
+      const sinAviso = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime() < Date.now() + 2 * 36e5;
+      return { etiqueta: 'button', attrs: `type="button" data-adm="cal-day" data-id="${esc(id)}" data-dia="${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}" ${info.lleno || sinAviso ? 'disabled' : ''}${sinAviso && !info.lleno ? ' title="Ya no se puede pedir para este día: las reservas se piden con 2 horas de aviso"' : ''}` }; } });
+  dlg(`<div class="ficha"><div class="ficha-top">${photo(it)}<div><h3>${esc(it.name)}</h3><p class="small">${esEsp ? 'Espacio' : `${esc(it.area)} · ${TIPOS[it.type] || ''}`}${esEsp ? ` · ${it.who === 'profesores' ? 'solo profesores' : 'estudiantes y profesores'}` : ''}</p>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}${it.includes?.length ? `<p class="small"><b>Incluye:</b> ${it.includes.map(esc).join(' · ')}</p>` : ''}
       ${!esEsp ? `<p class="avail">${squares(freeCount(it, X.S().cart.from, X.S().cart.to), total)}<span>${freeCount(it, X.S().cart.from, X.S().cart.to)} de ${total} libres para las fechas de tu reserva</span></p>` : ''}</div></div>
-    <h4>Disponibilidad de los próximos días</h4><p class="small">Cada día cuenta el horario de la bodega, de 08:30 a 17:20. Toca un día para reservar ese día.</p>
-    <div class="cal" role="group" aria-label="Calendario de ${esc(it.name)}">${'<span></span>'.repeat(lead)}${celdas.join('')}</div>
-    <small class="legend"><i class="c-free"></i>todo libre <i class="c-some"></i>quedan algunas <i class="c-full"></i>sin cupo</small>
+    <h4>Disponibilidad de las próximas cuatro semanas</h4><p class="small">Cada día cuenta el horario de la bodega, de 08:30 a 17:20. Toca un día para reservar ese día.</p>
+    ${cal}
     <div class="row noprint"><button class="btn-3" data-act="close">Cerrar</button></div></div>`);
 }
-function elegirDia(id, off) {
-  const s = st(), c = s.cart; c.from = at(+off, '09:00'); c.to = at(+off, '17:00');
+function elegirDia(id, dia) {
+  const [y, m, dd] = dia.split('-').map(Number), s = st(), c = s.cart; c.from = new Date(y, m - 1, dd, 9, 0).getTime(); c.to = new Date(y, m - 1, dd, 17, 0).getTime();
   if (!c.lines.some(l => l.itemId === id)) { const it = item(id); c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 }); }
   s.page = 'catalogo'; const d = $('#modal'); d.open && d.close();
   save(); update('big'); toast(`Elegiste ${day(c.from)}, de 09:00 a 17:00, con ${item(id).name} en tu reserva. Cambia las horas arriba si hace falta.`);
@@ -357,7 +351,7 @@ function act(a, id, b) {
     case 'e-add': { const v = $('[name=e-add]')?.value; if (!v) return; const e = ui.edit, r = s.res.find(x => x.id === e.id), l = { itemId: v, qty: 1, units: [] }; ajustarUnidades(r, l, e); e.lines.push(l); e.err = ''; return update(); }
     // ficha
     case 'ficha': return ficha(id);
-    case 'cal-day': return elegirDia(id, b.dataset.off);
+    case 'cal-day': return elegirDia(id, b.dataset.dia);
   }
 }
 

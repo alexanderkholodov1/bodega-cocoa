@@ -6,6 +6,7 @@ import { tabla } from './tabla.js';
 import * as E from './exportar.js';
 import { cabeza, accionesRapidas, bucket } from './paginas.js';
 import * as AD from './admin.js';
+import { calendario } from './disponibilidad.js';
 
 let X;
 export const init = ctx => { X = ctx; };
@@ -137,12 +138,8 @@ export function articuloView(id) {
   if (!it) return cabeza('Artículo no encontrado', `No existe «${esc(id)}» en el inventario.`, `<a class="btn" href="${href('inventario')}">Volver al inventario</a>`);
   const c = cifras(it, ocu), cat = CAT.categorias.find(k => k.id === it.cat);
   const mias = s.res.filter(r => r.lines.some(l => l.itemId === id) || r.spaces.some(sp => sp.itemId === id));
-  const hoy = new Date(); const dias = []; for (let off = 0; dias.length < 15 && off < 40; off++) { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + off); if (d.getDay() !== 0 && d.getDay() !== 6) dias.push(d); }
-  const disp = dias.map(d => { const f = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8, 30).getTime(), t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17, 20).getTime(); let libre, lleno, txt;
-    if (it.type === 'espacio' && !it.pcs) { lleno = X.spaceTaken(it, f, t); libre = !lleno; txt = lleno ? 'Ocupado' : 'Libre'; }
-    else if (it.type === 'espacio') { const n = it.pcs.length - X.pcsTaken(it, f, t).size; libre = n === it.pcs.length; lleno = n === 0; txt = `${n}/${it.pcs.length}`; }
-    else { const fr = X.freeCount(it, f, t), tot = X.usable(it); libre = fr === tot; lleno = fr === 0; txt = `${fr}/${tot}`; }
-    return `<a class="cal-d ${lleno ? 'full' : libre ? 'free' : 'some'}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}" title="${txt} libres"><small>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()} ${MES3[d.getMonth()]}</small><b>${txt}</b></a>`; }).join('');
+  // Tocar un día abre ese día en el calendario de la bodega
+  const disp = calendario(it, X, { semanas: 4, celda: d => ({ etiqueta: 'a', attrs: `href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"` }) });
   const unidades = (it.units || []);
   const dU = { id: 'art-unidades', pref: 'u_', titulo: `Unidades de ${it.name}`, archivo: `unidades-${id}`, filas: unidades, clave: u => u.code, tam: 10, orden: 'codigo', placeholder: 'Buscar una unidad', buscar: u => `${u.code} ${u.serial || ''}`,
     cols: [{ k: 'codigo', t: 'Código', fija: true, v: u => `<span class="mono"><b>${esc(u.code)}</b></span>`, s: u => u.code },
@@ -168,7 +165,7 @@ export function articuloView(id) {
     <header class="big pg"><h1>${esc(it.name)}</h1>${it.hidden ? '<span class="pill mute">Retirado del catálogo</span>' : '<span class="pill ok">Publicado</span>'}<p>${esc(cat?.name || '')} · ${esc(it.area)} · ${tipoT[it.type] || ''}</p>
       <span class="pg-act">${it.hidden ? `<button class="btn" data-adm="inv-show" data-id="${esc(it.id)}">Publicar de nuevo</button>` : `<button class="btn-2" data-adm="inv-hide" data-id="${esc(it.id)}">Retirar del catálogo</button>`}<button class="btn-3" data-art-pdf="${esc(it.id)}">Ficha (PDF)</button></span></header>
     ${AD.ui.reasign ? AD.reasignView(AD.ui.reasign) : ''}<div class="dt-main">${kp}
-    <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Disponibilidad de los próximos días</h2><a class="d-all" href="${href('calendario')}">Calendario →</a></header><div class="dc-b"><div class="cal-strip">${disp}</div><small class="legend"><i class="c-free"></i>todo libre <i class="c-some"></i>quedan algunas <i class="c-full"></i>sin cupo · toca un día para verlo</small></div></section>
+    <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Disponibilidad de las próximas cuatro semanas</h2><a class="d-all" href="${href('calendario')}">Calendario →</a></header><div class="dc-b"><p class="small">Toca un día para verlo en el calendario.</p>${disp}</div></section>
       ${unidades.length ? tabla(dU) : ''}${tabla(dR)}</div>
       <aside class="dt-side"><section class="dc"><div class="dc-b art-top2">${photo(it)}${it.desc ? `<p>${esc(it.desc)}</p>` : ''}${it.includes?.length ? `<p class="small"><b>Incluye:</b> ${it.includes.map(esc).join(' · ')}</p>` : ''}${qty}</div></section>
         <section class="dc"><header><h2>Editar</h2></header><div class="dc-b">${form}${agregar}</div></section></aside></div></div>`;

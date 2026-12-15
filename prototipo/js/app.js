@@ -13,6 +13,7 @@ import * as T from './tabla.js';
 import * as PG from './paginas.js';
 import * as GE from './gestion.js';
 import * as BA from './base.js';
+import { icono, tipoDe, dibujo } from './iconos.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -101,16 +102,16 @@ function squares(free, total) {
   const n = total;
   return `<span class="sq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < free ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-// Una foto que no carga (la carpeta de fotos no está, el enlace venció) se cambia por el recuadro neutro: nunca un ícono roto.
+// Solo fotos reales de la bodega (las del catálogo del curso). Lo que no tiene foto, o cuya foto no carga, muestra el ícono
+// dibujado de lo que es (iconos.js): nunca una foto de stock, un recuadro gris vacío ni un ícono roto.
 const FOTOS_ROTAS = new Set();
-const photo = (it, cls = '') => { const src = it.src ? it.src : it.img ? `img/${it.img}` : '';
-  return src && !FOTOS_ROTAS.has(src)
-    ? `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
-    : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`; };
+const photo = (it, cls = '') => it.src && !FOTOS_ROTAS.has(it.src)
+  ? `<img class="ph ${cls}" src="${esc(it.src)}" alt="${esc(it.alt || it.name)}" loading="lazy" width="960" height="720" data-ico="${tipoDe(it)}">`
+  : icono(it, cls);
 document.addEventListener('error', e => {
   const i = e.target; if (!(i instanceof HTMLImageElement) || !i.classList.contains('ph')) return;
   FOTOS_ROTAS.add(i.getAttribute('src'));
-  const d = document.createElement('div'); d.className = i.className.replace('ph', 'ph ph-none'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${i.alt}, sin foto todavía`); d.innerHTML = '<small>Foto de la bodega, pronto</small>'; i.replaceWith(d);
+  const d = document.createElement('div'); d.className = i.className.replace('ph', 'ph ph-ico'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${i.alt}, sin foto`); d.innerHTML = dibujo(i.dataset.ico); i.replaceWith(d);
 }, true);
 const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
 
@@ -279,7 +280,45 @@ const TIMES = (() => { const out = []; for (let m = 8 * 60 + 30; m <= 17 * 60 + 
 const dateIn = t => iso(new Date(t));
 const timeSel = (name, t) => `<select name="${name}" aria-label="Hora">${TIMES.map(x => `<option ${x === hm(t) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 // enviada: la reserva recién creada en Firebase, hasta que el listener la traiga a S.res
-let cat = 'todo', query = '', sent = null, enviada = null, errors = {};
+let sent = null, enviada = null, errors = {};
+// ---------- catálogo: pestañas Equipos y Espacios, filtros con conteos, 24 a la vez ----------
+// Todo vive en la dirección (#/catalogo?vista=espacios&cat=grip&q=lente&libres=1&n=48): se puede enlazar, y «Volver»
+// regresa al mismo punto.
+const POR_PAGINA = 24;
+const sinTildes = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const QUIEN = { profesores: 'Solo profesores', todos: 'Estudiantes y profesores' };
+function filtrosCat() {
+  const q = Rt.R.q;
+  return { vista: q.get('vista') === 'espacios' ? 'espacios' : 'equipos', cat: q.get('cat') || '', quien: q.get('quien') || '', texto: q.get('q') || '',
+    libres: q.get('libres') === '1', n: Math.max(POR_PAGINA, Math.ceil((+q.get('n') || POR_PAGINA) / POR_PAGINA) * POR_PAGINA) };
+}
+const hrefCat = cambios => { const f = filtrosCat(), p = { vista: f.vista === 'espacios' ? 'espacios' : '', cat: f.cat, quien: f.quien, q: f.texto, libres: f.libres ? 1 : '', ...cambios };
+  return Rt.href('catalogo', null, p); };
+function libreEnFechas(it) {
+  const c = S.cart;
+  if (it.type === 'espacio') return it.pcs ? pcsTaken(it, c.from, c.to).size < it.pcs.length : !spaceTaken(it, c.from, c.to);
+  return freeCount(it, c.from, c.to) > 0;
+}
+function catalogoDatos() {
+  const f = filtrosCat(), t = sinTildes(f.texto).trim();
+  const enVista = S.items.filter(i => !i.hidden && (f.vista === 'espacios' ? i.type === 'espacio' : i.type !== 'espacio'));
+  const porTexto = enVista.filter(i => !t || t.split(/\s+/).every(p => sinTildes(`${i.name} ${i.area} ${i.brand || ''} ${(i.units || []).map(u => u.code).join(' ')}`).includes(p)));
+  const base = f.libres ? porTexto.filter(libreEnFechas) : porTexto;
+  const lista = base.filter(i => f.vista === 'espacios' ? (!f.quien || (i.who === 'profesores' ? 'profesores' : 'todos') === f.quien) : (!f.cat || i.cat === f.cat));
+  const cuenta = new Map(); for (const i of base) { const k = f.vista === 'espacios' ? (i.who === 'profesores' ? 'profesores' : 'todos') : i.cat; cuenta.set(k, (cuenta.get(k) || 0) + 1); }
+  const nLibres = (f.vista === 'espacios' ? porTexto : porTexto.filter(i => !f.cat || i.cat === f.cat)).filter(libreEnFechas).length;
+  return { f, enVista, base, lista, cuenta, nLibres, totales: { equipos: S.items.filter(i => !i.hidden && i.type !== 'espacio').length, espacios: S.items.filter(i => !i.hidden && i.type === 'espacio').length } };
+}
+function filtrosView(d) {
+  const { f, base, cuenta } = d;
+  const opciones = f.vista === 'espacios'
+    ? [{ id: '', name: 'Todos', n: base.length, k: 'quien' }, ...Object.entries(QUIEN).map(([id, name]) => ({ id, name, n: cuenta.get(id) || 0, k: 'quien' }))]
+    : [{ id: '', name: 'Todas', n: base.length, k: 'cat' }, ...CAT.categorias.filter(k => k.id !== 'espacios').map(k => ({ id: k.id, name: k.name, n: cuenta.get(k.id) || 0, k: 'cat' }))];
+  const actual = f.vista === 'espacios' ? f.quien : f.cat;
+  return `<h2>${f.vista === 'espacios' ? 'Quién lo reserva' : 'Categorías'}</h2>
+    <ul class="f-lista">${opciones.map(o => `<li><a href="${hrefCat({ [o.k]: o.id })}" ${o.id === actual ? 'aria-current="true"' : ''} class="${o.n ? '' : 'cero'}" data-cerrar-filtros>${esc(o.name)}<span>${o.n.toLocaleString('es-EC')}</span></a></li>`).join('')}</ul>
+    <label class="f-ck"><input type="checkbox" data-cat-libres ${f.libres ? 'checked' : ''}><span>Solo lo libre en tus fechas</span><b>${d.nLibres.toLocaleString('es-EC')}</b></label>`;
+}
 
 function studentView() {
   const c = S.cart, who = me();
@@ -287,7 +326,7 @@ function studentView() {
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
-  const list = S.items.filter(i => !i.hidden && (cat === 'todo' || i.cat === cat) && (!query || (i.name + i.area).toLowerCase().includes(query.toLowerCase())));
+  const d = catalogoDatos(), { f } = d, list = d.lista.slice(0, f.n);
   const inCart = id => c.lines.find(l => l.itemId === id);
   const cards = list.map(it => {
     const line = inCart(it.id);
@@ -296,8 +335,8 @@ function studentView() {
       const taken = !it.pcs && spaceTaken(it, c.from, c.to);
       const pcsT = it.pcs ? pcsTaken(it, c.from, c.to) : null;
       const freePcs = it.pcs ? it.pcs.length - pcsT.size : 0;
-      return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4>
-        <p class="who">${it.who === 'profesores' ? 'Solo profesores' : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
+      return `<article class="card${it.who === 'profesores' ? ' prof' : ''}">${photo(it)}<div class="card-b">${it.who === 'profesores' ? '<span class="solo-prof">Solo profesores</span>' : ''}<h4>${esc(it.name)}</h4>
+        <p class="who">${it.who === 'profesores' ? 'Lo reservan los profesores' : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
         <p class="avail">${it.pcs ? `${squares(freePcs, 16)}<span>${freePcs} de 16 computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
         ${prof ? `<p class="hint">Lo reservan los profesores. Si lo necesitas para una clase, pídeselo a tu profesor.</p>`
           : line ? `<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
@@ -310,16 +349,25 @@ function studentView() {
       ${line ? `<div class="stepper"><button data-act="dec" data-id="${it.id}" aria-label="Uno menos">−</button><b>${line.qty}</b><button data-act="inc" data-id="${it.id}" aria-label="Uno más" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
       ${!N && it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
-  }).join('') || `<p class="empty">Nada coincide con «${esc(query)}». Prueba con otra palabra o mira todo el catálogo.</p>`;
+  }).join('');
+  const nombreCat = f.vista === 'espacios' ? QUIEN[f.quien] : CAT.categorias.find(k => k.id === f.cat)?.name;
+  const filtrado = [f.texto && `«${f.texto}»`, nombreCat, f.libres && 'solo lo libre en tus fechas'].filter(Boolean);
+  const vacio = `<div class="vacio cat-vacio"><b>${f.vista === 'espacios' ? 'Ningún espacio' : 'Ningún equipo'}${filtrado.length ? ` con ${esc(filtrado.join(', '))}` : ''}</b>
+    <span>${f.libres ? 'Prueba otras fechas arriba, o ' : 'Prueba con otra palabra, o '}<a href="${hrefCat({ cat: '', quien: '', q: '', libres: '' })}">mira todo ${f.vista === 'espacios' ? 'lo de Espacios' : 'el catálogo'}</a>.</span></div>`;
+  const quedan = d.lista.length - list.length;
+  const pie = d.lista.length ? `<div class="cat-pie"><p class="small">Mostrando ${list.length.toLocaleString('es-EC')} de ${d.lista.length.toLocaleString('es-EC')}</p>${quedan ? `<button class="btn-3" data-act="mas">Ver ${Math.min(quedan, POR_PAGINA)} más</button>` : ''}</div>` : '';
+  const nActivos = (f.cat || f.quien ? 1 : 0) + (f.libres ? 1 : 0);
   return `<div class="shop"><div class="cat">
     <div class="when"><label>Retiro<span><input type="date" name="fromD" value="${dateIn(c.from)}">${timeSel('fromT', c.from)}</span></label>
       <label>Devolución<span><input type="date" name="toD" value="${dateIn(c.to)}">${timeSel('toT', c.to)}</span></label>
-      <label class="search">Buscar<input type="search" name="q" value="${esc(query)}" placeholder="Cámara, micrófono, estudio…"></label></div>
+      <label class="search">Buscar<input type="search" name="q" value="${esc(f.texto)}" placeholder="${f.vista === 'espacios' ? 'Estudio, laboratorio, aula…' : 'Cámara, micrófono, lente…'}"></label></div>
     <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
-    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CAT.categorias].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
-    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo de la bodega: ${S.items.filter(i => i.type !== 'espacio' && !i.hidden).length} artículos, leídos de Firebase.</p>` : ''}
-    <div class="grid">${cards}</div></div>
+    <nav class="cat-tabs" aria-label="Qué buscas"><a href="${Rt.href('catalogo')}" ${f.vista === 'equipos' ? 'aria-current="page"' : ''}>Equipos <span>${d.totales.equipos.toLocaleString('es-EC')}</span></a><a href="${Rt.href('catalogo', null, { vista: 'espacios' })}" ${f.vista === 'espacios' ? 'aria-current="page"' : ''}>Espacios <span>${d.totales.espacios}</span></a></nav>
+    <div class="cat-cuerpo"><aside class="filtros" aria-label="Filtros del catálogo">${filtrosView(d)}</aside>
+    <div class="cat-lista"><div class="cat-barra"><button class="btn-3 sm f-abrir" data-act="filtros" aria-haspopup="dialog">Filtros${nActivos ? ` (${nActivos})` : ''}</button>
+      ${CAT.fuente === 'firebase' && f.vista === 'equipos' ? `<p class="small source">Catálogo de la bodega, leído de Firebase.</p>` : f.vista === 'espacios' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
+    ${cards ? `<div class="grid">${cards}</div>${pie}` : vacio}</div></div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
 
@@ -440,8 +488,11 @@ function alCambiarRuta() {
   else if (!igual) scrollTo({ top: 0, behavior: 'instant' });
 }
 addEventListener('hashchange', alCambiarRuta);
+document.addEventListener('change', e => { if (e.target.matches('[data-cat-libres]')) { Rt.poner({ libres: e.target.checked ? 1 : '', n: '' }); const dl = $('#filtros-panel'); if (dl?.open) BA.cerrar(dl); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-cerrar-filtros]')) { const dl = $('#filtros-panel'); if (dl?.open) BA.cerrar(dl); } });
 function loginView() {
-  const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
+  // Sin fotos de stock: los dibujos de lo que se presta, en blanco sobre negro, con el bloque rojo de la frase
+  const art = `<div class="login-art arte" aria-hidden="true"><div class="arte-ico">${['camara', 'microfono', 'luz', 'tripode', 'visor', 'mezcladora', 'lente', 'auriculares', 'estudio', 'computadora', 'parlante', 'drone'].map(dibujo).join('')}</div><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
     <div class="pg-top"><a class="volver" href="./">Volver</a></div>
     <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>
@@ -534,7 +585,9 @@ function render() {
   // las migas de la página van en la misma fila que «Volver»
   // sin migas, «Volver» entra en la fila del título: no agrega una fila (el panel del día cabe entero en la pantalla)
   const top = root.querySelector('.pg-top'), migas = root.querySelector('.pbody > .crumbs, .pbody > .dt-main > .crumbs'), titulo = root.querySelector('.pbody header.pg');
-  if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild);
+  // en el catálogo, «Volver» va en la fila de las fechas: los artículos se ven sin bajar
+  const fechas = root.querySelector('.cat > .when');
+  if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild); else if (fechas && top.firstElementChild) fechas.prepend(top.firstElementChild);
   if (!top.children.length) top.remove();
   ajustarNav(); animarEntrada(root);
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
@@ -551,7 +604,7 @@ function modal(html) {
   BA.abrir(d);
 }
 
-const BIG = new Set(['view', 'page', 'logout', 'send', 'again', 'to-bodega', 'reset', 'cat']);
+const BIG = new Set(['view', 'page', 'logout', 'send', 'again', 'to-bodega', 'reset']);
 
 // ---------- acciones con una cuenta real: escriben en Firestore; la vista se actualiza con lo que llega en vivo ----------
 let busy = false;
@@ -599,7 +652,12 @@ document.addEventListener('click', e => {
       busy = true; nube.recuperar(email).then(() => { forgotSent = true; loginErr = ''; }).catch(e => { loginErr = nube.mensaje(e); })
         .finally(() => { busy = false; update(); }); break; }
     case 'activar': activando = !activando; loginErr = ''; loginOk = ''; forgotSent = false; break;
-    case 'cat': cat = id; break;
+    case 'mas': { const f = filtrosCat(); Rt.poner({ n: f.n + POR_PAGINA }, { reemplazar: true }); render();
+      // el foco pasa al primer artículo nuevo: con teclado o lector se sigue desde ahí
+      requestAnimationFrame(() => { const h = document.querySelectorAll('.cat-lista .card h4')[f.n]; if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }); return; }
+    case 'filtros': { let dl = $('#filtros-panel'); if (!dl) { dl = document.createElement('dialog'); dl.id = 'filtros-panel'; dl.className = 'cajon izq'; document.body.append(dl); }
+      dl.innerHTML = `<div class="cajon-in"><header><b>Filtros</b><button class="icon-btn" type="button" data-cerrar-filtros aria-label="Cerrar los filtros"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header><div class="filtros en-cajon">${filtrosView(catalogoDatos())}</div></div>`;
+      BA.abrir(dl); return; }
     case 'add': { const it = item(id); c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 }); break; }
     case 'inc': line.qty++; break;
     case 'dec': line.qty--; if (!line.qty) c.lines = c.lines.filter(l => l !== line); break;
@@ -676,7 +734,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.name === 'motivo') { S.cart.motivo = t.value; save(); if (errors.motivo) { errors.motivo = ''; } return; }
   if (t.name === 'nota') { S.cart.nota = t.value; save(); return; }
-  if (t.name === 'q') { query = t.value; render(); return; }
+  if (t.name === 'q' && S.page === 'catalogo') { Rt.poner({ q: t.value, n: '' }, { reemplazar: true }); render(); return; }
   if (t.name === 'scan') { scanning[t.dataset.id + t.dataset.code] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(render, 450); return; }
 });
 document.addEventListener('change', e => {
