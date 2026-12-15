@@ -385,11 +385,16 @@ const DEMO = {
 // nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
 const CUENTAS_REALES = false;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
-const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos']);
+const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
 // La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
 function aplicarRuta() {
-  Rt.sync(); const ok = (S.view === 'bodega' ? PAGINAS_ADMIN : PAGINAS_USUARIO).has(Rt.R.page);
-  if (ok) S.page = Rt.R.page; else { history.replaceState(null, '', location.pathname + location.search + Rt.href(S.page)); Rt.sync(); }
+  Rt.sync(); const ok = (S.view === 'bodega' ? PAGINAS_ADMIN : PAGINAS_USUARIO).has(Rt.R.page) && !(CON_ID.has(Rt.R.page) && !Rt.R.id);
+  if (ok) S.page = Rt.R.page;
+  else {
+    // Una página de detalle sin su código (al volver a abrir el portal) no tiene qué mostrar: se va al inicio de la cuenta.
+    if (CON_ID.has(S.page)) S.page = S.view === 'bodega' ? 'panel' : 'catalogo';
+    history.replaceState(null, '', location.pathname + location.search + Rt.href(S.page)); Rt.sync();
+  }
 }
 function signIn(kind, userId) {
   const d = DEMO[kind]; S.me = userId || d.id; S.view = d.view; S.page = d.page; sent = null; open = null; errors = {}; save(); aplicarRuta();

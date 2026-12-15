@@ -23,6 +23,8 @@
 - **Ficha del artículo con calendario:** disponibilidad de los próximos 20 días hábiles; tocar un día arma la reserva con esas fechas.
 
 ### Mejoras
+- Al volver a abrir el portal después de ver una reserva, entra al inicio de la cuenta en vez de «Reserva no encontrada».
+- `presentacion.html`: la presentación final (lo que entra, la demo y lo que puede venir después), junto al portal.
 - **El Panel del día es un tablero:** tarjetas con lo urgente, la línea del día hora por hora, el estado de las reservas, los próximos días, lo que está en la calle y lo más pedido, y el trabajo en tres colas. Antes era una lista de texto.
 - La identidad sigue el manual «We Want More» 2026 de la USFQ: negro y rojo del manual, titulares en Zalando Sans
   Expanded Black y textos en Helvetica Neue.
