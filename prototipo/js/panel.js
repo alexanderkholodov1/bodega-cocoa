@@ -19,39 +19,30 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const lista = (r, item) => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)];
 const resumen = (r, item) => { const l = lista(r, item); return l.length > 2 ? `${l[0]} y ${l.length - 1} más` : l.join(' · '); };
 
-// ---------- agenda tipo calendario: las horas a la izquierda, un bloque por retiro o devolución ----------
-// dias: lista de fechas (1 en el panel, 5 en la semana). La usa también la página Calendario.
+// ---------- agenda tipo calendario: una franja por hora, a todo el ancho; dentro, lo que pasa en esa hora, uno bajo otro ----------
+// Retiros y devoluciones son momentos, no duraciones: cada uno va en la franja de su hora, ordenado por minuto. Así nada se
+// pone lado a lado ni se recorta. dias: lista de fechas (1 en el panel, varios en la semana). La usa también la página Calendario.
 export function agenda(dias, { px = 44, compacto = false, destacar } = {}) {
-  const { S, esc, user, item, hm, HOLDING } = X, res = S().res.filter(r => HOLDING.includes(r.state)), ahora = Date.now();
-  const alto = (G1 - G0) / 60 * px, y = m => (Math.max(G0, Math.min(G1, m)) - G0) / 60 * px, EV = compacto ? 34 : 46;
-  const horas = Array.from({ length: (G1 - G0) / 60 + 1 }, (_, i) => G0 / 60 + i);
-  const col = d => {
-    const evs = [];
-    for (const r of res) {
-      if (sameDay(r.from, d)) evs.push({ r, t: r.from, k: 'ret' });
-      if (sameDay(r.to, d)) evs.push({ r, t: r.to, k: 'dev' });
-    }
-    evs.sort((a, b) => mins(a.t) - mins(b.t) || a.k.localeCompare(b.k));
-    // carriles: lo que se solapa en el tiempo se pone lado a lado
-    const cars = []; let grupo = [], fin = -1;
-    for (const e of evs) { e.y = y(mins(e.t)); e.fin = e.y + EV;
-      if (e.y >= fin && grupo.length) { cars.push(grupo); grupo = []; } grupo.push(e); fin = Math.max(fin, e.fin); }
-    if (grupo.length) cars.push(grupo);
-    for (const g of cars) { const fines = []; for (const e of g) { let c = fines.findIndex(f => f <= e.y); if (c < 0) c = fines.length; fines[c] = e.fin; e.c = c; } g.forEach(e => { e.n = fines.length; }); }
-    const hoy = sameDay(ahora, d), m = mins(ahora);
-    return `<div class="ag-col${hoy ? ' hoy' : ''}${destacar && sameDay(destacar, d) ? ' pick' : ''}" style="height:${alto}px" data-dia="${isoDia(d)}">
-      <i class="ag-off" style="top:0;height:${y(OPEN)}px" aria-hidden="true"></i><i class="ag-off" style="top:${y(CLOSE)}px;height:${alto - y(CLOSE)}px" aria-hidden="true"></i>
-      ${evs.map(e => { const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
-        return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}" href="${href('reserva', r.id)}" style="top:${e.y}px;height:${EV - 3}px;left:calc(${e.c / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
-          <span class="ev-t">${hm(e.t)}<em>${e.k === 'ret' ? (r.state === 'revision' ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve'}</em></span><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; }).join('')}
-      ${hoy && m >= G0 && m <= G1 ? `<i class="ag-now" style="top:${y(m)}px" aria-label="Ahora, ${hm(ahora)}"><b>${hm(ahora)}</b></i>` : ''}</div>`;
-  };
-  return `<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}" data-px="${px}" data-ahora="${hoyY(px)}">
+  const { S, esc, user, item, hm, HOLDING } = X, res = S().res.filter(r => HOLDING.includes(r.state)), ahora = Date.now(), hAhora = new Date(ahora).getHours();
+  const horas = Array.from({ length: (G1 - G0) / 60 }, (_, i) => G0 / 60 + i);
+  const eventos = d => { const evs = [];
+    for (const r of res) { if (sameDay(r.from, d)) evs.push({ r, t: r.from, k: 'ret' }); if (sameDay(r.to, d)) evs.push({ r, t: r.to, k: 'dev' }); }
+    return evs.sort((a, b) => mins(a.t) - mins(b.t) || a.k.localeCompare(b.k)); };
+  const porDia = dias.map(d => ({ d, evs: eventos(d), hoy: sameDay(ahora, d) }));
+  const ev = e => { const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
+    const que = e.k === 'ret' ? (pend ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve';
+    return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}" href="${href('reserva', r.id)}" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
+      <span class="ev-t">${hm(e.t)}</span><em>${que}</em><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; };
+  const fila = h => {
+    const fuera = (h + 1) * 60 <= OPEN || h * 60 >= CLOSE, ya = porDia.some(x => x.hoy) && h === hAhora;
+    return `<div class="ag-row${fuera ? ' off' : ''}${ya ? ' now' : ''}" style="min-height:${px}px"><span class="ag-hr">${String(h).padStart(2, '0')}:00${ya ? `<b>ahora</b>` : ''}</span>
+      ${porDia.map(x => `<div class="ag-cell${x.hoy ? ' hoy' : ''}${destacar && sameDay(destacar, x.d) ? ' pick' : ''}" data-dia="${isoDia(x.d)}">${x.evs.filter(e => new Date(e.t).getHours() === h).map(ev).join('')}</div>`).join('')}</div>`; };
+  // lo que cae antes de abrir la agenda o después de cerrarla también se ve, en su propia franja
+  const extra = (t, f) => porDia.some(x => x.evs.some(f)) ? `<div class="ag-row off"><span class="ag-hr">${t}</span>${porDia.map(x => `<div class="ag-cell">${x.evs.filter(f).map(ev).join('')}</div>`).join('')}</div>` : '';
+  return `<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}">
     ${compacto ? `<div class="ag-heads"><span></span>${dias.map(d => `<a class="ag-h${sameDay(ahora, d) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"><small>${DIA3[d.getDay()]}</small><b>${d.getDate()}</b></a>`).join('')}</div>` : ''}
-    <div class="ag-body"><div class="ag-hours" style="height:${alto}px">${horas.map(h => `<span style="top:${(h * 60 - G0) / 60 * px}px">${String(h).padStart(2, '0')}:00</span>`).join('')}</div>
-    <div class="ag-cols" style="height:${alto}px;--hpx:${px}px">${dias.map(col).join('')}</div></div></div>`;
+    ${extra('Antes', e => mins(e.t) < G0)}${horas.map(fila).join('')}${extra('Después', e => mins(e.t) >= G1)}</div>`;
 }
-const hoyY = px => Math.max(0, (Math.max(G0, Math.min(G1, mins(Date.now()))) - G0) / 60 * px - 2 * px);
 
 // ---------- gráficas pequeñas, en SVG (así se pueden exportar como imagen) ----------
 export function dona(partes, { total, etiqueta = 'reservas', id = 'dona' } = {}) {
@@ -133,7 +124,7 @@ export function panelView() {
     <div class="d-b">${columnas(dias)}</div></section>`;
   const sug = S().users.filter(u => sugerencia(u)).length;
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
-  const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad', 'unidades')} en la calle</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
+  const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
     <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
   return `<div class="db">${cabeza}${kpis}<div class="db-grid">${ag}${q}${lateral}</div></div>`;
 }

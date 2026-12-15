@@ -23,6 +23,9 @@
 - **Ficha del artículo con calendario:** disponibilidad de los próximos 20 días hábiles; tocar un día arma la reserva con esas fechas.
 
 ### Mejoras
+- La agenda del panel y del calendario va en una franja por hora, a todo el ancho, con cada retiro o devolución en una línea; abre en la hora actual o en la primera reserva.
+- «En la calle» pasa a «Prestadas ahora»; en la cola, «hace 28 min» ya no se parte en dos líneas.
+- El servidor de avisos se construye sin la sintaxis que Apps Script rechaza (`||=`), y el build falla si vuelve a aparecer.
 - Al volver a abrir el portal después de ver una reserva, entra al inicio de la cuenta en vez de «Reserva no encontrada».
 - `presentacion.html`: la presentación final (lo que entra, la demo y lo que puede venir después), junto al portal.
 - **El Panel del día es un tablero:** tarjetas con lo urgente, la línea del día hora por hora, el estado de las reservas, los próximos días, lo que está en la calle y lo más pedido, y el trabajo en tres colas. Antes era una lista de texto.

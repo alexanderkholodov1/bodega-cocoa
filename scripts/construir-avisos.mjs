@@ -9,6 +9,9 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fuentes = ['prototipo/js/correos.js', 'prototipo/js/reloj.js', 'servidor/nucleo.js', 'servidor/apps-script/Codigo.gs.js'];
 const limpio = t => t.replace(/^import .*;?\s*$/gm, '').replace(/^export (async function|function|const|let|class)/gm, '$1');
 const cuerpo = fuentes.map(f => `// ===== ${f} =====\n${limpio(readFileSync(join(raiz, f), 'utf8'))}`).join('\n\n');
+// Apps Script (V8) no entiende la asignación lógica (||=, &&=, ??=) aunque Node sí: se rechaza aquí, antes de `clasp push`.
+const raro = cuerpo.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /(\|\||&&|\?\?)=/.test(l));
+if (raro.length) { console.error('Apps Script no acepta ||=, &&= ni ??=:\n' + raro.map(([n, l]) => `  línea ${n}: ${l.trim()}`).join('\n')); process.exit(65); }
 const cab = '// GENERADO por scripts/construir-avisos.mjs: no se edita a mano. Fuente: prototipo/js/correos.js, prototipo/js/reloj.js, servidor/.\n';
 const dist = join(raiz, 'servidor/apps-script/dist');
 mkdirSync(dist, { recursive: true });

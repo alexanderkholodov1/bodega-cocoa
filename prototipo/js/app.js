@@ -459,6 +459,7 @@ function update(kind = 'small') {
   const t = document.startViewTransition(render);
   t.finished.finally(() => delete document.documentElement.dataset.vt);
 }
+let agendaVista = '';
 function render() {
   const root = $('#portal'); if (!root) return;
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
@@ -472,6 +473,10 @@ function render() {
       : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
+  // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
+  // vista (no en cada redibujo), para no quitarle a nadie el lugar donde estaba mirando.
+  const sc = root.querySelector('.ag-scroll, .cv-scroll'), obj = sc && (sc.querySelector('.ag-row.now .ev, .ag-row.now') || sc.querySelector('.ev'));
+  if (sc && location.hash !== agendaVista) { agendaVista = location.hash; if (obj) sc.scrollTop += (obj.closest('.ag-row') || obj).getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; }
   if (!N && S.view === 'bodega' && !S.arrivedOnce) { S.arrivedOnce = true; save(); setTimeout(arrive, 7000); }
 }
 

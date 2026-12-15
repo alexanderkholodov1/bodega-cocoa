@@ -133,7 +133,7 @@ function* vuelta(io, { ahora = Date.now(), base = '', tolerancia } = {}) {
   const out = { enviados: [], cambios: [], errores: [] };
   let admins = null;
   const destinatarios = function* (destino, u) {
-    admins ||= yield* administradores(io);
+    if (!admins) admins = yield* administradores(io);
     return [...new Set([...(destino === 'admins' || destino === 'ambos' ? admins : []), ...(destino !== 'admins' ? [u.email || u.id] : [])])].filter(Boolean);
   };
   const mandar = function* (tipo, r, u, extra = {}) {

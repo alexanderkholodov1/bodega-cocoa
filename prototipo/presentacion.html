@@ -13,15 +13,16 @@
   * { box-sizing: border-box; margin: 0; }
   html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
   body { background: var(--paper); color: var(--ink); font: 400 var(--t-body)/1.45 var(--f-body); }
-  .slide { min-height: 100vh; scroll-snap-align: start; padding: 64px clamp(24px, 6vw, 96px) 56px; display: flex; flex-direction: column; justify-content: center; gap: 32px; position: relative; border-top: 5px solid var(--red); }
+  .slide { min-height: 100vh; scroll-snap-align: start; padding: 44px clamp(24px, 6vw, 96px) 48px; display: flex; flex-direction: column; justify-content: center; gap: min(32px, 3.5vh); position: relative; border-top: 5px solid var(--red); }
   .slide.dark { background: var(--black); color: var(--on-dark); border-top-color: var(--red); }
   .slide.red { background: var(--red); color: var(--white); border-top-color: var(--black); }
   .kicker { font: 700 var(--t-small)/1 var(--f-body); text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); }
   .dark .kicker { color: var(--red-on-dark); } .red .kicker { color: var(--white); }
   h1, h2 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; line-height: 1; letter-spacing: -.01em; }
-  h1 { font-size: clamp(2.6rem, 7vw, 6rem); }
-  h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); max-width: 22ch; }
-  .lead { font-size: clamp(1.1rem, 1.8vw, 1.5rem); max-width: 48ch; }
+  h1 { font-size: min(clamp(2.6rem, 7vw, 6rem), 11vh); }
+  h2 { font-size: min(clamp(1.8rem, 4vw, 3.2rem), 6.5vh); max-width: 22ch; }
+  .lead { font-size: min(clamp(1.1rem, 1.8vw, 1.5rem), 3vh); max-width: 52ch; }
+  .split .lead { font-size: min(1.15rem, 2.6vh); } .split ul.list { gap: 6px; font-size: min(1rem, 2.4vh); }
   .dark .lead, .dark .soft { color: var(--on-dark-soft); }
   .soft { color: var(--ink-soft); }
   .grid { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
@@ -38,7 +39,7 @@
   .state { display: inline-block; font: 700 .72rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; padding: 5px 7px; border: 1px solid currentColor; margin-right: 8px; vertical-align: 2px; }
   .state.ok { background: var(--black); color: var(--white); border-color: var(--black); }
   .req { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); counter-reset: r; }
-  .req div { background: var(--sheet); padding: 12px 16px; font-size: var(--t-small); counter-increment: r; display: grid; grid-template-columns: 2.2em 1fr; }
+  .req div { background: var(--sheet); padding: min(12px, 1.2vh) 16px; font-size: min(.95rem, 2.2vh); counter-increment: r; display: grid; grid-template-columns: 2.2em 1fr; }
   .req div::before { content: counter(r); font: 900 1.1rem/1.2 var(--f-display); color: var(--red-text); }
   .req small { display: block; color: var(--ink-soft); margin-top: 3px; }
   .demo-url { font: 900 clamp(1.1rem, 2.6vw, 2rem)/1.1 var(--f-display); color: var(--white); word-break: break-all; text-decoration: underline; text-underline-offset: 6px; }
@@ -57,6 +58,38 @@
   .nav button { font: 700 .8rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; background: var(--black); color: var(--white); border: 1px solid var(--white); padding: 10px 12px; cursor: pointer; }
   .nav button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .red a:focus-visible, .dark a:focus-visible { outline-color: var(--white); }
+  .r { color: var(--red-on-dark); }
+  .g4 { grid-template-columns: repeat(4, 1fr); } .big .num { font-size: clamp(2.4rem, 5vw, 4rem); }
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #333; }
+  .pillars a { color: var(--white); text-decoration: none; padding: min(16px, 1.8vh) 16px min(16px, 1.8vh) 0; border-bottom: 1px solid #333; font-weight: 700; display: flex; gap: 14px; align-items: baseline; }
+  .pillars a b { font: 900 1.2rem/1 var(--f-display); color: var(--red-on-dark); } .pillars a:hover { color: var(--red-on-dark); }
+  .ej { font-size: .72rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; }
+  .mock-qr { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; justify-items: center; }
+  .mock-qr .ej { grid-column: 1 / -1; }
+  .label { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; background: var(--white); color: var(--black); border: 2px solid var(--black); padding: 12px; width: 100%; max-width: 280px; transform: rotate(-3deg); }
+  .label small { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; } .label b { display: block; font: 900 1.4rem/1.1 var(--f-display); color: var(--red-text); } .label span { font-size: .72rem; }
+  .qr { width: 100%; display: block; shape-rendering: crispEdges; }
+  .phone { width: 230px; border: 10px solid var(--black); border-radius: 0; background: var(--sheet); display: grid; gap: 10px; padding: 12px; }
+  .scan { position: relative; background: #111; padding: 26px; } .scan .qr { filter: invert(1); opacity: .9; }
+  .scan i { position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: var(--red); box-shadow: 0 0 10px var(--red); animation: barrido 2.2s ease-in-out infinite; }
+  @keyframes barrido { 0%, 100% { top: 14%; } 50% { top: 86%; } }
+  .ok { border-left: 4px solid var(--black); background: var(--tint); padding: 8px 10px; display: grid; gap: 2px; font-size: .74rem; } .ok b { font-size: .85rem; }
+  .btnm { background: var(--red); color: var(--white); text-align: center; font: 700 .75rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; padding: 11px; }
+  .mock-chat { background: #E9E4DC; border: 1px solid var(--rule-strong); padding: 0 0 14px; display: grid; gap: 10px; max-width: 460px; justify-self: center; width: 100%; color: #111; }
+  .chat-h { background: var(--black); color: var(--white); padding: 12px 16px; display: grid; } .chat-h span { font-size: .72rem; color: var(--on-dark-soft); }
+  .msg { background: var(--white); margin: 0 14px; padding: 9px 12px; font-size: .9rem; max-width: 86%; justify-self: start; }
+  .msg.me { justify-self: end; background: #D9FDD3; } .msg u { color: var(--red-text); font-weight: 700; }
+  .mock-chat .ej { padding: 0 14px; }
+  .mock-rep { background: var(--white); border: 1px solid var(--rule-strong); border-top: 6px solid var(--red); padding: 22px; display: grid; gap: 14px; color: var(--black); }
+  .rep-h { display: grid; border-bottom: 1px solid var(--rule); padding-bottom: 10px; } .rep-h b { font: 900 1.2rem/1.1 var(--f-display); text-transform: uppercase; } .rep-h span { font-size: .8rem; color: var(--ink-soft); }
+  .rep-t { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+  .bars { display: grid; gap: 8px; } .bars div { display: grid; grid-template-columns: 110px 1fr 30px; gap: 10px; align-items: center; font-size: .85rem; }
+  .bars i { height: 14px; width: var(--w); background: var(--black); } .bars div:first-child i { background: var(--red); } .bars b { text-align: right; }
+  .rep-c { background: var(--black); color: var(--white); padding: 12px 14px; display: grid; gap: 2px; } .rep-c b { color: var(--red-on-dark); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+  .why { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--white); }
+  .why div { padding: 16px 18px 0 0; display: grid; gap: 6px; } .why b { font: 900 1rem/1.15 var(--f-display); text-transform: uppercase; } .why span { font-size: .95rem; }
+  .sign { font-weight: 700; }
+  @media (max-width: 900px) { .g4, .pillars, .why, .mock-qr { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .g3, .g5, .split, .req, .steps { grid-template-columns: 1fr; } .g2 { grid-template-columns: 1fr; }
     .slide { padding-top: 48px; padding-bottom: 72px; } .nav { display: none; }
@@ -184,33 +217,170 @@
   <div class="foot"><span>Lo que entra</span><span>07</span></div>
 </section>
 
-<!-- 8. Fuera del alcance -->
-<section class="slide" id="despues">
-  <p class="kicker">Fuera del alcance de esta entrega</p>
-  <h2>Lo que puede venir después</h2>
-  <div class="grid g3 next">
-    <div class="cell"><span class="tag">Inventario</span><b>Todo EZRentOut, adentro</b><p>Los 954 activos, 180 líneas de stock, 80 kits y sus fotos, con el historial de préstamos.</p></div>
-    <div class="cell"><span class="tag">Mostrador</span><b>Sin papel</b><p>Etiquetas QR en cada unidad, escaneo con el teléfono, firma en pantalla y comprobante digital a seguridad.</p></div>
-    <div class="cell"><span class="tag">Avisos</span><b>Donde la gente lee</b><p>WhatsApp automático y correos desde la dirección propia de la bodega.</p></div>
-    <div class="cell"><span class="tag">Cada semestre</span><b>Las cuentas, solas</b><p>Los ~45 ingresos desde una hoja de cálculo, egresos sugeridos en bloque, reservas recurrentes para clases.</p></div>
-    <div class="cell"><span class="tag">Dirección</span><b>Datos para comprar</b><p>Informe mensual de uso, lo más pedido y lo que faltó; mantenimiento preventivo por unidad.</p></div>
-    <div class="cell"><span class="tag">Operación</span><b>Siempre en pie</b><p>Copias diarias, monitoreo, registro de cada acción y soporte aquí mismo, en el campus.</p></div>
+<!-- 8. Apertura de lo que viene -->
+<section class="slide dark" id="despues">
+  <p class="kicker">Fuera del alcance de esta entrega · lo que viene</p>
+  <h1>La bodega<br>que trabaja<br><span class="r">sola</span></h1>
+  <p class="lead">Lo que entregamos hoy ya reemplaza a EZRentOut. Lo que sigue lo convierte en algo que ninguna plataforma comprada les da: un sistema hecho a la medida del COCOA, que se encarga de lo que hoy hace la gente a mano.</p>
+  <div class="pillars">
+    <a href="#qr"><b>01</b>Mostrador con QR</a><a href="#avisos-auto"><b>02</b>Avisos que se envían solos</a><a href="#inventario-real"><b>03</b>Todo el inventario, vivo</a>
+    <a href="#decidir"><b>04</b>Datos para comprar mejor</a><a href="#semestre"><b>05</b>Cada semestre, sin esfuerzo</a><a href="#operacion"><b>06</b>Siempre en pie</a>
   </div>
-  <div class="foot"><span>Fuera del alcance</span><span>08</span></div>
+  <div class="foot"><span>Lo que viene</span><span>08</span></div>
 </section>
 
-<!-- 9. Cierre -->
-<section class="slide dark" id="cierre">
-  <img class="logo" src="img/usfq-white.svg" alt="USFQ">
-  <p class="kicker">Esto recién empieza</p>
+<!-- 9. QR -->
+<section class="slide" id="qr">
+  <div class="split">
+    <div style="display:grid;gap:22px">
+      <p class="kicker">01 · Mostrador con QR</p>
+      <h2>Retirar en 10 segundos, sin papel</h2>
+      <p class="lead soft">Hoy: buscar la unidad, copiar su código, imprimir, firmar, sellar. Con esto, la cámara del teléfono hace todo.</p>
+      <ul class="list">
+        <li><b>Una etiqueta QR en cada unidad</b>, impresa desde el panel en hojas de stickers.</li>
+        <li><b>El estudiante muestra el QR de su reserva</b>; la bodega escanea cada unidad y el sistema confirma que es la correcta y que el kit está completo.</li>
+        <li><b>Firma en la pantalla</b> y comprobante digital: se acaba la hoja impresa.</li>
+        <li><b>El guardia escanea al salir del campus</b> y ve si el equipo está autorizado.</li>
+        <li><b>Foto del estado</b> al retirar y al devolver, e <b>inventario anual en una tarde</b>, escaneando.</li>
+      </ul>
+    </div>
+    <div class="mock-qr" aria-label="Maqueta: etiqueta QR de una unidad y el teléfono que la escanea">
+      <div class="label"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"></svg><div><small>Bodega COCOA · USFQ</small><b>FX3-02</b><span>Sony FX3 · Activo 105618</span></div></div>
+      <div class="phone"><div class="scan"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"></svg><i></i></div>
+        <div class="ok"><b>✓ FX3-02 · correcta</b><span>Reserva BC-2700 · Camila Ortega</span><span>Kit: batería ✓ · cargador ✓ · tarjeta ✓</span></div>
+        <div class="btnm">Registrar retiro</div></div>
+      <small class="ej">Maqueta de ejemplo</small>
+    </div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>09</span></div>
+</section>
+
+<!-- 10. Avisos -->
+<section class="slide" id="avisos-auto">
+  <div class="split">
+    <div style="display:grid;gap:22px">
+      <p class="kicker">02 · Avisos que se envían solos</p>
+      <h2>Nadie más persigue a nadie</h2>
+      <p class="lead soft">Hoy la bodega escribe uno por uno a quien no devolvió. Con esto, cada persona recibe lo que necesita saber, donde de verdad lo lee.</p>
+      <ul class="list">
+        <li><b>WhatsApp automático:</b> aprobada, mañana retiras, hoy devuelves, vas tarde.</li>
+        <li><b>Desde la dirección propia de la bodega</b>, con su nombre y su logo, sin topes diarios.</li>
+        <li><b>Aprobar desde el correo o el teléfono</b>, con un toque, sin abrir el panel.</li>
+        <li><b>Lista de espera:</b> cuando se libera la cámara que alguien quería, se le avisa solo.</li>
+      </ul>
+    </div>
+    <div class="mock-chat" aria-label="Maqueta: mensajes de WhatsApp de la bodega">
+      <div class="chat-h"><b>Bodega COCOA</b><span>cuenta de empresa</span></div>
+      <p class="msg">✅ Hola Camila: tu reserva <b>BC-2700</b> fue aprobada. Retiras mañana a las <b>09:00</b> en la bodega. Trae tu carné.</p>
+      <p class="msg">⏰ Recordatorio: hoy devuelves la <b>Sony FX3</b> hasta las <b>17:00</b>.</p>
+      <p class="msg me">Gracias, ya voy en camino 🙌</p>
+      <p class="msg">🎥 Se liberó la <b>Sony FX3</b> que esperabas para el viernes. ¿La reservo? <u>Sí, resérvala</u></p>
+      <small class="ej">Maqueta de ejemplo</small>
+    </div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>10</span></div>
+</section>
+
+<!-- 11. Inventario -->
+<section class="slide" id="inventario-real">
+  <p class="kicker">03 · Todo el inventario, vivo</p>
+  <h2>Su bodega entera, adentro y cuidada</h2>
+  <div class="grid g4 big">
+    <div class="cell"><span class="num">954</span><b>activos</b><p>con su número, su serie y su foto</p></div>
+    <div class="cell"><span class="num">180</span><b>líneas de stock</b><p>cables, baterías, apple boxes</p></div>
+    <div class="cell"><span class="num">80</span><b>kits</b><p>con cada accesorio revisado al volver</p></div>
+    <div class="cell"><span class="num">678</span><b>fotos</b><p>rescatadas antes de que caduquen</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="cell"><b>El historial de EZRentOut, migrado</b><p>Quién llevó qué y cuándo: no se pierde ni un préstamo.</p></div>
+    <div class="cell"><b>Mantenimiento preventivo</b><p>Cada unidad avisa cuando le toca limpieza, calibración o revisión, antes de que falle en un rodaje.</p></div>
+    <div class="cell"><b>La vida de cada unidad</b><p>Reparaciones, daños y quién la tuvo: la base para reclamar garantías y decidir qué reemplazar.</p></div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>11</span></div>
+</section>
+
+<!-- 12. Datos -->
+<section class="slide" id="decidir">
+  <div class="split">
+    <div style="display:grid;gap:22px">
+      <p class="kicker">04 · Datos para comprar mejor</p>
+      <h2>Saber qué comprar, con pruebas</h2>
+      <p class="lead soft">El presupuesto es limitado. Con esto, cada compra llega a la dirección respaldada por lo que pasó de verdad en la bodega.</p>
+      <ul class="list">
+        <li><b>Lo que faltó:</b> cuántas veces alguien quiso un equipo y no había ninguno libre.</li>
+        <li><b>Lo que nadie usa:</b> equipo que ocupa espacio y podría reubicarse.</li>
+        <li><b>Uso por carrera y por materia</b>, por semestre.</li>
+        <li><b>Un informe mensual en PDF</b> que le llega solo al director.</li>
+      </ul>
+    </div>
+    <div class="mock-rep" aria-label="Maqueta: informe mensual de la bodega">
+      <div class="rep-h"><b>Informe de noviembre</b><span>Bodega COCOA · para la dirección</span></div>
+      <p class="rep-t">Pedidos que no se pudieron atender</p>
+      <div class="bars">
+        <div><span>Sony FX3</span><i style="--w:100%"></i><b>24</b></div>
+        <div><span>Meta Quest 3</span><i style="--w:71%"></i><b>17</b></div>
+        <div><span>Estudio de TV</span><i style="--w:50%"></i><b>12</b></div>
+        <div><span>Zoom H6</span><i style="--w:25%"></i><b>6</b></div>
+      </div>
+      <div class="rep-c"><b>Sugerencia</b><span>Comprar 2 Sony FX3 cubre el 70 % de lo que faltó.</span></div>
+      <small class="ej">Maqueta de ejemplo con cifras inventadas</small>
+    </div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>12</span></div>
+</section>
+
+<!-- 13. Semestre -->
+<section class="slide" id="semestre">
+  <p class="kicker">05 · Cada semestre, sin esfuerzo</p>
+  <h2>El cambio de semestre en un clic</h2>
+  <div class="grid g3">
+    <div class="cell"><span class="tag">Cuentas</span><b>Los ~45 nuevos, de una hoja de cálculo</b><p>Se revisan y se crean todos juntos; cada uno activa su cuenta.</p></div>
+    <div class="cell"><span class="tag">Egresos</span><b>Sugeridos en bloque</b><p>Quién ya terminó, con su razón. Decide siempre la bodega.</p></div>
+    <div class="cell"><span class="tag">Clases</span><b>Reservas que se repiten</b><p>El estudio de TV cada martes del semestre, apartado de una vez.</p></div>
+    <div class="cell"><span class="tag">Profesores</span><b>Reservar para toda la clase</b><p>Un profesor aparta el equipo de su materia para sus estudiantes.</p></div>
+    <div class="cell"><span class="tag">Equipo</span><b>Monitores con permisos</b><p>Ayudantes que entregan y reciben, sin tocar cuentas ni inventario.</p></div>
+    <div class="cell"><span class="tag">Acceso</span><b>Entrar con la cuenta de la USFQ</b><p>El mismo usuario de Outlook, si la universidad lo habilita.</p></div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>13</span></div>
+</section>
+
+<!-- 14. Operación -->
+<section class="slide" id="operacion">
+  <p class="kicker">06 · Siempre en pie</p>
+  <h2>Un sistema que alguien cuida</h2>
+  <p class="lead soft">Un sistema así no se instala y se olvida: se opera. Esto es lo que lo mantiene funcionando cada día del semestre.</p>
+  <div class="grid g3">
+    <div class="cell"><span class="num">24/7</span><b>Monitoreo</b><p>Si algo falla, me entero antes que la bodega.</p></div>
+    <div class="cell"><span class="num">1×día</span><b>Copias de seguridad</b><p>Con la restauración probada cada semestre.</p></div>
+    <div class="cell"><span class="num">100%</span><b>Registro de acciones</b><p>Qué hizo cada administrador y cuándo.</p></div>
+    <div class="cell"><b>Soporte aquí, en el campus</b><p>En español, en su horario, de alguien que conoce la bodega.</p></div>
+    <div class="cell"><b>Mejoras continuas</b><p>Lo que la bodega pida, en el mismo sistema, sin esperar a otro proveedor.</p></div>
+    <div class="cell"><b>Capacitación cada semestre</b><p>Para el personal y los monitores nuevos, con su manual.</p></div>
+  </div>
+  <div class="foot"><span>Lo que viene</span><span>14</span></div>
+</section>
+
+<!-- 15. Por qué -->
+<section class="slide red" id="cierre">
+  <p class="kicker">Por qué seguir juntos</p>
   <h1>Sigamos<br>construyendo</h1>
-  <p class="lead">Conozco la bodega, el código y cómo ponerlo en producción. Estoy abierto a llevarlo con ustedes hasta el uso diario, aquí en la USFQ.</p>
-  <p class="soft">Alexander Kholodov · Ingeniería en Computación</p>
-  <div class="foot"><span>Gracias</span><span>09</span></div>
+  <div class="why">
+    <div><b>Conozco la bodega</b><span>Desde la primera entrevista hasta su inventario, sus kits y sus reglas.</span></div>
+    <div><b>Ya lo construí</b><span>Cada pieza nueva se monta sobre lo que hoy funciona; nadie empieza de cero.</span></div>
+    <div><b>Sus datos se quedan en la USFQ</b><span>Sin licencia por activo: el sistema y su información quedan con la universidad.</span></div>
+    <div><b>Ingeniería, no solo diseño</b><span>Despliegue, seguridad y datos, de un ingeniero en computación del campus.</span></div>
+  </div>
+  <p class="sign">Alexander Kholodov · Ingeniería en Computación, USFQ</p>
+  <div class="foot"><span>Gracias</span><span>15</span></div>
 </section>
 
 <nav class="nav" aria-label="Diapositivas"><button type="button" data-d="-1" aria-label="Anterior">←</button><button type="button" data-d="1" aria-label="Siguiente">→</button></nav>
 <script>
+  // QR de adorno para las maquetas (no codifica nada): las tres esquinas de un QR y un relleno fijo
+  document.querySelectorAll('svg.qr').forEach(svg => { let x = 7, r = '';
+    const esq = (a, b) => `<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a + 1}" y="${b + 1}" width="5" height="5" fill="#fff"/><rect x="${a + 2}" y="${b + 2}" width="3" height="3"/>`;
+    for (let i = 0; i < 25; i++) for (let j = 0; j < 25; j++) { x = (x * 73 + 41) % 101; const enEsq = (i < 8 && j < 8) || (i < 8 && j > 16) || (i > 16 && j < 8); if (!enEsq && x % 2) r += `<rect x="${j}" y="${i}" width="1" height="1"/>`; }
+    svg.innerHTML = `<rect width="25" height="25" fill="#fff"/><g fill="#000">${r}${esq(0, 0)}${esq(18, 0)}${esq(0, 18)}</g>`; });
   const slides = [...document.querySelectorAll('.slide')];
   const actual = () => slides.reduce((m, s, i) => Math.abs(s.getBoundingClientRect().top) < Math.abs(slides[m].getBoundingClientRect().top) ? i : m, 0);
   const ir = d => slides[Math.max(0, Math.min(slides.length - 1, actual() + d))].scrollIntoView();
