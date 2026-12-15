@@ -2,7 +2,7 @@
 
 El sistema de diseño de la plataforma de reservas de la Bodega COCOA, para el equipo y para el agente que la construye.
 Las mismas decisiones están en el brand board ([`docs/diseno/brand-board.html`](docs/diseno/brand-board.html)) y, como
-variables, en [`prototipo/css/tokens.css`](prototipo/css/tokens.css). Si cambian aquí, cambian allá. Las reglas del
+variables, en [`prototipo/css/tokens.css`](prototipo/css/tokens.css). Si cambian aquí, cambian allá. Los criterios de experiencia que cumple toda pantalla (volver, confirmar y deshacer, lo elegido marcado…) están en [`docs/diseno/experiencia.md`](docs/diseno/experiencia.md). Las reglas del
 producto están en el PRD ([`docs/prd/prd.md`](docs/prd/prd.md)).
 
 ## 1. Concepto
