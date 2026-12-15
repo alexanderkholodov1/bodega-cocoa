@@ -26,7 +26,7 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
   `nube.js` (Firestore), `catalogo.js`, `correos.js`, `reloj.js`, `exportar.js`, `ruta.js`, `data.js` (solo demo).
 - `servidor/`: el servidor de avisos (`nucleo.js` y su versión para Apps Script).
 - `docs/prd/prd.md`: el PRD. `docs/backlog/`: historias. `docs/specs/`: una spec por funcionalidad.
-- `DESIGN.md` y `docs/diseno/brand-board.html`: el sistema de diseño. `docs/diseno/experiencia.md`: los criterios de experiencia de toda pantalla.
+- `DESIGN.md` y `docs/diseno/brand-board.html`: el sistema de diseño. `docs/experiencia/`: los criterios de experiencia de toda pantalla, uno por archivo. `docs/trabajo/`: el trabajo en curso, una pieza por archivo.
 - `docs/deuda-tecnica.md`, `docs/visitas/`.
 - `docs/fuentes/`: los archivos del cliente; está en `.gitignore` y nunca entra al repositorio.
 
@@ -56,7 +56,8 @@ npm run servir | verificar | importar | crear-cuenta | emulador | probar-reglas 
   correos) en un archivo que se suba. Ninguna llave ni credencial en el repositorio.
 - **Una sola identidad:** la USFQ. El cliente descartó la otra dirección el 2 de diciembre; `npm run verificar` falla
   si vuelve a aparecer en el prototipo o en el diseño.
-- **Experiencia:** toda pantalla cumple los criterios de [`docs/diseno/experiencia.md`](docs/diseno/experiencia.md). Un criterio nuevo se agrega a esa lista y desde ese momento vale para todo el portal; esta regla no cambia. Una falla se corrige como clase de problema en todo el portal, no solo donde se señaló.
+- **Experiencia:** toda pantalla cumple los criterios de [`docs/experiencia/`](docs/experiencia/), uno por archivo. Un criterio nuevo es un archivo nuevo, sin número, y desde ese momento vale para todo el portal; esta regla no cambia. Una falla se corrige como clase de problema en todo el portal, no solo donde se señaló.
+- **Trabajo en curso:** una pieza por archivo en [`docs/trabajo/`](docs/trabajo/), con su estado en el encabezado; nunca una tabla compartida que varias sesiones editan a la vez.
 - **Accesibilidad:** texto con 4,5:1 de contraste como mínimo, foco visible, todo usable con teclado, el estado siempre
   escrito y no solo en color.
 - **Git:** se trabaja en la rama del hito en curso (`vX.Y.Z/toward-…`); nunca se sube directo a `main`. Commits pequeños,
