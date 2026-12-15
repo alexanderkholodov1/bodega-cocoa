@@ -384,3 +384,25 @@ a.cal-lnk, a.q-when { color: inherit; text-decoration: none; } a.cal-lnk:hover, 
 .ag.compacto .ev { grid-template-columns: auto auto minmax(0, 1fr); } .ag.compacto .ev em { display: inline; font-size: .56rem; }
 small.blk { display: block; color: var(--ink-soft); font-size: .75rem; }
 .acct-ya { margin: 0; padding: 8px 10px; border-left: 4px solid var(--cal-pend, #A86400); background: var(--tint); font-size: .85rem; } .acct-ya:empty { display: none; }
+
+/* ---------- inventario: pestañas por tipo, kit nuevo, registro QR, equipos conectados, etiquetas ---------- */
+.inv-tabs { margin: 0 0 var(--g1); }
+.cod-sug:empty { display: none; } .cod-sug { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qr-reg { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border: 1px dashed var(--rule-strong); background: var(--tint); }
+.qr-reg div { display: grid; gap: 2px; } .qr-reg small { color: var(--ink-soft); }
+@media (max-width: 640px) { .qr-reg { grid-template-columns: 56px minmax(0, 1fr); } .qr-reg .btn-3 { grid-column: 1 / -1; justify-self: start; } }
+.kit-arma { display: grid; gap: 6px; } .kit-arma > small { color: var(--ink-soft); }
+.kit-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .kit-lista:empty { display: none; }
+.kit-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--rule); background: var(--sheet); }
+.kit-n { display: flex; align-items: center; gap: 6px; font-size: .8rem; } .kit-n input { width: 4.5rem; }
+.conect { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.conect li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.etiq .et-bar, .etiq .et-f { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 10px 0; }
+.etiq .et-f label:not(.f-ck) { display: grid; gap: 4px; font-weight: 700; font-size: .85rem; } .etiq .et-f .busca { flex: 1 1 22rem; }
+.et-n { margin: 6px 0; }
+.et-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 8px; padding: 12px; border: 1px solid var(--rule); background: var(--paper); margin-bottom: 10px; }
+.et { position: relative; margin: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; background: #fff; color: #000; border: 1px dashed #A9ADB1; }
+.et img { width: 72px; height: 72px; image-rendering: pixelated; }
+.et figcaption { display: grid; gap: 2px; min-width: 0; } .et figcaption span { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .et figcaption small { font-size: .62rem; color: #4F555B; }
+.et em { position: absolute; left: 6px; bottom: 4px; font-style: normal; font-size: .58rem; font-weight: 700; text-transform: uppercase; color: #4F555B; }
+.et-grid.candado::before, .et-grid.candado::after { position: absolute; }

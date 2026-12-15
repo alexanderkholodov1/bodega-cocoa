@@ -22,8 +22,8 @@ export function init(ctx) {
   ({ esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign: assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me } = ctx);
 }
 
-const TIPOS = { unidades: 'Equipo con unidades', cantidad: 'Por cantidad', kit: 'Kit', espacio: 'Espacio' };
-const TIPOS_C = { unidades: 'Equipo', cantidad: 'Cantidad', kit: 'Kit', espacio: 'Espacio' };
+const TIPOS = { unidades: 'Equipo con unidades', kit: 'Kit', cantidad: 'Consumible o por cantidad', espacio: 'Espacio' };
+const TIPOS_C = { unidades: 'Equipo', cantidad: 'Consumible', kit: 'Kit', espacio: 'Espacio' };
 const ESTADO_UNIDAD = { ok: 'En servicio', mant: 'En mantenimiento', danada: 'Dañada' };
 const ESTADO_CUENTA = { activo: 'Activa', bloqueado: 'Bloqueada', suspendido: 'Suspendida', baja: 'Archivada' };
 const ROLES = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
@@ -68,8 +68,11 @@ export function articleForm() {
     <label>Área <small>cine, audio, fotografía…</small><input name="area" value="${esc(f.area || '')}" placeholder="Cine"></label>
     <label class="wide-f">Descripción <small>opcional</small><textarea name="desc" rows="2">${esc(f.desc || '')}</textarea></label>
     <label class="wide-f" data-for="unidades kit">Códigos de las unidades <small>uno por línea, o un prefijo y cuántas: «FX6 ×3» crea FX6-01, FX6-02 y FX6-03</small><textarea name="codes" rows="3" placeholder="FX6 ×3">${esc(f.codes || '')}</textarea></label>
+    <p class="cod-sug wide-f" data-for="unidades kit" aria-live="polite"></p>
+    <div class="qr-reg wide-f candado-box" data-for="unidades kit"><img class="qr-futuro" src="img/qr-autor.svg" alt="" width="64" height="64"><div><b>Registro con etiqueta QR</b><small>Cada unidad recibe su etiqueta al guardarse; al retirar y devolver se lee la etiqueta, así el trípode FX6 nunca se confunde con la cámara FX6.</small></div><button type="button" class="btn-3 sm" data-completa="Registrar unidades con su etiqueta QR">Imprimir sus etiquetas</button></div>
+    <div class="kit-arma wide-f" data-for="kit"><b>Qué trae el kit</b><small>Busca cada equipo y pon cuántos van; se revisa al devolver.</small>${buscador({ nombre: 'inv-kit', etiqueta: 'Añadir al kit', placeholder: 'Escribe el nombre del equipo…', opciones: st().items.filter(i => !i.hidden && i.type !== 'espacio' && i.type !== 'kit').map(i => ({ v: i.id, t: i.name, d: i.area })) })}<ul class="kit-lista"></ul></div>
     <label data-for="cantidad">Cantidad<input name="qty" type="number" min="1" value="${esc(f.qty || '5')}"></label>
-    <label class="wide-f" data-for="kit unidades">Lista de accesorios <small>una línea cada uno; se revisa al devolver</small><textarea name="includes" rows="3">${esc(f.includes || '')}</textarea></label>
+    <label class="wide-f" data-for="unidades">Lista de accesorios <small>una línea cada uno; se revisa al devolver</small><textarea name="includes" rows="3">${esc(f.includes || '')}</textarea></label>
     <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores">Solo profesores</option></select></label>
     <label class="wide-f">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"></label>
     ${ui.invErr ? `<p class="err wide-f" role="alert">${ui.invErr}</p>` : ''}
@@ -388,6 +391,8 @@ function act(a, id, b) {
       return pregunta({ titulo: `¿Archivar la cuenta de ${esc(u.name)}?`, detalle: `<p>Ya no podrá entrar ni reservar. Su historial y su calificación se conservan, y la cuenta se restaura cuando quieras.</p>${abiertas ? `<p><b>Tiene ${abiertas} ${abiertas === 1 ? 'reserva abierta' : 'reservas abiertas'}</b>: siguen su curso.</p>` : ''}`, si: 'Sí, archivar' })
         .then(ok => ok && patchUser(u, { state: 'baja', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Archivada' }, `La cuenta de ${u.name} quedó archivada: ya no puede entrar y su historial se conserva. Puedes restaurarla.`)); }
     case 'acct-restore': { const u = user(id); return patchUser(u, { state: 'activo', keepEgreso: iso(new Date()), estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Restaurada' }, `La cuenta de ${u.name} volvió a estar activa.`); }
+    case 'desconectar': return conectar(id, b.dataset.otro, false);
+    case 'kit-otro': { const it = item(id), [c] = sugerirCodigo(it.name, it.type); if (!c) return; const s = st(); s.inv ||= emptyInv(); s.inv.added[id] = [...(s.inv.added[id] || []), { code: c, state: 'ok' }]; return persistirInv(`Otro ${it.name} agregado con el código ${c}.`); }
     case 'acct-reenviar': { const u = user(id); u.clave = { estado: 'pendiente', enviada: Date.now() }; avisos.bienvenida(u); save(); update(); return toast(`Correo reenviado a ${u.name.split(' ')[0]}.`); }
     case 'acct-clave-sim': { const u = user(id); u.clave = { ...clave(u), estado: 'cambiada', cambiada: Date.now() }; save(); update(); return toast(`${u.name.split(' ')[0]} cambió su contraseña.`); }
     case 'acct-react': { const u = user(id); return patchUser(u, { state: 'activo', suspension: '', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Reactivada' }, `La cuenta de ${u.name} está activa otra vez.`); }
@@ -536,6 +541,32 @@ async function reducirFoto(file) {
   while (out.length > 600000 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/jpeg', q); } // cada foto va en un documento de Firebase de 1 MiB
   return out;
 }
+// El código que se aconseja para un artículo nuevo: el modelo (la palabra con números) o las iniciales, y el siguiente
+// número libre. Es un consejo: la bodega escribe el que quiera, y el registro principal será la etiqueta QR.
+export function sugerirCodigo(nombre, tipo = 'unidades', n = 1) {
+  const pal = String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/).filter(Boolean);
+  let pre = pal.find(w => /\d/.test(w) && /[A-Z]/.test(w)) || pal.filter(w => !['DE', 'LA', 'EL', 'Y', 'CON', 'PARA', 'KIT'].includes(w)).slice(0, 2).map(w => w.slice(0, 3)).join('');
+  if (!pre) return [];
+  if (tipo === 'kit') pre = `KIT${pre}`;
+  const ya = todosLosCodigos(), out = [];
+  for (let i = 1; out.length < n && i < 999; i++) { const c = `${pre}-${pad(i)}`; if (!ya.has(c)) out.push(c); }
+  return out;
+}
+document.addEventListener('input', e => {
+  const f = e.target.closest('form[data-adm-form="inv-new"]'); if (!f || !X || !['name', 'codes'].includes(e.target.name)) return;
+  const out = f.querySelector('.cod-sug'), tipo = f.querySelector('[name=type]').value, cs = sugerirCodigo(f.querySelector('[name=name]').value, tipo);
+  out.innerHTML = cs.length && !f.querySelector('[name=codes]').value.trim() ? `Código aconsejado: <b class="mono">${cs[0]}</b> <button type="button" class="btn-3 sm" data-usar-codigo="${cs[0]}">Usar este código</button>` : '';
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-usar-codigo]'); if (!b) return; const f = b.closest('form'); f.querySelector('[name=codes]').value = b.dataset.usarCodigo; b.closest('.cod-sug').innerHTML = ''; });
+// Lo que trae un kit nuevo: cada equipo elegido en el buscador entra como una fila con su cantidad, sin redibujar el formulario
+document.addEventListener('bc-elegir', e => {
+  if (e.detail.nombre !== 'inv-kit' || !X) return;
+  const ul = document.querySelector('form[data-adm-form="inv-new"] .kit-lista'); if (!ul || ul.querySelector(`[value="${CSS.escape(e.detail.valor)}"]`)) return;
+  const it = item(e.detail.valor);
+  ul.insertAdjacentHTML('beforeend', `<li><input type="hidden" name="kit-item" value="${esc(it.id)}"><span>${esc(it.name)}</span><label class="kit-n">Cuántos<input type="number" name="kit-qty" value="1" min="1" max="50"></label><button type="button" class="x" data-kit-quitar aria-label="Quitar ${esc(it.name)}">×</button></li>`);
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-kit-quitar]'); if (b) b.closest('li').remove(); });
+
 async function articuloNuevo(f) {
   const s = st(), name = String(f.get('name') || '').trim(), type = f.get('type'), cat = type === 'espacio' ? 'espacios' : f.get('cat');
   ui.invDraft = { name, type, area: f.get('area'), desc: f.get('desc'), codes: f.get('codes'), qty: f.get('qty'), includes: f.get('includes') };
@@ -543,6 +574,9 @@ async function articuloNuevo(f) {
   if (s.items.some(i => i.name.toLowerCase() === name.toLowerCase())) { ui.invErr = `Ya hay un artículo llamado «${esc(name)}». Si es otro modelo, cambia el nombre.`; return update(); }
   const nuevo = { id: `x-${Date.now().toString(36)}`, name, cat, area: String(f.get('area') || '').trim() || (type === 'espacio' ? 'Espacio' : 'General'), type: type === 'unidades' ? 'unidades' : type,
     desc: String(f.get('desc') || '').trim(), alt: name, custom: true, includes: String(f.get('includes') || '').split('\n').map(x => x.trim()).filter(Boolean) };
+  if (type === 'kit') { const ids = f.getAll('kit-item'), ns = f.getAll('kit-qty');
+    if (!ids.length) { ui.invErr = 'Añade lo que trae el kit: busca cada equipo arriba.'; return update(); }
+    nuevo.includes = ids.map((id, i) => `${Math.max(1, +ns[i] || 1)} × ${item(id)?.name || id}`); nuevo.kitItems = ids.map((id, i) => ({ itemId: id, qty: Math.max(1, +ns[i] || 1) })); }
   if (type === 'unidades' || type === 'kit') {
     const cs = codigos(String(f.get('codes') || ''), name);
     if (!cs.length) { ui.invErr = 'Escribe al menos un código de unidad (o un prefijo y cuántas: «FX6 ×3»).'; return update(); }
@@ -555,6 +589,26 @@ async function articuloNuevo(f) {
   s.inv.extra = [...s.inv.extra, nuevo]; ui.invForm = false; ui.invDraft = null; ui.invErr = '';
   ir(href('articulo', nuevo.id)); persistirInv(`${name} quedó publicado: ya se puede reservar.`);
 }
+// ---------- equipos conectados: un accesorio que se usa con otros (el trípode con la cámara) ----------
+// La conexión vale en los dos sentidos; se guarda en el artículo que la crea y se lee desde ambos.
+export const conectados = it => { const ids = new Set(it.conectados || []); for (const o of st().items) if ((o.conectados || []).includes(it.id)) ids.add(o.id); ids.delete(it.id); return [...ids].map(item).filter(Boolean); };
+export function conectadosView(it) {
+  if (it.type === 'espacio') return '';
+  const cs = conectados(it), ya = new Set([it.id, ...cs.map(c => c.id)]);
+  return `<section class="dc"><header><h2>Se usa con</h2></header><div class="dc-b">
+    <p class="small">Accesorios y equipos que van juntos: al reservar uno, se sugiere el otro.</p>
+    ${cs.length ? `<ul class="conect">${cs.map(c => `<li><a href="${href('articulo', c.id)}">${esc(c.name)}</a><button class="x" data-adm="desconectar" data-id="${esc(it.id)}" data-otro="${esc(c.id)}" aria-label="Quitar la conexión con ${esc(c.name)}">×</button></li>`).join('')}</ul>` : ''}
+    ${buscador({ nombre: `conectar:${it.id}`, etiqueta: 'Conectar con', placeholder: 'Escribe otro equipo o accesorio…', opciones: st().items.filter(o => !o.hidden && !ya.has(o.id) && o.type !== 'espacio').map(o => ({ v: o.id, t: o.name, d: o.area })) })}</div></section>`;
+}
+function conectar(id, otro, si) {
+  const s = st(); s.inv ||= emptyInv(); s.inv.edits ||= {};
+  const quita = (a, b) => { const e = s.inv.edits[a] ||= {}; e.conectados = (e.conectados ?? item(a).conectados ?? []).filter(x => x !== b); };
+  if (si) { const e = s.inv.edits[id] ||= {}; e.conectados = [...new Set([...(e.conectados ?? item(id).conectados ?? []), otro])]; }
+  else { quita(id, otro); quita(otro, id); }
+  persistirInv(si ? `${item(id).name} queda conectado con ${item(otro).name}.` : 'Conexión quitada.');
+}
+document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre.startsWith('conectar:')) { antes = X.foto(); conectar(e.detail.nombre.slice(9), e.detail.valor, true); } });
+
 function cuentaNueva(f) {
   const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim(), role = f.get('role'), w = String(f.get('wa') || '').trim();
   ui.acctErr = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.'

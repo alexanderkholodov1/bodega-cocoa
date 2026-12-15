@@ -4,19 +4,20 @@
 import { R, href, ir, activo } from './ruta.js';
 import { tabla } from './tabla.js';
 import * as E from './exportar.js';
+import * as ET from './etiquetas.js';
 import { cabeza, accionesRapidas, bucket } from './paginas.js';
 import * as AD from './admin.js';
 import { calendario } from './disponibilidad.js';
 
 let X;
-export const init = ctx => { X = ctx; };
+export const init = ctx => { X = ctx; ET.init(ctx); };
 const plural = (n, a, b) => `${n.toLocaleString('es-EC')} ${n === 1 ? a : b}`;
 const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Una cifra que filtra: lleva a su lista y, si es lo que se está viendo, se marca como elegida
 const mk = (t, n, h, c = '') => `<${h ? 'a' : 'span'} class="mk ${c}" ${h ? `href="${h}"${activo(h) ? ' aria-current="true"' : ''}` : ''}><b>${n.toLocaleString('es-EC')}</b><span>${t}</span></${h ? 'a' : 'span'}>`;
 const miga = (...p) => p.map((x, i) => (i < p.length - 1 ? `${x}<span>›</span>` : `<b>${x}</b>`)).join('');
-const tipoT = { unidades: 'Equipo', cantidad: 'Cantidad', kit: 'Kit', espacio: 'Espacio' };
+const tipoT = { unidades: 'Equipo con unidades', kit: 'Kit', cantidad: 'Consumible o por cantidad', espacio: 'Espacio' };
 const ESTADO_U = { ok: 'En servicio', mant: 'En mantenimiento', danada: 'Dañada' };
 
 // qué unidades están afuera ahora y quién las tiene: se calcula una vez por dibujo
@@ -72,11 +73,14 @@ export function inventarioView() {
   };
   const vis = items.filter(i => !i.hidden), cs = [...info.values()], sum = k => cs.reduce((a, c) => a + c[k], 0);
   const kp = `<div class="mini-kpis">${mk('Artículos', vis.length, href('inventario'))}${mk('Unidades en servicio', sum('ok'), href('unidades', null, { estado: 'ok' }))}${mk('Prestadas ahora', sum('calle'), href('unidades', null, { estado: 'prestada' }))}${mk('En mantenimiento', sum('mant'), href('unidades', null, { estado: 'mant' }), sum('mant') ? 'alert' : '')}${mk('Dañadas', sum('dan'), href('unidades', null, { estado: 'danada' }))}${mk('Retirados', items.length - vis.length, href('inventario', null, { estado: 'retirado' }))}</div>`;
+  // Pestañas por tipo: unidad suelta, kit, consumible o espacio se distinguen de un vistazo (el filtro «Tipo» de la tabla)
+  const tq = R.q.get('tipo') || '', nT = t => items.filter(i => !i.hidden && (!t || i.type === t)).length;
+  const pestanas = `<nav class="cat-tabs inv-tabs" aria-label="Tipo de artículo">${[['', 'Todo'], ['unidades', 'Equipos con unidades'], ['kit', 'Kits'], ['cantidad', 'Consumibles'], ['espacio', 'Espacios']].map(([v, t]) => `<a href="${href('inventario', null, { tipo: v })}" ${tq === v ? 'aria-current="page"' : ''}>${t} <span>${nT(v).toLocaleString('es-EC')}</span></a>`).join('')}</nav>`;
   const re = AD.ui.reasign;
   const nuevo = R.q.get('nuevo') ? `<section class="dc"><header><h2>Artículo nuevo</h2></header><div class="dc-b">${AD.articleForm()}</div></section>` : '';
   return cabeza('Inventario', `${plural(vis.length, 'artículo', 'artículos')} publicados. Toca una cifra para ver exactamente qué la forma.`,
-      `<a class="btn-3" href="${href('unidades')}">Ver unidades</a><a class="btn" href="${href('inventario', null, { nuevo: 1 })}">Nuevo artículo</a>`) +
-    `<div class="dt-main">${kp}${re ? AD.reasignView(re) : ''}${nuevo}${tabla(d)}</div>`;
+      `<a class="btn-3" href="${href('unidades')}">Ver unidades</a><a class="btn-2" href="${href('inventario', null, { etiquetas: 1 })}">Etiquetas QR</a><a class="btn" href="${href('inventario', null, { nuevo: 1 })}">Nuevo artículo</a>`) +
+    `<div class="dt-main">${kp}${re ? AD.reasignView(re) : ''}${nuevo}${R.q.get('etiquetas') ? ET.etiquetasView() : ''}${pestanas}${tabla(d)}</div>`;
 }
 function filasUnidades(items, ocu) {
   const { user } = X;
@@ -166,7 +170,7 @@ export function articuloView(id) {
       <label class="wide-f">Descripción<textarea name="desc" rows="2">${esc(it.desc || '')}</textarea></label>
       ${it.type === 'kit' || it.type === 'unidades' ? `<label class="wide-f">${it.type === 'kit' ? 'Lista del kit' : 'Qué incluye'} <small>una línea por accesorio; se revisa al devolver</small><textarea name="includes" rows="3">${esc((it.includes || []).join('\n'))}</textarea></label>` : ''}
       <div class="row"><button class="btn">Guardar cambios</button></div></form>`;
-  const agregar = unidades.length || it.type === 'unidades' || it.type === 'kit' ? `<form class="row-form" data-adm-form="unit-add" data-id="${esc(it.id)}"><label>Agregar una unidad<input name="code" placeholder="Código, por ejemplo ${esc(unidades.at(-1)?.code || 'FX3-05')}" autocomplete="off"></label><button class="btn-2">Agregar unidad</button></form>${AD.ui.invErr ? `<p class="err" role="alert">${AD.ui.invErr}</p>` : ''}` : '';
+  const agregar = unidades.length || it.type === 'unidades' || it.type === 'kit' ? `<form class="row-form" data-adm-form="unit-add" data-id="${esc(it.id)}"><label>Agregar una unidad<input name="code" placeholder="Código, por ejemplo ${esc(unidades.at(-1)?.code || 'FX3-05')}" autocomplete="off"></label><button class="btn-2">Agregar unidad</button>${it.type === 'kit' ? `<button type="button" class="btn-2" data-adm="kit-otro" data-id="${esc(it.id)}">Agregar otro kit igual</button>` : ''}</form>${AD.ui.invErr ? `<p class="err" role="alert">${AD.ui.invErr}</p>` : ''}` : '';
   return `<nav class="crumbs">${miga(`<a href="${href('inventario')}">Inventario</a>`, esc(it.name))}</nav>
     <header class="big pg"><h1>${esc(it.name)}</h1>${it.hidden ? '<span class="pill mute">Retirado del catálogo</span>' : '<span class="pill ok">Publicado</span>'}<p>${esc(cat?.name || '')} · ${esc(it.area)} · ${tipoT[it.type] || ''}</p>
       <span class="pg-act">${it.hidden ? `<button class="btn" data-adm="inv-show" data-id="${esc(it.id)}">Publicar de nuevo</button>` : `<button class="btn-2" data-adm="inv-hide" data-id="${esc(it.id)}">Retirar del catálogo</button>`}<button class="btn-3" data-art-pdf="${esc(it.id)}">Ficha (PDF)</button></span></header>
@@ -174,6 +178,7 @@ export function articuloView(id) {
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Disponibilidad de las próximas cuatro semanas</h2><a class="d-all" href="${href('calendario')}">Calendario →</a></header><div class="dc-b"><p class="small">Toca un día para verlo en el calendario.</p>${disp}</div></section>
       ${unidades.length ? tabla(dU) : ''}${tabla(dR)}</div>
       <aside class="dt-side"><section class="dc"><div class="dc-b art-top2">${photo(it)}${it.desc ? `<p>${esc(it.desc)}</p>` : ''}${it.includes?.length ? `<p class="small"><b>Incluye:</b> ${it.includes.map(esc).join(' · ')}</p>` : ''}${qty}</div></section>
+        ${AD.conectadosView(it)}
         <section class="dc"><header><h2>Editar</h2></header><div class="dc-b">${form}${agregar}</div></section></aside></div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-art-pdf]'); if (!b || !X) return; const it = X.item(b.dataset.artPdf), n = `ficha-${E.nombreSeguro(it.name)}.pdf`; E.bajar(n, pdfFichas([it], ocupacion())); X.toast(`Descargado: ${n}.`); });
