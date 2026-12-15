@@ -259,31 +259,75 @@ function applyRes(r, patch, text, avisar = '') {
 }
 
 // ---------- devolver: la lista del kit se revisa antes de cerrar (H4.3) y el puntaje se actualiza (regla 32) ----------
+// ---------- devolver: qué vuelve, en qué estado, y la calificación a mano ----------
+// La ventana lista cada unidad (o la cantidad, en lo que se presta por cantidad) y lo que trae cada kit. Lo que no vuelve
+// deja la reserva en curso; lo que vuelve dañado o para mantenimiento se marca en el inventario. La calificación (1 a 5)
+// la pone la persona que recibe, con una sugerencia que explica sus cifras; el puntaje de la cuenta es el promedio.
+const ESTADO_VUELVE = { ok: 'Bien', mant: 'Para mantenimiento', danada: 'Con daño' };
+export function promedio(u) { const c = (u.calificaciones || []).map(x => x.n); return c.length ? r1(c.reduce((a, b) => a + b, 0) / c.length) : u.stars ?? null; }
+export function consejo(r, faltan = 0, danos = 0) {
+  const u = user(r.userId), tarde = Math.max(0, Math.round((Date.now() - r.to) / 60e3)), prev = promedio(u), cifras = [];
+  let n = 5;
+  if (tarde > 15) { n -= tarde > 24 * 60 ? 2 : 1; cifras.push(`Devuelve ${tarde >= 120 ? `${Math.round(tarde / 60)} h` : `${tarde} min`} tarde`); } else cifras.push('Devuelve a tiempo');
+  if (faltan) { n -= Math.min(2, faltan); cifras.push(`Falta${faltan === 1 ? '' : 'n'} ${faltan} ${faltan === 1 ? 'cosa' : 'cosas'}`); }
+  if (danos) { n -= Math.min(2, danos); cifras.push(`${danos} ${danos === 1 ? 'unidad vuelve' : 'unidades vuelven'} con daño o para mantenimiento`); }
+  if (prev != null) cifras.push(`Su promedio hasta hoy: ${String(prev).replace('.', ',')} (${(u.calificaciones || []).length || 'sin'} calificaciones)`);
+  return { n: Math.max(1, Math.min(5, n)), cifras };
+}
 export function devolver(id) {
   const r = st().res.find(x => x.id === id); if (!r) return;
   antes = X.foto();
-  const kits = r.lines.map(l => ({ l, it: item(l.itemId) })).filter(k => k.it.type === 'kit' && k.it.includes?.length);
-  if (!kits.length) return cerrarDevolucion(r, []);
-  dlg(`<h3>Revisa lo que vuelve · <span class="code">${esc(r.code)}</span></h3><p class="small">Marca lo que la persona devolvió. Lo que quede sin marcar se anota como faltante: baja 1 estrella su puntaje.</p>
-    <form data-adm-form="checklist" data-id="${esc(r.id)}">${kits.map(({ l, it }) => `<fieldset><legend>${esc(it.name)}${l.units.length ? ` · <span class="code">${esc(l.units.join(', '))}</span>` : ''}</legend>
-      ${it.includes.map((x, j) => `<label class="chk"><input type="checkbox" name="chk" value="${esc(`${it.name}: ${x}`)}" checked><span>${esc(x)}</span></label>`).join('')}</fieldset>`).join('')}
-      <div class="row"><button class="btn">Registrar devolución</button><button type="button" class="btn-3" data-act="close">Cancelar</button></div></form>`);
+  const ya = new Set(r.devueltas || []), u = user(r.userId), c = consejo(r);
+  const filas = r.lines.map(l => { const it = item(l.itemId);
+    if (l.units.length) return `<fieldset class="dv-it"><legend>${esc(it.name)}</legend>${l.units.filter(code => !ya.has(code)).map(code => `<div class="dv-u"><label class="chk"><input type="checkbox" name="vuelve" value="${esc(code)}" checked><span class="mono"><b>${esc(code)}</b></span></label>
+      <label>Estado<select name="estado:${esc(code)}">${Object.entries(ESTADO_VUELVE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label></div>`).join('')}
+      ${it.type === 'kit' && it.includes?.length ? `<div class="dv-kit"><small>Lo que trae el kit (desmarca lo que falte)</small>${it.includes.map(x => `<label class="chk"><input type="checkbox" name="chk" value="${esc(`${it.name}: ${x}`)}" checked><span>${esc(x)}</span></label>`).join('')}</div>` : ''}</fieldset>`;
+    const pend = l.qty - (r.devCant?.[l.itemId] || 0);
+    return `<fieldset class="dv-it"><legend>${esc(it.name)}</legend><label class="dv-cant">Vuelven <input type="number" name="cant:${esc(l.itemId)}" value="${pend}" min="0" max="${pend}"> de ${pend}</label></fieldset>`; }).join('')
+    + r.spaces.map(sp => `<fieldset class="dv-it"><legend>${esc(item(sp.itemId).name)}</legend><p class="small">Espacio: se libera al registrar.</p></fieldset>`).join('');
+  dlg(`<form class="dv" data-adm-form="devolucion" data-id="${esc(r.id)}"><h3>Registrar la devolución · <span class="code">${esc(r.code)}</span></h3>
+    <p class="small">${esc(u.name)} · devolución prevista ${esc(when(r.to))}. Desmarca lo que no vuelve: la reserva sigue en curso con eso pendiente.</p>
+    ${filas}
+    <fieldset class="dv-cal"><legend>Calificación de esta devolución</legend>
+      <div class="estrellas" role="radiogroup" aria-label="Calificación de 1 a 5">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="nota" value="${n}" ${n === c.n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+      <div class="dv-consejo"><b>Sugerimos ${c.n}</b><ul data-consejo>${c.cifras.map(x => `<li>${esc(x)}</li>`).join('')}</ul><small>La pones tú: cuenta para el promedio de ${esc(u.name.split(' ')[0])}, que solo ven los administradores.</small></div>
+      <label>Nota privada <small>opcional, solo la ven los administradores</small><input name="comentario" placeholder="Qué pasó en esta devolución"></label></fieldset>
+    <div class="row grupo"><button class="btn">Registrar devolución</button><button type="button" class="btn-3" data-act="close">Cancelar</button></div></form>`);
 }
-function cerrarDevolucion(r, falt) {
-  const u = user(r.userId), eraVencida = r.state === 'vencida';
-  let puntaje = u.stars; const incs = [...(u.incidents || [])], patchU = {};
-  if (falt.length) { incs.push({ d: 0, type: 'faltante', text: `Faltó: ${falt.join('; ')} (${r.code})`, delta: -1 }); if (puntaje != null) puntaje = clamp(puntaje - 1); }
-  else if (!eraVencida && puntaje != null) puntaje = clamp(Math.min(5, puntaje + 0.1));
-  if (puntaje != null) patchU.stars = puntaje; patchU.incidents = incs;
-  const otra = st().res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida');
-  const desbloquea = u.state === 'bloqueado' && !otra; if (desbloquea) patchU.state = 'activo';
-  const texto = `Devuelta${falt.length ? ` con faltantes: ${falt.join('; ')}` : ''}`;
-  const msg = `Devolución registrada.${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''}${falt.length ? ` Se anotó el faltante: baja 1 estrella.` : ''}`;
-  if (falt.length) avisos.faltante(r, falt);
-  const d = $('#modal'); if (d?.open) d.close();
-  if (X.isN()) return X.enNube(Promise.all([applyRes(r, { state: 'devuelta' }, texto), nube.guardarCuenta({ email: u.id, ...patchU })]), () => toast(msg));
-  applyRes(r, { state: 'devuelta' }, texto); Object.assign(u, patchU); save(); update(); hecho(msg);
+// Al cambiar lo que vuelve, la sugerencia se recalcula (faltantes y daños)
+function reconsejar(f) {
+  const r = st().res.find(x => x.id === f.dataset.id); if (!r) return;
+  const falt = [...f.querySelectorAll('input[name=vuelve]:not(:checked), input[name=chk]:not(:checked)')].length + [...f.querySelectorAll('input[name^="cant:"]')].reduce((a, i) => a + (+i.max - (+i.value || 0)), 0);
+  const danos = [...f.querySelectorAll('select[name^="estado:"]')].filter(x => x.value !== 'ok').length, c = consejo(r, falt, danos);
+  f.querySelector('.dv-consejo b').textContent = `Sugerimos ${c.n}`; f.querySelector('[data-consejo]').innerHTML = c.cifras.map(x => `<li>${esc(x)}</li>`).join('');
+  if (!f.dataset.tocada) f.querySelector(`input[name=nota][value="${c.n}"]`).checked = true;
 }
+document.addEventListener('change', e => { const f = e.target.closest('form.dv'); if (!f || !X) return; if (e.target.name === 'nota') f.dataset.tocada = 1; else reconsejar(f); });
+function registrarDevolucion(r, fd) {
+  const s = st(), u = user(r.userId), yo = me().name, eraVencida = r.state === 'vencida';
+  const vuelven = new Set(fd.getAll('vuelve')), marcados = new Set(fd.getAll('chk'));
+  const todos = r.lines.flatMap(l => l.units).filter(c => !(r.devueltas || []).includes(c));
+  const faltanU = todos.filter(c => !vuelven.has(c)), faltanKit = [...$('#modal').querySelectorAll('input[name=chk]')].map(c => c.value).filter(v => !marcados.has(v));
+  r.devCant ||= {}; const faltanC = [];
+  for (const l of r.lines.filter(l => !l.units.length)) { const pend = l.qty - (r.devCant[l.itemId] || 0), n = Math.min(pend, Math.max(0, +fd.get(`cant:${l.itemId}`) || 0)); r.devCant[l.itemId] = (r.devCant[l.itemId] || 0) + n; if (n < pend) faltanC.push(`${item(l.itemId).name} × ${pend - n}`); }
+  // las unidades que vuelven mal se marcan en el inventario
+  s.inv ||= emptyInv(); const marcadas = [];
+  for (const c of vuelven) { const v = fd.get(`estado:${c}`); if (v && v !== 'ok') { s.inv.ustate = { ...s.inv.ustate, [c]: v }; marcadas.push(`${c} (${ESTADO_VUELVE[v].toLowerCase()})`); } }
+  r.devueltas = [...(r.devueltas || []), ...vuelven];
+  const pendiente = faltanU.length || faltanC.length;
+  const nota = +fd.get('nota'), comentario = String(fd.get('comentario') || '').trim();
+  u.calificaciones = [...(u.calificaciones || []), { id: 'c-' + Date.now(), t: Date.now(), n: nota, por: yo, res: r.code, nota: comentario, cifras: consejo(r, faltanU.length + faltanKit.length + faltanC.length, marcadas.length).cifras }];
+  u.stars = promedio(u);
+  if (faltanKit.length) { u.incidents = [...(u.incidents || []), { d: 0, type: 'faltante', text: `Faltó: ${faltanKit.join('; ')} (${r.code})` }]; avisos.faltante(r, faltanKit); }
+  const partes = [`${pendiente ? 'Devolución parcial' : 'Devuelta'}`, vuelven.size ? `vuelve ${[...vuelven].join(', ')}` : '', faltanU.length ? `falta ${faltanU.join(', ')}` : '', faltanC.length ? `falta ${faltanC.join(', ')}` : '', marcadas.length ? `marcadas: ${marcadas.join(', ')}` : '', faltanKit.length ? `faltó del kit: ${faltanKit.join('; ')}` : '', `calificación ${nota} de 5, por ${yo}`].filter(Boolean);
+  r.history = [...(r.history || []), { t: Date.now(), text: partes.join(' · ') }];
+  if (!pendiente) r.state = 'devuelta';
+  const otra = s.res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida'), desbloquea = !pendiente && u.state === 'bloqueado' && !otra && (eraVencida || true);
+  if (desbloquea) u.state = 'activo';
+  BA_cerrar();
+  persistirInv(`${pendiente ? `Devolución parcial: ${r.code} sigue en curso con ${[...faltanU, ...faltanC].join(', ')} pendiente.` : `Devolución de ${r.code} registrada.`}${marcadas.length ? ` Marcadas en el inventario: ${marcadas.join(', ')}.` : ''}${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''} Calificación: ${nota} de 5.`);
+}
+const BA_cerrar = () => { const d = $('#modal'); if (d?.open) d.close(); };
 
 // ---------- ficha del artículo con calendario de disponibilidad (§3.4) ----------
 function dlg(html) { const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}</div>`; d.classList.remove('cerrando'); if (!d.open) d.showModal(); }
@@ -454,9 +498,9 @@ function form(kind, id, f, el) {
       const foto = antes;
       return pregunta({ titulo: `¿Suspender la cuenta de ${esc(u.name)}?`, detalle: `<p>No podrá reservar hasta que un administrador la reactive. Verá este motivo al entrar:</p><p><b>${esc(motivo)}</b></p>`, si: 'Sí, suspender' })
         .then(ok => { if (!ok) return; antes = foto; patchUser(u, { state: 'suspendido', suspension: motivo, estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: motivo }, `La cuenta de ${u.name} quedó suspendida hasta que la reactives.`); }); }
-    case 'checklist': { const r = st().res.find(x => x.id === id), marcados = new Set(f.getAll('chk'));
-      const todos = $('#modal').querySelectorAll('input[name=chk]'); const falt = [...todos].filter(c => !marcados.has(c.value)).map(c => c.value);
-      return cerrarDevolucion(r, falt); }
+    case 'devolucion': { const r = st().res.find(x => x.id === id); if (!r) return;
+      if (!f.getAll('vuelve').length && ![...f.keys()].some(k => k.startsWith('cant:') && +f.get(k) > 0) && r.lines.length) return toast('No marcaste nada que vuelva. Si no devolvió nada, cierra esta ventana.');
+      return registrarDevolucion(r, f); }
   }
 }
 

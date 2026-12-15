@@ -539,7 +539,7 @@ async function iniciar(c) {
 // ---------- render, transiciones y eventos ----------
 // Un cambio de pantalla ('big') entra con movimiento, igual en todos los navegadores; un cambio pequeño (añadir al carrito,
 // cambiar una cantidad) solo redibuja. No se usa la captura de la página entera: en las tablas grandes era lo que trababa.
-let entrando = false;
+let entrando = false, entrandoResaltado = '';
 function update(kind = 'small') { entrando = kind === 'big'; render(); }
 let agendaVista = '';
 // La barra de páginas nunca se parte ni se sale: si no cabe, cede en orden lo menos usado (cambiar de cuenta, quién
@@ -606,6 +606,7 @@ function render() {
   if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild); else if (fechas && top.firstElementChild) fechas.prepend(top.firstElementChild);
   if (!top.children.length) top.remove();
   ajustarNav(); ajustarCalendario(); animarEntrada(root);
+  const res = root.querySelector('.ev.resaltado'); if (res && entrandoResaltado !== location.hash) { entrandoResaltado = location.hash; requestAnimationFrame(() => res.scrollIntoView({ block: 'center' })); }
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
   // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
@@ -701,6 +702,12 @@ document.addEventListener('click', e => {
       modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`);
       toast(`Aprobaste ${r.code} de ${user(r.userId).name}.`, antes); return; }
     case 'reject': rejecting = id; break;
+    case 'camara': toast('Escanear con la cámara del teléfono llega en la versión completa. Por ahora, escribe el código o usa un lector de códigos por USB, que escribe en este campo.'); return;
+    case 'reject-q': { const r = S.res.find(x => x.id === id), u = user(r.userId);
+      BA.confirmar({ titulo: `¿Rechazar la reserva ${r.code} de ${esc(u.name)}?`, detalle: `<p>${esc(listaRes(r))}</p><p>${esc(u.name.split(' ')[0])} recibe el motivo por correo y sus unidades quedan libres.</p>`, si: 'Sí, rechazar',
+        campo: { etiqueta: 'Motivo del rechazo <small>lo recibe por correo</small>', placeholder: 'Por qué no se puede prestar', obligatorio: 'Escribe el motivo: es lo que recibe por correo.' } })
+        .then(m => { if (!m) return; const antes = foto(); r.state = 'rechazada'; r.rejectReason = m; r.history.push({ t: Date.now(), text: 'Rechazada por ' + me().name }); A.avisos.rechazada(r);
+          save(); update(); toast(`Rechazaste ${r.code}. ${u.name} recibe el motivo por correo.`, antes); }); return; }
     case 'reject-no': rejecting = null; errors = {}; break;
     case 'reject-ok': { const v = $('[name=rej]').value.trim(); if (!v) { errors.rej = 'Escribe el motivo: es lo que recibe por correo.'; break; }
       const r = S.res.find(x => x.id === id), antes = foto(); r.state = 'rechazada'; r.rejectReason = v; r.history.push({ t: Date.now(), text: 'Rechazada por ' + me().name }); A.avisos.rechazada(r); rejecting = null; open = null; errors = {};
