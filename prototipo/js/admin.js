@@ -6,7 +6,7 @@
 import { buscador } from './buscador.js';
 import { ultimos, periodoDe } from './periodos.js';
 import { at, iso } from './data.js';
-import { redactar } from './correos.js';
+import { redactar, redactarCuenta } from './correos.js';
 import { href, ir } from './ruta.js';
 import { calendario } from './disponibilidad.js';
 
@@ -120,7 +120,8 @@ export function accountForm() {
   const f = ui.acctDraft || {};
   return `<form class="card-form" data-adm-form="acct-new" novalidate aria-label="Dar de alta una cuenta"><h3>Cuenta nueva</h3>
     <label>Correo institucional<input name="email" type="email" required value="${esc(f.email || '')}" placeholder="nombre@estud.usfq.edu.ec"></label>
-    <label>Nombre<input name="name" required value="${esc(f.name || '')}"></label>
+    <label>Nombre<input name="name" required value="${esc(f.name || '')}" autocomplete="off"></label>
+    <p class="acct-ya wide-f" aria-live="polite"></p>
     <label>Rol<select name="role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${f.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>WhatsApp <small>obligatorio para estudiantes y profesores</small><input name="wa" type="tel" value="${esc(f.wa || '')}" placeholder="+593 99 000 0000"></label>
     <label>Semestre de ingreso<select name="since">${semestres().map(([v, t], i) => `<option value="${v}" ${(f.since ? f.since === v : i === 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -152,8 +153,12 @@ export const avisos = {
   modificada: (r, cambios) => redacta('modificada', r, { cambios }), vencida: r => redacta('vencida', r),
   recordatorioRetiro: r => redacta('recordatorioRetiro', r), recordatorioDevolucion: r => redacta('recordatorioDevolucion', r),
   faltante: (r, faltantes) => redacta('faltante', r, { faltantes }),
+  bienvenida: u => { const m = redactarCuenta('bienvenida', u, { base: location.href.split('#')[0] }); mail(m.tipo, quien(u), m.asunto, m.cuerpo); },
 };
-const TIPO_MAIL = { nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
+// Si la persona ya cambió la contraseña que le llegó al crear su cuenta. Las cuentas sin registro son anteriores a este
+// paso y ya entraron: cuentan como cambiadas.
+export const clave = u => u.clave || { estado: 'cambiada' };
+const TIPO_MAIL = { bienvenida: 'Bienvenida', nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
 
 function simRecordar() {
   const s = st(), n = [];
@@ -383,6 +388,8 @@ function act(a, id, b) {
       return pregunta({ titulo: `¿Archivar la cuenta de ${esc(u.name)}?`, detalle: `<p>Ya no podrá entrar ni reservar. Su historial y su calificación se conservan, y la cuenta se restaura cuando quieras.</p>${abiertas ? `<p><b>Tiene ${abiertas} ${abiertas === 1 ? 'reserva abierta' : 'reservas abiertas'}</b>: siguen su curso.</p>` : ''}`, si: 'Sí, archivar' })
         .then(ok => ok && patchUser(u, { state: 'baja', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Archivada' }, `La cuenta de ${u.name} quedó archivada: ya no puede entrar y su historial se conserva. Puedes restaurarla.`)); }
     case 'acct-restore': { const u = user(id); return patchUser(u, { state: 'activo', keepEgreso: iso(new Date()), estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Restaurada' }, `La cuenta de ${u.name} volvió a estar activa.`); }
+    case 'acct-reenviar': { const u = user(id); u.clave = { estado: 'pendiente', enviada: Date.now() }; avisos.bienvenida(u); save(); update(); return toast(`Correo reenviado a ${u.name.split(' ')[0]}.`); }
+    case 'acct-clave-sim': { const u = user(id); u.clave = { ...clave(u), estado: 'cambiada', cambiada: Date.now() }; save(); update(); return toast(`${u.name.split(' ')[0]} cambió su contraseña.`); }
     case 'acct-react': { const u = user(id); return patchUser(u, { state: 'activo', suspension: '', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Reactivada' }, `La cuenta de ${u.name} está activa otra vez.`); }
     case 'acct-block': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return;
       return pregunta({ titulo: `¿Bloquear la cuenta de ${esc(u.name)}?`, detalle: '<p>Podrá entrar y ver el catálogo, pero no hacer reservas nuevas hasta que la reactives. La persona ve el motivo al entrar.</p>', si: 'Sí, bloquear', campo: { etiqueta: 'Motivo <small>lo ve la persona</small>', placeholder: 'Por qué se bloquea', obligatorio: 'Escribe el motivo: es lo que ve la persona al entrar.' } })
@@ -554,12 +561,21 @@ function cuentaNueva(f) {
     : st().users.some(u => u.id === email || u.email === email) ? 'Esa cuenta ya existe.' : role !== 'admin' && !/^\+?[\d ]{9,}$/.test(w) ? 'El WhatsApp es obligatorio para estudiantes y profesores (con código de país, por ejemplo +593 99 000 0000).' : '';
   if (ui.acctErr) { ui.acctDraft = { email: String(f.get('email') || ''), name, role, wa: w, since: f.get('since') }; return update(); }
   ui.acctDraft = null;
-  const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now() };
+  const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now(), clave: { estado: 'pendiente', enviada: Date.now() } };
   ui.acctForm = false; ir(href('cuenta', email));
   if (X.isN()) return X.enNube(nube.guardarCuenta(c), () => toast(`Cuenta creada. ${name} ya puede activarla con su correo.`));
-  st().users.push({ id: email, ...c, demo: true }); save(); update(); toast(`Cuenta creada (demo). Con cuentas reales, ${name.split(' ')[0]} la activa con su correo.`);
+  const nu = { id: email, ...c, demo: true }; st().users.push(nu); avisos.bienvenida(nu); save(); update(); toast(`Cuenta creada. ${name.split(' ')[0]} recibe un correo para crear su contraseña (míralo en Avisos); aquí verás cuando la cambie.`);
 }
 
+// Al escribir el correo o el nombre de una cuenta nueva, se buscan las que ya existen: no hace falta recorrer la lista
+const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+document.addEventListener('input', e => {
+  const f = e.target.closest('form[data-adm-form="acct-new"]'); if (!f || !X || !['email', 'name'].includes(e.target.name)) return;
+  const q = normal(e.target.value), out = f.querySelector('.acct-ya'); if (!out) return;
+  if (q.length < 3) { out.innerHTML = ''; return; }
+  const ya = st().users.filter(u => normal(`${u.name} ${u.email}`).includes(q)).slice(0, 4);
+  out.innerHTML = ya.length ? `Ya ${ya.length === 1 ? 'existe una cuenta parecida' : 'existen cuentas parecidas'}: ${ya.map(u => `<a href="${href('cuenta', u.id)}">${esc(u.name)}</a> <small>${esc(u.email)}</small>`).join(' · ')}` : '';
+});
 // Lo elegido en un buscador del panel (buscador.js) entra como una acción más
 document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre === 'e-add') { antes = X.foto(); act('e-add', e.detail.valor, null); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) { antes = X.foto(); act(b.dataset.adm, b.dataset.id, b); } });

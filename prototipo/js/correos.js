@@ -37,3 +37,14 @@ export function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], bas
   }
   throw new Error(`Correo desconocido: ${tipo}`);
 }
+
+// Correos de la cuenta (no de una reserva): la bienvenida con el enlace para crear la contraseña. base: la dirección del
+// portal. Lo redacta igual el portal (para verlo en «Avisos») y el servidor que lo envíe.
+export function redactarCuenta(tipo, u, { base = '' } = {}) {
+  const yo = (u?.name || 'Hola').split(' ')[0];
+  switch (tipo) {
+    case 'bienvenida': return { tipo, destino: 'usuario', asunto: 'Tu cuenta de la Bodega COCOA',
+      cuerpo: `Hola ${yo}: la Bodega COCOA te creó una cuenta con este correo.\nCrea tu contraseña aquí: ${base}#/activar?correo=${encodeURIComponent(u.email)}\n\nDespués podrás reservar equipos y espacios. Si olvidas tu contraseña, en «Entrar» pulsa «¿Olvidaste tu contraseña?» y te llega un enlace para cambiarla.` };
+  }
+  throw new Error(`Correo desconocido: ${tipo}`);
+}

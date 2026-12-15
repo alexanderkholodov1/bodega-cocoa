@@ -382,3 +382,5 @@ a.cal-lnk, a.q-when { color: inherit; text-decoration: none; } a.cal-lnk:hover, 
 .cv-bar .cal-ley { flex-basis: 100%; order: 9; }
 /* En la semana, cada bloque dice también qué es (no solo su color) */
 .ag.compacto .ev { grid-template-columns: auto auto minmax(0, 1fr); } .ag.compacto .ev em { display: inline; font-size: .56rem; }
+small.blk { display: block; color: var(--ink-soft); font-size: .75rem; }
+.acct-ya { margin: 0; padding: 8px 10px; border-left: 4px solid var(--cal-pend, #A86400); background: var(--tint); font-size: .85rem; } .acct-ya:empty { display: none; }
