@@ -16,11 +16,11 @@ import * as GE from './gestion.js';
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
 
-// La portada siempre muestra la demo; el portal carga el catálogo del curso si hay emulador con datos.
+// La portada siempre muestra la demo; el portal carga el catálogo de la bodega desde Firebase.
 const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = `bodega-cocoa-prototipo-v3:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
+const KEY = `bodega-cocoa-prototipo-v4:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -291,7 +291,7 @@ function studentView() {
     <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
     <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', name: 'Todo' }, ...CAT.categorias].map(k => `<button class="chip" aria-pressed="${cat === k.id}" data-act="cat" data-id="${k.id}">${k.name}</button>`).join('')}</div>
-    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo demo del curso: ${S.items.filter(i => i.type !== 'espacio' && !i.hidden).length} artículos, leídos de Firebase.</p>` : ''}
+    ${CAT.fuente === 'firebase' ? `<p class="small source">Catálogo de la bodega: ${S.items.filter(i => i.type !== 'espacio' && !i.hidden).length} artículos, leídos de Firebase.</p>` : ''}
     <div class="grid">${cards}</div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
