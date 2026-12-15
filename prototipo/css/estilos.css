@@ -836,3 +836,19 @@ body.app .wrap { width: min(1680px, 100% - 2 * clamp(16px, 2.6vw, 40px)); }
 .shop .card .ph { aspect-ratio: 3 / 2; }
 .shop .card-b { padding: .7rem .8rem .8rem; } .shop .card-b h3 { font-size: 1rem; line-height: 1.2; }
 @media (max-width: 960px) { .shop { grid-template-columns: minmax(0, 1fr); } }
+
+/* Letra grande (hasta 200 %) en pantallas angostas: nada empuja la página a lo ancho. Las columnas de las portadas
+   pueden encogerse, el título grande no pasa de un ancho de pantalla, y las filas de pestañas o de botones bajan de
+   línea. */
+.hero-t, .hero-t > * { min-width: 0; }
+.hero-t { grid-template-columns: minmax(0, 1fr); }
+h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
+.hero h1 { font-size: min(clamp(2.6rem, 5.4vw, 4.6rem), 11vw); }
+.cat-tabs, .seg2 { flex-wrap: wrap; max-width: 100%; }
+.cat-tabs a { flex: 1 1 auto; }
+.top .brand { min-width: 0; } .top .brand > span { min-width: 0; } .top .brand b, .portada .top .brand b { white-space: normal; }
+.mini-panel, .proof { grid-template-columns: minmax(0, 1fr); } .mini-panel > *, .proof > *, .urow > * { min-width: 0; }
+/* La barra de fechas baja de línea cuando la letra crece, en lugar de salirse por la derecha. */
+.when, .when:has(> .volver) { display: flex; flex-wrap: wrap; }
+.when > * { flex: 0 1 auto; min-width: 0; } .when > .search { flex: 1 1 14rem; }
+@media (max-width: 720px) { .when > *:not(.volver) { flex-basis: 100%; } }
