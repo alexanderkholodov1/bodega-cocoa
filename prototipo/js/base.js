@@ -1,6 +1,7 @@
 // La base común de todas las páginas: los ajustes de cada persona (tema, letra, movimiento, enlaces, idioma), el menú ☰,
 // «Volver» al lugar exacto de antes, preguntar antes de una acción con consecuencias y el aviso con «Deshacer».
 // No sabe nada de reservas ni de inventario: app.js le pasa lo que necesita (las páginas de cada cuenta, cómo deshacer).
+import { AUTOR } from './autor.js';
 
 // ---------- ajustes: se guardan en este navegador y se aplican antes de dibujar (ver el script del <head>) ----------
 const CLAVE = 'bc-ajustes';
@@ -110,7 +111,7 @@ export function abrirMenu() {
   if (!dMenu) { dMenu = document.createElement('dialog'); dMenu.id = 'menu-panel'; dMenu.className = 'cajon'; dMenu.setAttribute('aria-label', 'Menú'); document.body.append(dMenu); }
   const a = ajustes(), { nav = [], cuenta = [], titulo = 'Menú' } = fuenteMenu();
   const enlace = x => x.act ? `<button type="button" data-act="${x.act}" data-cerrar-menu>${x.t}</button>`
-    : `<a href="${x.h}" ${x.actual ? 'aria-current="page"' : ''}>${x.t}${x.n ? ` <span class="count">${x.n}</span>` : ''}</a>`;
+    : `<a href="${x.h}" ${x.actual ? 'aria-current="page"' : ''}>${x.t}${x.n ? ` <span class="count">${x.n}${x.q ? ` ${x.q}` : ''}</span>` : ''}</a>`;
   dMenu.innerHTML = `<div class="cajon-in"><header><b>${titulo}</b><button type="button" class="icon-btn" data-cerrar-menu aria-label="Cerrar el menú"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header>
     ${nav.length ? `<nav class="cajon-nav" aria-label="Ir a">${nav.map(enlace).join('')}</nav>` : ''}
     <div class="cajon-aj"><button type="button" class="btn-2 wide" data-abrir-ajustes>Ajustes</button></div>
@@ -157,15 +158,17 @@ function redibujarAjustes() {
   const cien = dAjustes.querySelector('[data-letra-paso="0"]'); if (cien) cien.disabled = a.letra === 100;
 }
 
-// ---------- «llega en la versión completa»: una sola ventana para todo lo que esta versión aún no trae ----------
-// Cualquier control con data-completa="Qué es" la abre; data-completa-d agrega una línea sobre qué hacer mientras tanto.
+// ---------- lo que viene: el candado rojo ----------
+// Lo que no entra en esta versión se ve completo, con un candado rojo. Cualquier control con data-completa="Qué es" lo
+// lleva (lo dibuja el CSS) y abre esta ventana: se desbloquea si se sigue trabajando con el autor. Nunca «no funciona».
+// data-completa-d agrega una línea sobre qué hacer mientras tanto.
 let dCompleta;
 export function versionCompleta(que, mientras = '') {
   if (!dCompleta) { dCompleta = document.createElement('dialog'); dCompleta.id = 'completa'; dCompleta.className = 'ventana'; document.body.append(dCompleta); }
-  dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et">Versión completa</p><h3>${que}</h3>
-    <p>Llega en la versión completa de la plataforma. Esta es una demostración: puedes ver cómo funciona todo lo demás.</p>${mientras ? `<p class="small">${mientras}</p>` : ''}
-    <div class="row grupo"><button class="btn" value="ok">Entendido</button></div></form>`;
-  abrir(dCompleta); dCompleta.querySelector('button').focus();
+  dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et"><span class="candado-i" aria-hidden="true"></span>Se desbloquea al seguir trabajando juntos</p><h3>${que}</h3>
+    <p>Es parte de lo que viene para la Bodega COCOA. Si quieren desbloquearla, podemos seguir trabajando juntos.</p>${mientras ? `<p class="small">${mientras}</p>` : ''}
+    <div class="row grupo"><a class="btn" href="${AUTOR.linkedin}" target="_blank" rel="noopener">Hablar con ${AUTOR.nombre.split(' ')[0]}</a><button class="btn-3" value="ok">Seguir viendo</button></div></form>`;
+  abrir(dCompleta); dCompleta.querySelector('.btn').focus();
 }
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-completa]'); if (c) { e.preventDefault(); return versionCompleta(c.dataset.completa, c.dataset.completaD || ''); }

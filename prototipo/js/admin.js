@@ -3,6 +3,7 @@
 // app.js le pasa lo que necesita con init(ctx) y le deja sus eventos (data-adm, data-adm-form, data-adm-change,
 // data-adm-input). Funciona igual con la demo (localStorage) y con cuentas reales (nube.js): lo que se escribe pasa
 // por applyRes, patchUser y persistirInv, que eligen el destino.
+import { buscador } from './buscador.js';
 import { at, iso } from './data.js';
 import { redactar } from './correos.js';
 import { href, ir } from './ruta.js';
@@ -203,10 +204,10 @@ export function editView(r) {
       <label>Devolución<span><input type="date" name="e-toD" value="${iso(new Date(e.to))}">${sel('e-toT', e.to)}</span></label></div>
     <ul class="mod edit-lines">${e.lines.map((l, i) => { const it = item(l.itemId), free = freeCount(it, e.from, e.to, r.id);
       return `<li><span>${esc(it.name)}</span><div class="stepper"><button data-adm="e-dec" data-i="${i}" aria-label="Uno menos de ${esc(it.name)}">−</button><b>${l.qty}</b><button data-adm="e-inc" data-i="${i}" ${l.qty >= free ? 'disabled' : ''} aria-label="Uno más de ${esc(it.name)}">+</button></div>
-        <small>${free} libres en esas fechas</small><button class="x" data-adm="e-rm" data-i="${i}" aria-label="Quitar ${esc(it.name)}">×</button>
+        <small>${free} ${free === 1 ? "libre" : "libres"} en esas fechas</small><button class="x" data-adm="e-rm" data-i="${i}" aria-label="Quitar ${esc(it.name)}">×</button>
         ${aprobada && it.units ? `<div class="unit-pick">${l.units.map((c, j) => `<label>Unidad ${j + 1}<select name="e-unit" data-i="${i}" data-j="${j}">${[c, ...libresPara(r, l, e).map(u => u.code).filter(x => x !== c)].map(x => `<option ${x === c ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}</li>`; }).join('')}
       ${e.spaces.map((sp, i) => `<li><span>${esc(item(sp.itemId).name)}${sp.pcs?.length ? ` <small>${sp.pcs.join(' ')}</small>` : ''}</span><span></span><small>espacio</small><button class="x" data-adm="e-rms" data-i="${i}" aria-label="Quitar ${esc(item(sp.itemId).name)}">×</button></li>`).join('')}</ul>
-    ${otros.length ? `<div class="row-form"><label>Añadir un artículo<select name="e-add"><option value="">Elige…</option>${otros.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select></label><button class="btn-2" data-adm="e-add">Añadir</button></div>` : ''}
+    ${otros.length ? `<div class="edit-add">${buscador({ nombre: 'e-add', etiqueta: 'Añadir un artículo', placeholder: 'Escribe el nombre, la marca o el código…', opciones: otros.map(i => { const f = freeCount(i, e.from, e.to, r.id); return { v: i.id, t: i.name, d: f ? `${f} ${f === 1 ? 'libre' : 'libres'} en esas fechas` : 'Sin unidades libres en esas fechas', off: !f }; }) })}</div>` : ''}
     ${e.err ? `<p class="err" role="alert">${e.err}</p>` : ''}
     <div class="row"><button class="btn" data-adm="e-save">Guardar cambios</button><button class="btn-3" data-adm="e-cancel">Descartar</button></div>
     <p class="small">${esc(user(r.userId).name.split(' ')[0])} recibe un correo con lo que cambió.</p></div>`;
@@ -396,7 +397,7 @@ function act(a, id, b) {
     case 'e-inc': case 'e-dec': { const e = ui.edit, l = e.lines[+b.dataset.i], r = s.res.find(x => x.id === e.id); l.qty = Math.max(1, l.qty + (a === 'e-inc' ? 1 : -1)); ajustarUnidades(r, l, e); e.err = ''; return update(); }
     case 'e-rm': ui.edit.lines.splice(+b.dataset.i, 1); ui.edit.err = ''; return update();
     case 'e-rms': ui.edit.spaces.splice(+b.dataset.i, 1); ui.edit.err = ''; return update();
-    case 'e-add': { const v = $('[name=e-add]')?.value; if (!v) return; const e = ui.edit, r = s.res.find(x => x.id === e.id), l = { itemId: v, qty: 1, units: [] }; ajustarUnidades(r, l, e); e.lines.push(l); e.err = ''; return update(); }
+    case 'e-add': { const v = id; if (!v || !ui.edit) return; const e = ui.edit, r = s.res.find(x => x.id === e.id), l = { itemId: v, qty: 1, units: [] }; ajustarUnidades(r, l, e); e.lines.push(l); e.err = ''; return update(); }
     // ficha
     case 'ficha': return ficha(id);
     case 'cal-day': return elegirDia(id, b.dataset.dia);
@@ -558,6 +559,8 @@ function cuentaNueva(f) {
   st().users.push({ id: email, ...c, demo: true }); save(); update(); toast(`Cuenta creada (demo). Con cuentas reales, ${name.split(' ')[0]} la activa con su correo.`);
 }
 
+// Lo elegido en un buscador del panel (buscador.js) entra como una acción más
+document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre === 'e-add') { antes = X.foto(); act('e-add', e.detail.valor, null); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) { antes = X.foto(); act(b.dataset.adm, b.dataset.id, b); } });
 document.addEventListener('submit', e => { const f = e.target.closest('[data-adm-form]'); if (f && X) { e.preventDefault(); antes = X.foto(); form(f.dataset.admForm, f.dataset.id, new FormData(f), f); } });
 document.addEventListener('change', e => {

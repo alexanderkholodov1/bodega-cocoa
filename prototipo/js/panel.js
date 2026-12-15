@@ -92,7 +92,7 @@ export function panelView() {
   // --- cuatro cifras, cada una enlaza a su lista ---
   const kpi = (n, lbl, sub, h, cls = '') => `<a class="kpi ${cls}" href="${h}"><span class="lbl">${lbl}</span><b class="fig">${n}</b><small>${sub}</small><i class="go" aria-hidden="true">→</i></a>`;
   const kpis = `<div class="db-kpis">
-    ${kpi(review.length, 'Por revisar', review[0] ? `La más antigua: ${esc(user(review[0].userId).name.split(' ')[0])}, ${ago(review[0].created)}` : 'Todo revisado', href('reservas', null, { estado: 'revision' }), 'band')}
+    ${kpi(review.length, 'Por aprobar', review[0] ? `La más antigua: ${esc(user(review[0].userId).name.split(' ')[0])}, ${ago(review[0].created)}` : 'Nada por aprobar', href('reservas', null, { estado: 'revision' }), 'band')}
     ${kpi(retiros.length, 'Retiros de hoy', retiros[0] ? `Siguiente ${hm(retiros[0].from)} · ${esc(user(retiros[0].userId).name.split(' ')[0])}` : 'Ninguno para hoy', href('reservas', null, { estado: 'aprobada,revision', retiro: 'hoy' }))}
     ${kpi(devs.length, 'Devoluciones de hoy', devs[0] ? `Siguiente ${hm(devs[0].to)} · ${esc(user(devs[0].userId).name.split(' ')[0])}` : 'Ninguna para hoy', href('reservas', null, { estado: 'curso,vencida', devolucion: 'hoy' }))}
     ${kpi(overdue.length, overdue.length === 1 ? 'Vencida' : 'Vencidas', overdue[0] ? `${esc(user(overdue[0].userId).name.split(' ')[0])}, hace ${Math.max(1, Math.round((now - overdue[0].to) / 60e3))} min` : 'Nada vencido', href('reservas', null, { estado: 'vencida' }), overdue.length ? 'alert' : '')}</div>`;
@@ -106,7 +106,7 @@ export function panelView() {
     <footer class="d-f"><span><i class="k ret"></i>Retiro <i class="k dev"></i>Devolución <i class="k late"></i>Vencida</span><a href="${href('calendario', null, { vista: 'semana', fecha: isoDia(dia) })}">Ver la semana →</a></footer></section>`;
 
   // --- cola de trabajo, con la acción principal a un clic ---
-  const colas = [['revision', 'Por revisar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
+  const colas = [['revision', 'Por aprobar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
   const pedida = R.q.get('cola'), actual = colas.find(c => c[0] === pedida) || colas.find(c => c[2].length) || colas[0];
   const acc = r => { const ver = `<a class="btn-3 sm" href="${href('reserva', r.id)}">Ver</a>`;
     if (r.state === 'revision') return `<button class="btn sm" data-act="approve" data-id="${r.id}">Aprobar</button><a class="btn-2 sm" href="${href('reserva', r.id, { accion: 'rechazar' })}">Rechazar</a>`;
@@ -123,7 +123,7 @@ export function panelView() {
 
   // --- derecha: estado, lo más pedido, carga de la semana ---
   const ivE = G.intervalo('estado', { por: 'todo' }), resE = res.filter(r => G.dentro(r.created ?? r.from, ivE));
-  const PARTES = [['revision', 'En revisión', 'var(--scale-1)', ['revision']], ['aprobada', 'Aprobadas', 'var(--scale-2)', ['aprobada']], ['curso', 'En curso', 'var(--scale-3)', ['curso']], ['vencida', 'Vencidas', 'var(--red)', ['vencida']], ['cerrada', 'Cerradas', 'var(--scale-0)', ['devuelta', 'rechazada', 'cancelada', 'noretiro']]];
+  const PARTES = [['revision', 'Por aprobar', 'var(--scale-1)', ['revision']], ['aprobada', 'Aprobadas', 'var(--scale-2)', ['aprobada']], ['curso', 'En curso', 'var(--scale-3)', ['curso']], ['vencida', 'Vencidas', 'var(--red)', ['vencida']], ['cerrada', 'Cerradas', 'var(--scale-0)', ['devuelta', 'rechazada', 'cancelada', 'noretiro']]];
   const verE = G.incluidas('estado', PARTES.map(p => p[0]));
   const partes = PARTES.filter(p => verE.includes(p[0])).map(([k, t, color, ests]) => ({ t, color, est: ests.join(','), n: resE.filter(r => ests.includes(r.state)).length }));
   const totE = partes.reduce((a, p) => a + p.n, 0);
@@ -157,7 +157,7 @@ export function panelView() {
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
   const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
     <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
-  // Ajustes avanzados: las reglas de la bodega, con sus valores; «Cambiar» abre la ventana de la versión completa (base.js)
+  // Ajustes avanzados: las reglas de la bodega, con sus valores; «Cambiar» lleva el candado de lo que viene (base.js)
   const regla = (t, v, ayuda) => `<div class="av-r"><div><b>${t}</b><small>${ayuda}</small></div><span class="av-v">${v}</span><button class="btn-3 sm" data-completa="Cambiar las reglas de la bodega" data-completa-d="La demostración trabaja con los valores que ves.">Cambiar</button></div>`;
   const avanzados = `<details class="avanzados"><summary>Ajustes avanzados de la bodega</summary><div class="av-b">
     ${regla('Bloquear la cuenta cuando una devolución vence', 'Sí', 'La persona puede entrar y ver el catálogo, pero no reservar, hasta que devuelve. Si se apaga, solo se avisa por correo.')}

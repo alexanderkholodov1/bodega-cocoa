@@ -852,3 +852,42 @@ h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
 .when, .when:has(> .volver) { display: flex; flex-wrap: wrap; }
 .when > * { flex: 0 1 auto; min-width: 0; } .when > .search { flex: 1 1 14rem; }
 @media (max-width: 720px) { .when > *:not(.volver) { flex-basis: 100%; } }
+
+/* ---------- lo que viene: el candado rojo (base.js) ----------
+   Todo control con data-completa lleva un candado rojo junto a su texto: se ve completo, y al usarlo dice que se
+   desbloquea si se sigue trabajando juntos. .candado lo pone sobre cualquier otra pieza (un QR, una tarjeta). */
+:root { --candado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0zM11 14.5v3h2v-3z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+.candado-i, [data-completa]:not(input)::after, label:has(> input[data-completa]) > span::after {
+  content: ''; display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -.12em; background: var(--red);
+  -webkit-mask: var(--candado) center / contain no-repeat; mask: var(--candado) center / contain no-repeat; }
+[data-completa]:not(input)::after, label:has(> input[data-completa]) > span::after { margin-left: .45em; }
+:root[data-theme="dark"] [data-completa]::after, :root[data-theme="dark"] .candado-i { background: var(--red-on-dark); }
+.btn[data-completa]::after { background: currentColor; }
+.completa-et { display: flex; align-items: center; gap: .45em; }
+.candado { position: relative; }
+.candado::before { content: ''; position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--white) ; box-shadow: 0 0 0 2px var(--red); z-index: 1; }
+.candado::after { content: ''; position: absolute; right: 11px; top: 11px; width: 16px; height: 16px; background: var(--red); z-index: 2;
+  -webkit-mask: var(--candado) center / contain no-repeat; mask: var(--candado) center / contain no-repeat; }
+.qr-futuro { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #fff; }
+
+/* ---------- el buscador común (buscador.js): escribir y elegir, nunca una lista larguísima ---------- */
+.busca { position: relative; display: grid; gap: .3rem; min-width: 0; }
+.busca label { font-weight: 700; font-size: var(--t-small, .9rem); }
+.busca input { width: 100%; }
+.busca-l { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none; background: var(--sheet); border: 1.5px solid var(--ink); box-shadow: var(--shadow); max-height: min(22rem, 60vh); overflow-y: auto; }
+.busca-l li { display: grid; gap: .1rem; padding: .55rem .8rem; cursor: pointer; border-bottom: 1px solid var(--rule); }
+.busca-l li small { color: var(--ink-soft); }
+.busca-l li.activo, .busca-l li:hover { background: var(--tint); box-shadow: inset 4px 0 0 var(--red); }
+.busca-l li[aria-disabled="true"] { cursor: not-allowed; opacity: .6; }
+.busca-l .busca-vacio { cursor: default; color: var(--ink-soft); }
+.busca-n:empty { display: none; }
+/* El número de una pestaña dice qué cuenta: «2 por aprobar» en pantallas anchas; en las angostas, solo el número (el
+   texto queda para lectores de pantalla y al pasar el puntero). */
+.count-q { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 1100px) { .pnav .count-q { position: static; width: auto; height: auto; clip-path: none; } }
+.count { display: inline-flex; align-items: center; justify-content: center; gap: .3em; white-space: nowrap; }
+/* Entrega: el campo del código y «Escanear con la cámara» en una fila, sin apretar el botón en tres líneas */
+.scanrow { grid-template-columns: 11rem minmax(0, 30rem) 1fr; }
+.scanrow .scan-in { flex-wrap: nowrap; gap: .6rem; } .scanrow .scan-in input { flex: 1 1 8ch; min-width: 6ch; }
+.scanrow .scan-in .btn-3 { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .scanrow { grid-template-columns: minmax(0, 1fr); } .scanrow .scan-in { flex-wrap: wrap; } }

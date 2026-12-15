@@ -29,7 +29,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
 const STATES = {
-  revision: ['En revisión', 'La bodega la está viendo'], aprobada: ['Aprobada', 'Lista para retirar'],
+  revision: ['Por aprobar', 'La bodega todavía no la aprueba'], aprobada: ['Aprobada', 'Lista para retirar'],
   curso: ['En curso', 'Los equipos están contigo'], vencida: ['Vencida', 'Pasó la hora de devolver'],
   devuelta: ['Devuelta', 'Todo de vuelta en su lugar'], rechazada: ['Rechazada', 'La bodega no pudo aprobarla'],
   cancelada: ['Cancelada', 'La cancelaste tú o la bodega'], noretiro: ['No retirada', 'Las unidades se liberaron'],
@@ -262,7 +262,7 @@ function perfilView() {
   const u = me(), admin = S.view === 'bodega', mias = S.res.filter(r => r.userId === u.id), t = A.tiempo(u);
   const n = est => mias.filter(r => est.includes(r.state)).length;
   const mk = (txt, num, h) => `<a class="mk" href="${h}"><b>${num}</b><span>${txt}</span></a>`;
-  const kp = admin ? '' : `<div class="mini-kpis">${mk('Reservas', mias.length, Rt.href('mis'))}${mk('Por responder', n(['revision']), Rt.href('mis', null, { estado: 'revision' }))}${mk('Por retirar', n(['aprobada']), Rt.href('mis', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso', 'vencida']), Rt.href('mis', null, { estado: 'curso,vencida' }))}${mk('Historial', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), Rt.href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
+  const kp = admin ? '' : `<div class="mini-kpis">${mk('Reservas', mias.length, Rt.href('mis'))}${mk('Por aprobar', n(['revision']), Rt.href('mis', null, { estado: 'revision' }))}${mk('Por retirar', n(['aprobada']), Rt.href('mis', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso', 'vencida']), Rt.href('mis', null, { estado: 'curso,vencida' }))}${mk('Historial', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), Rt.href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
   const estado = u.state === 'activo' ? 'Activa' : `${ESTADO_T[u.state]}${u.state === 'bloqueado' ? ': tienes una devolución vencida; se desbloquea al devolverla.' : u.state === 'suspendido' && u.suspension ? `: ${esc(u.suspension)}` : ''}`;
   return PG.cabeza('Mi perfil', `${ROL_T[u.role] || u.role} · ${esc(u.email)}`, `<button class="btn-2" data-act="logout">Cambiar de cuenta</button>`) + `<div class="dt-main">${kp}
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
@@ -336,7 +336,7 @@ function studentView() {
   const c = S.cart, who = me();
   if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
-      <p>Queda en revisión y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
+      <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
   const d = catalogoDatos(), { f } = d, list = d.lista.slice(0, f.n);
   const inCart = id => c.lines.find(l => l.itemId === id);
@@ -523,12 +523,12 @@ function loginView() {
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();
-const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
-  : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length], ['avisos', 'Mis avisos']];
+const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length, 'por aprobar'], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
+  : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length, 'activas'], ['avisos', 'Mis avisos']];
 const grupoDe = p => ({ reserva: S.view === 'bodega' ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[p] || p);
 function portalNav() {
   const u = me(), admin = S.view === 'bodega', pages = paginasDe(u, admin), grupo = grupoDe(S.page);
-  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs">${pages.map(([k, t, n]) => `<a href="${Rt.href(k)}" ${grupo === k ? 'aria-current="page"' : ''}>${t}${n ? ` <span class="count">${n}</span>` : ''}</a>`).join('')}</div>
+  return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs">${pages.map(([k, t, n, q]) => `<a href="${Rt.href(k)}" ${grupo === k ? 'aria-current="page"' : ''}>${t}${n ? ` <span class="count" title="${n} ${q}">${n}<span class="count-q"> ${q}</span></span>` : ''}</a>`).join('')}</div>
     <button class="buscar" data-paleta type="button" aria-label="Buscar en todo (Ctrl K)"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg><span>Buscar en todo</span><kbd>Ctrl K</kbd></button>
     <a class="who-me" href="${Rt.href('perfil')}" ${S.page === 'perfil' ? 'aria-current="page"' : ''}><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</a>
     <button class="link salir" data-act="logout">Cambiar de cuenta</button></div></nav>`;
@@ -786,7 +786,7 @@ BA.menuDe(() => {
   if (!$('#portal')) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }, { t: 'Entrar', h: 'app.html' }] };
   if (!S.view) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }] };
   const u = me(), admin = S.view === 'bodega', g = grupoDe(S.page);
-  return { titulo: esc(u.name), nav: paginasDe(u, admin).map(([k, t, n]) => ({ t, h: Rt.href(k), n, actual: g === k })),
+  return { titulo: esc(u.name), nav: paginasDe(u, admin).map(([k, t, n, q]) => ({ t, h: Rt.href(k), n, q, actual: g === k })),
     perfil: Rt.href('perfil'), cuenta: [{ t: 'Mi perfil', h: Rt.href('perfil'), actual: S.page === 'perfil' }, { t: 'Cambiar de cuenta', act: 'logout' }, { t: 'Inicio de la Bodega COCOA', h: './' }] };
 });
 
