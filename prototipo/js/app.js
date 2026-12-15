@@ -152,7 +152,7 @@ const ROADMAP = [
 ];
 // Compatibilidad: lo que se probó y cómo (docs/specs/portada.md)
 const COMPAT = [
-  ['Navegadores', 'Chrome, Edge, Safari y Firefox recientes. Se prueba en los motores de Chrome y Edge (Chromium) y de Safari (WebKit).'],
+  ['Navegadores', 'Chrome, Edge, Firefox y Safari recientes: se prueba en los tres motores (el de Chrome y Edge, el de Firefox y el de Safari).'],
   ['Pantallas', 'Del teléfono (360 px) a la pantalla grande: la barra se pliega, las tablas pasan a tarjetas y el calendario se mide para caber.'],
   ['Teclado', 'Todo se alcanza con Tab y se activa con Enter; Escape cierra ventanas y menús; Ctrl K busca en todo.'],
   ['Lectores de pantalla', 'Cada botón dice qué hace, las gráficas dicen sus cifras y los avisos se leen solos.'],

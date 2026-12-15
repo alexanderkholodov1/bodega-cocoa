@@ -36,7 +36,7 @@ el trabajo: eso vive en `app.html`. · **Código:** `prototipo/index.html` y `js
   8. el comprobante;
   9. el responsable de cada préstamo: al tocar a una persona se ven sus calificaciones y su WhatsApp;
   10. las reglas de la bodega.
-- **Compatibilidad:** navegadores (se prueba en los motores de Chrome y de Safari), pantallas desde 360 px, teclado,
+- **Compatibilidad:** navegadores (se prueba en los motores de Chrome y Edge, de Firefox y de Safari), pantallas desde 360 px, teclado,
   lectores de pantalla, ajustes de cada persona y sin instalar nada. También está en la presentación.
 - **«Lo que viene»:** ocho mejoras posibles después del MVP.
 - Los bloques aparecen al entrar en pantalla, salvo que el sistema pida reducir el movimiento.
