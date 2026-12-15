@@ -27,3 +27,7 @@ la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototi
 uso desde `prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas
 del mismo navegador se actualizan entre sí con el evento `storage`. Las personas y las reservas son inventadas; los
 artículos, sus números de activo y sus series son los del catálogo del curso cuando sale de Firebase.
+
+**Artículos en los pasos de verificación.** Los pasos que nombran artículos de la demo (Sony FX3, Zoom H6, Ronin) se
+recorren con `app.html?catalogo=demo`. Con el catálogo de la bodega, cada papel de las reservas de ejemplo lo cumple el
+artículo real que elige `elenco()` en `catalogo.js` (por ejemplo, «la grabadora» es la que tiene menos unidades).

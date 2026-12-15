@@ -53,7 +53,7 @@ otra fecha u otro equipo.
 
 | # | Dado | Cuando | Entonces |
 | --- | --- | --- | --- |
-| 1 | tengo la última Zoom H6 en mi reserva sin enviar | otra persona envía una reserva con ella para mis fechas | mi reserva marca que no quedan unidades y no me deja enviar |
+| 1 | tengo en mi reserva sin enviar la última unidad libre de un equipo | otra persona envía una reserva con ella para mis fechas | mi reserva marca que no quedan unidades y no me deja enviar |
 | 2 | dos pestañas abiertas | envío una reserva en una | la otra muestra la disponibilidad nueva sin recargar |
 
 ## H2.5 · Ver mis reservas y cancelar a tiempo

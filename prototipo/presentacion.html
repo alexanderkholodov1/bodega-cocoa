@@ -73,7 +73,7 @@
   .scan { position: relative; background: #111; padding: 26px; } .scan .qr { filter: invert(1); opacity: .9; }
   .scan i { position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: var(--red); box-shadow: 0 0 10px var(--red); animation: barrido 2.2s ease-in-out infinite; }
   @keyframes barrido { 0%, 100% { top: 14%; } 50% { top: 86%; } }
-  .ok { border-left: 4px solid var(--black); background: var(--tint); padding: 8px 10px; display: grid; gap: 2px; font-size: .74rem; } .ok b { font-size: .85rem; }
+  .phone .ok { border-left: 4px solid var(--black); background: var(--tint); padding: 8px 10px; display: grid; gap: 2px; font-size: .74rem; } .phone .ok b { font-size: .85rem; }
   .btnm { background: var(--red); color: var(--white); text-align: center; font: 700 .75rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; padding: 11px; }
   .mock-chat { background: #E9E4DC; border: 1px solid var(--rule-strong); padding: 0 0 14px; display: grid; gap: 10px; max-width: 460px; justify-self: center; width: 100%; color: #111; }
   .chat-h { background: var(--black); color: var(--white); padding: 12px 16px; display: grid; } .chat-h span { font-size: .72rem; color: var(--on-dark-soft); }
@@ -119,17 +119,18 @@
 <section class="slide" id="pedido">
   <p class="kicker">Lo que entra · lo que pidieron el 2 de diciembre</p>
   <h2>Los diez cambios, construidos</h2>
+  <p class="soft"><span class="state ok">Hecho</span>funciona hoy en la demo · <span class="state">Listo</span>construido y probado, se enciende con las cuentas reales</p>
   <div class="req">
-    <div><span><span class="state ok">Hecho</span>El catálogo demo del curso<small>30 productos, 100 unidades y 5 kits, leídos de Firebase</small></span></div>
-    <div><span><span class="state ok">Hecho</span>Backend real<small>Firestore y cuentas con correo institucional; lo apartado se guarda en una transacción, sin dobles reservas</small></span></div>
+    <div><span><span class="state ok">Hecho</span>El catálogo completo de la bodega<small>508 productos, 965 unidades, 179 lotes, 81 kits y 246 fotos, leídos de Firebase</small></span></div>
+    <div><span><span class="state">Listo</span>Backend real<small>Firestore y cuentas con correo institucional, probados en el proyecto real; se encienden cuando la bodega apruebe. La demo de hoy guarda en el navegador</small></span></div>
     <div><span><span class="state ok">Hecho</span>Inventario en el panel<small>Artículos, unidades, kits y espacios; en servicio, en mantenimiento o dañada</small></span></div>
     <div><span><span class="state ok">Hecho</span>Cuentas en el panel<small>Alta, tiempo en el sistema y «posible egreso» como consejo: decide el administrador</small></span></div>
     <div><span><span class="state ok">Hecho</span>Bloquear, suspender, puntaje e incidencias<small>Las estrellas de cada persona, con su historial</small></span></div>
     <div><span><span class="state ok">Hecho</span>Modificar una reserva entera<small>Fechas, artículos, cantidades y unidades, con la disponibilidad recalculada</small></span></div>
-    <div><span><span class="state ok">Hecho</span>Avisos por correo<small>Los 8 correos redactados y su servidor gratuito probado; se encienden con la cuenta de la bodega</small></span></div>
+    <div><span><span class="state">Listo</span>Avisos por correo<small>Los 8 correos redactados y su servidor gratuito probado; todavía no se envían: se encienden con las cuentas reales</small></span></div>
     <div><span><span class="state ok">Hecho</span>Ficha del artículo con calendario<small>Los próximos 20 días hábiles; tocar un día arma la reserva</small></span></div>
     <div><span><span class="state ok">Hecho</span>Identidad USFQ 2026<small>Manual «We Want More»: rojo, negro y blanco en cada pieza, en claro y oscuro</small></span></div>
-    <div><span><span class="state ok">Hecho</span>Publicado para probarlo<small>En una dirección de prueba; el dominio oficial, cuando la bodega lo apruebe</small></span></div>
+    <div><span><span class="state ok">Hecho</span>Publicado para probarlo<small>En una dirección pública de prueba (Firebase Hosting); el dominio oficial, más adelante</small></span></div>
   </div>
   <div class="foot"><span>Lo que entra</span><span>02</span></div>
 </section>
@@ -178,9 +179,9 @@
   <p class="kicker">Lo que entra · lo que no se ve</p>
   <h2>Hecho para funcionar de verdad</h2>
   <div class="grid g3">
-    <div class="cell"><span class="num">0</span><b>Dobles reservas</b><p>La última unidad se aparta en una transacción: dos personas no pueden llevarse la misma.</p></div>
+    <div class="cell"><span class="num">0</span><b>Dobles reservas</b><p>Con cuentas reales, la última unidad se aparta en una transacción: dos personas no pueden llevarse la misma.</p></div>
     <div class="cell"><span class="num">33</span><b>Reglas probadas</b><p>Quién lee y quién escribe cada dato; las series de cada unidad, solo la bodega.</p></div>
-    <div class="cell"><span class="num">27</span><b>Pruebas de los avisos</b><p>Recordatorios, vencidas y no retiradas se aplican solas, sin repetir correos.</p></div>
+    <div class="cell"><span class="num">28</span><b>Pruebas de los avisos</b><p>Recordatorios, vencidas y no retiradas se aplican solas, sin repetir correos.</p></div>
     <div class="cell"><span class="num">5 000</span><b>Artículos de prueba</b><p>Filtrar, ordenar y buscar en menos de una décima de segundo.</p></div>
     <div class="cell"><span class="num">4,5:1</span><b>Contraste mínimo</b><p>Legible en claro y en oscuro, con teclado y en el teléfono.</p></div>
     <div class="cell"><span class="num">$0</span><b>De plataforma</b><p>Firebase en su plan gratuito y un servidor de avisos sin costo.</p></div>
@@ -203,21 +204,51 @@
   <div class="foot"><span>Cuentas demo de un clic · datos de prueba</span><span>06</span></div>
 </section>
 
-<!-- 7. Para encenderlo -->
+<!-- 7. Cómo se construyó: una historia de punta a punta -->
+<section class="slide" id="construccion">
+  <p class="kicker">Cómo se construyó · una historia de punta a punta</p>
+  <h2>Nunca dos personas con la misma última unidad</h2>
+  <div class="grid g4">
+    <div class="cell"><span class="tag">1 · PRD</span><b>Regla 10 · §3.6</b><p>Una reserva en revisión aparta sus unidades: es la única forma de que dos personas no vean libre la misma (S9).</p></div>
+    <div class="cell"><span class="tag">2 · Historia H2.4</span><b>Dado · cuando · entonces</b><p><strong>Dado</strong> que tengo la última unidad libre en mi reserva, <strong>cuando</strong> otra persona envía antes, <strong>entonces</strong> no me deja enviar y me dice por qué.</p></div>
+    <div class="cell"><span class="tag">3 · Spec reserva.md</span><b>Comportamiento y verificación</b><p>Al enviar, ninguna cantidad supera lo libre para esas fechas; las unidades quedan apartadas desde ese momento.</p></div>
+    <div class="cell"><span class="tag">4 · Código y prueba</span><b>nube.js · enviar()</b><p>Una transacción de Firestore lee lo apartado, comprueba y escribe todo o nada. <code>npm run probar-reglas</code>: 33 casos.</p></div>
+  </div>
+  <p class="soft">Así salió cada pantalla: historia con criterios en <code>docs/backlog/</code>, su spec en <code>docs/specs/</code>, el código con el agente y la verificación en el navegador y con pruebas. Nada sale de lo que el agente haya inventado.</p>
+  <div class="foot"><span>Cómo se construyó</span><span>07</span></div>
+</section>
+
+<!-- 8. Para encenderlo -->
 <section class="slide" id="encender">
   <p class="kicker">Lo que entra · para usarlo con cuentas reales</p>
   <h2>Listo para encenderse</h2>
-  <p class="lead soft">Todo está construido y probado. Lo que falta son decisiones de la bodega, no código.</p>
+  <p class="lead soft">Las cuentas reales, la base de datos y los avisos están construidos y probados; encenderlos depende de estas decisiones de la bodega. Lo que aún falta construir está en «Qué queda pendiente».</p>
   <div class="grid g2">
     <div class="cell"><b>Los administradores</b><p>El correo de la primera cuenta y una segunda persona: siempre quedan dos activos.</p></div>
     <div class="cell"><b>Quién envía los avisos</b><p>El servidor de correos se enciende con una cuenta de Google, sin costo.</p></div>
-    <div class="cell"><b>El inventario de la bodega</b><p>Se carga desde el panel; los espacios se crean como artículos.</p></div>
+    <div class="cell"><b>El inventario de la bodega</b><p>El catálogo completo ya está cargado; las fotos, categorías y espacios que falten se completan desde el panel.</p></div>
     <div class="cell"><b>El dominio oficial</b><p>bodega-cocoa.web.app, cuando la bodega lo dé por bueno.</p></div>
   </div>
-  <div class="foot"><span>Lo que entra</span><span>07</span></div>
+  <div class="foot"><span>Lo que entra</span><span>08</span></div>
 </section>
 
-<!-- 8. Apertura de lo que viene -->
+<!-- 9. Qué queda pendiente -->
+<section class="slide" id="pendiente">
+  <p class="kicker">Qué queda pendiente · según el PRD y la deuda técnica</p>
+  <h2>Lo que falta, y por qué</h2>
+  <div class="grid g3">
+    <div class="cell"><span class="tag">D-15 · Medio</span><b>Cuentas reales apagadas</b><p>Hechas y probadas; se encienden cuando el cliente apruebe la demo y dé su correo.</p></div>
+    <div class="cell"><span class="tag">D-21 · §3.14 Debería</span><b>Los avisos no salen todavía</b><p>Redactados y con su servidor gratuito probado; se instala el reloj al encender las cuentas.</p></div>
+    <div class="cell"><span class="tag">D-19 · Medio</span><b>Las reglas no cruzan lo apartado</b><p>La transacción lo garantiza; validarlo también en el servidor pide reglas más finas o el plan Blaze.</p></div>
+    <div class="cell"><span class="tag">D-13 · §3.16 Debería</span><b>Carga masiva desde el panel</b><p>El catálogo completo se cargó con un script; desde el panel se agregan artículos uno por uno.</p></div>
+    <div class="cell"><span class="tag">D-22 · Bajo</span><b>Datos incompletos del catálogo</b><p>298 productos sin foto, 289 sin categoría y 5 kits sin su contenido: los completa la bodega desde el panel.</p></div>
+    <div class="cell"><span class="tag">D-8 · D-9 · Bajo</span><b>Logo del COCOA y pruebas de pantallas</b><p>El logo lo entrega Comunicación; faltan pruebas de extremo a extremo de cada flujo.</p></div>
+  </div>
+  <p class="soft">Fuera de alcance por decisión del cliente (PRD §5): chatbot, comprobante sin papel para seguridad, interfaz en inglés.</p>
+  <div class="foot"><span>Qué queda pendiente</span><span>09</span></div>
+</section>
+
+<!-- 10. Apertura de lo que viene -->
 <section class="slide dark" id="despues">
   <p class="kicker">Fuera del alcance de esta entrega · lo que viene</p>
   <h1>La bodega<br>que trabaja<br><span class="r">sola</span></h1>
@@ -226,7 +257,7 @@
     <a href="#qr"><b>01</b>Mostrador con QR</a><a href="#avisos-auto"><b>02</b>Avisos que se envían solos</a><a href="#inventario-real"><b>03</b>Todo el inventario, vivo</a>
     <a href="#decidir"><b>04</b>Datos para comprar mejor</a><a href="#semestre"><b>05</b>Cada semestre, sin esfuerzo</a><a href="#operacion"><b>06</b>Siempre en pie</a>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>08</span></div>
+  <div class="foot"><span>Lo que viene</span><span>10</span></div>
 </section>
 
 <!-- 9. QR -->
@@ -252,7 +283,7 @@
       <small class="ej">Maqueta de ejemplo</small>
     </div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>09</span></div>
+  <div class="foot"><span>Lo que viene</span><span>11</span></div>
 </section>
 
 <!-- 10. Avisos -->
@@ -278,7 +309,7 @@
       <small class="ej">Maqueta de ejemplo</small>
     </div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>10</span></div>
+  <div class="foot"><span>Lo que viene</span><span>12</span></div>
 </section>
 
 <!-- 11. Inventario -->
@@ -286,17 +317,17 @@
   <p class="kicker">03 · Todo el inventario, vivo</p>
   <h2>Su bodega entera, adentro y cuidada</h2>
   <div class="grid g4 big">
-    <div class="cell"><span class="num">954</span><b>activos</b><p>con su número, su serie y su foto</p></div>
-    <div class="cell"><span class="num">180</span><b>líneas de stock</b><p>cables, baterías, apple boxes</p></div>
-    <div class="cell"><span class="num">80</span><b>kits</b><p>con cada accesorio revisado al volver</p></div>
-    <div class="cell"><span class="num">678</span><b>fotos</b><p>rescatadas antes de que caduquen</p></div>
+    <div class="cell"><span class="num">965</span><b>unidades</b><p>ya en el sistema, con su número de activo</p></div>
+    <div class="cell"><span class="num">179</span><b>lotes de stock</b><p>ya en el sistema: cables, baterías, apple boxes</p></div>
+    <div class="cell"><span class="num">81</span><b>kits</b><p>ya en el sistema; cada accesorio se revisa al volver</p></div>
+    <div class="cell"><span class="num">678</span><b>fotos</b><p>en EZRentOut, rescatadas antes de que caduquen (hoy hay 246)</p></div>
   </div>
   <div class="grid g3">
     <div class="cell"><b>El historial de EZRentOut, migrado</b><p>Quién llevó qué y cuándo: no se pierde ni un préstamo.</p></div>
     <div class="cell"><b>Mantenimiento preventivo</b><p>Cada unidad avisa cuando le toca limpieza, calibración o revisión, antes de que falle en un rodaje.</p></div>
     <div class="cell"><b>La vida de cada unidad</b><p>Reparaciones, daños y quién la tuvo: la base para reclamar garantías y decidir qué reemplazar.</p></div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>11</span></div>
+  <div class="foot"><span>Lo que viene</span><span>13</span></div>
 </section>
 
 <!-- 12. Datos -->
@@ -326,7 +357,7 @@
       <small class="ej">Maqueta de ejemplo con cifras inventadas</small>
     </div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>12</span></div>
+  <div class="foot"><span>Lo que viene</span><span>14</span></div>
 </section>
 
 <!-- 13. Semestre -->
@@ -341,7 +372,7 @@
     <div class="cell"><span class="tag">Equipo</span><b>Monitores con permisos</b><p>Ayudantes que entregan y reciben, sin tocar cuentas ni inventario.</p></div>
     <div class="cell"><span class="tag">Acceso</span><b>Entrar con la cuenta de la USFQ</b><p>El mismo usuario de Outlook, si la universidad lo habilita.</p></div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>13</span></div>
+  <div class="foot"><span>Lo que viene</span><span>15</span></div>
 </section>
 
 <!-- 14. Operación -->
@@ -357,7 +388,7 @@
     <div class="cell"><b>Mejoras continuas</b><p>Lo que la bodega pida, en el mismo sistema, sin esperar a otro proveedor.</p></div>
     <div class="cell"><b>Capacitación cada semestre</b><p>Para el personal y los monitores nuevos, con su manual.</p></div>
   </div>
-  <div class="foot"><span>Lo que viene</span><span>14</span></div>
+  <div class="foot"><span>Lo que viene</span><span>16</span></div>
 </section>
 
 <!-- 15. Por qué -->
@@ -371,7 +402,7 @@
     <div><b>Ingeniería, no solo diseño</b><span>Despliegue, seguridad y datos, de un ingeniero en computación del campus.</span></div>
   </div>
   <p class="sign">Alexander Kholodov · Ingeniería en Computación, USFQ</p>
-  <div class="foot"><span>Gracias</span><span>15</span></div>
+  <div class="foot"><span>Gracias</span><span>17</span></div>
 </section>
 
 <nav class="nav" aria-label="Diapositivas"><button type="button" data-d="-1" aria-label="Anterior">←</button><button type="button" data-d="1" aria-label="Siguiente">→</button></nav>
