@@ -334,3 +334,16 @@ a.cal-lnk, a.q-when { color: inherit; text-decoration: none; } a.cal-lnk:hover, 
 .av-r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--rule); }
 .av-r > div { display: grid; gap: 2px; } .av-r small { color: var(--ink-soft); } .av-v { font-weight: 700; white-space: nowrap; }
 @media (max-width: 560px) { .av-r { grid-template-columns: minmax(0, 1fr) auto; } .av-r > div { grid-column: 1 / -1; } }
+
+/* Panel del día: nada se desplaza por dentro (revisión del autor). La página crece; la agenda se mide para caber
+   entera (ajustarCalendario en app.js) y las listas muestran todo lo que tienen. */
+.db { height: auto; min-height: 0; grid-template-rows: auto auto auto; }
+.db .d-b, .db .ag-scroll, .db .q-list { overflow: visible; max-height: none; }
+.db .d-card { overflow: visible; }
+.db-side { grid-template-rows: none; align-content: start; }
+.ag-card { min-height: 0; }
+.d-sub { margin: 0; padding: 8px 12px 0; font-size: .8rem; color: var(--ink-soft); } .d-sub b { color: var(--ink); }
+.d-card > .d-b > .d-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; } .d-key span { display: inline-flex; align-items: center; gap: 6px; }
+.c7-caja { overflow: visible; } .c7-caja svg { width: 100%; height: auto; display: block; }
+.g-pop { margin-left: auto; } .g-panel { right: 0; left: auto; width: min(360px, 92vw); }
+.db .ag-card { align-self: start; }

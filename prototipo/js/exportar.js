@@ -137,6 +137,17 @@ export function ics(eventos, nombre = 'Bodega COCOA') {
 }
 
 // ---------- imagen de una gráfica (SVG → PNG o JPG) ----------
+// La gráfica como archivo SVG: los colores del tema se escriben con su valor y el título va encima
+export function svgArchivo(svg, { titulo = '' } = {}) {
+  const raiz = getComputedStyle(document.documentElement), sol = s => s.replace(/var\((--[\w-]+)\)/g, (_, n) => raiz.getPropertyValue(n).trim() || '#000');
+  const w = svg.viewBox.baseVal?.width || svg.clientWidth || 600, h = svg.viewBox.baseVal?.height || svg.clientHeight || 300, cab = titulo ? 30 : 0;
+  const copia = svg.cloneNode(true); copia.querySelectorAll('*').forEach(n => { for (const a of [...n.attributes]) if (a.value.includes('var(')) n.setAttribute(a.name, sol(a.value)); });
+  copia.querySelectorAll('a').forEach(a => a.replaceWith(...a.childNodes));
+  const cuerpo = new XMLSerializer().serializeToString(copia).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const out = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w + 32}" height="${h + 32 + cab}" viewBox="0 0 ${w + 32} ${h + 32 + cab}"><rect width="100%" height="100%" fill="#FFFFFF"/>${titulo ? `<text x="16" y="24" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700">${esc(titulo)}</text>` : ''}<g transform="translate(16 ${16 + cab})">${sol(cuerpo)}</g></svg>`;
+  return new Blob([out], { type: 'image/svg+xml;charset=utf-8' });
+}
 export async function imagen(svg, { mime = 'image/png', titulo = '', escala = 2 } = {}) {
   const raiz = getComputedStyle(document.documentElement), sol = s => s.replace(/var\((--[\w-]+)\)/g, (_, n) => raiz.getPropertyValue(n).trim() || '#000');
   const w = svg.viewBox.baseVal?.width || svg.clientWidth || 600, h = svg.viewBox.baseVal?.height || svg.clientHeight || 300, cab = titulo ? 34 : 0;

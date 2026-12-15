@@ -4,13 +4,17 @@
 
 // ---------- ajustes: se guardan en este navegador y se aplican antes de dibujar (ver el script del <head>) ----------
 const CLAVE = 'bc-ajustes';
-export const PRED = { tema: 'sistema', letra: 'normal', movimiento: 'sistema', subrayar: false, idioma: 'es' };
-export function ajustes() { try { return { ...PRED, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch { return { ...PRED }; } }
+export const PRED = { tema: 'sistema', letra: 100, movimiento: 'sistema', subrayar: false, espaciado: false, foco: false, idioma: 'es' };
+// El tamaño de la letra es un porcentaje que elige la persona (de 80 a 200); los nombres de antes se convierten
+const LETRA_ANTES = { normal: 100, grande: 112.5, 'muy-grande': 125 };
+export const letraDe = v => Math.min(200, Math.max(80, +(LETRA_ANTES[v] ?? v) || 100));
+export function ajustes() { try { const a = { ...PRED, ...JSON.parse(localStorage.getItem(CLAVE)) }; a.letra = letraDe(a.letra); return a; } catch { return { ...PRED }; } }
 const mqOscuro = matchMedia('(prefers-color-scheme: dark)'), mqQuieto = matchMedia('(prefers-reduced-motion: reduce)');
 export function aplicar(a = ajustes()) {
   const h = document.documentElement;
   h.dataset.theme = a.tema === 'sistema' ? (mqOscuro.matches ? 'dark' : 'light') : { claro: 'light', oscuro: 'dark', contraste: 'contraste' }[a.tema] || 'light';
-  h.dataset.letra = a.letra;
+  h.style.setProperty('--t-root', `${letraDe(a.letra)}%`);
+  h.dataset.espaciado = a.espaciado ? 'amplio' : ''; h.dataset.foco = a.foco ? 'fuerte' : '';
   h.dataset.motion = a.movimiento === 'reducir' || (a.movimiento === 'sistema' && mqQuieto.matches) ? 'reducir' : 'normal';
   h.dataset.links = a.subrayar ? 'subrayar' : '';
 }
@@ -96,7 +100,6 @@ if (!pila.length || pila[pila.length - 1] !== location.hash) { pila.push(locatio
 // ---------- el menú ☰: navegación, ajustes y la cuenta ----------
 const OPCIONES = {
   tema: [['sistema', 'Del sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['contraste', 'Alto contraste']],
-  letra: [['normal', 'Normal'], ['grande', 'Grande'], ['muy-grande', 'Muy grande']],
   movimiento: [['sistema', 'Del sistema'], ['normal', 'Con movimiento'], ['reducir', 'Reducido']],
 };
 const grupo = (k, titulo, a) => `<fieldset class="seg-f"><legend>${titulo}</legend><div class="seg3">${OPCIONES[k].map(([v, t]) => `<label><input type="radio" name="aj-${k}" data-ajuste="${k}" value="${v}" ${a[k] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
@@ -110,20 +113,76 @@ export function abrirMenu() {
     : `<a href="${x.h}" ${x.actual ? 'aria-current="page"' : ''}>${x.t}${x.n ? ` <span class="count">${x.n}</span>` : ''}</a>`;
   dMenu.innerHTML = `<div class="cajon-in"><header><b>${titulo}</b><button type="button" class="icon-btn" data-cerrar-menu aria-label="Cerrar el menú"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header>
     ${nav.length ? `<nav class="cajon-nav" aria-label="Ir a">${nav.map(enlace).join('')}</nav>` : ''}
-    <section class="cajon-aj" aria-label="Ajustes"><h2>Ajustes</h2>${grupo('tema', 'Tema', a)}${grupo('letra', 'Tamaño de la letra', a)}${grupo('movimiento', 'Movimiento', a)}
-      <label class="chk"><input type="checkbox" data-ajuste="subrayar" ${a.subrayar ? 'checked' : ''}><span>Subrayar los enlaces</span></label>
-      <fieldset class="seg-f"><legend>Idioma</legend><div class="seg3"><label><input type="radio" name="aj-idioma" value="es" checked><span>Español</span></label><label class="off"><input type="radio" name="aj-idioma" value="en" disabled><span>English</span></label></div><small>El inglés llega en la versión completa.</small></fieldset>
-      <small>Se guardan en este navegador.</small></section>
+    <div class="cajon-aj"><button type="button" class="btn-2 wide" data-abrir-ajustes>Ajustes</button></div>
     ${cuenta.length ? `<nav class="cajon-nav cajon-cta" aria-label="Tu cuenta">${cuenta.map(enlace).join('')}</nav>` : ''}</div>`;
   abrir(dMenu); document.getElementById('menu')?.setAttribute('aria-expanded', 'true');
   dMenu.addEventListener('close', () => document.getElementById('menu')?.setAttribute('aria-expanded', 'false'), { once: true });
   dMenu.querySelector('[aria-current]')?.focus();
 }
+
+// ---------- la ventana de ajustes: apariencia, letra, movimiento, lectura, idioma y tu perfil ----------
+let dAjustes;
+function cuerpoAjustes() {
+  const a = ajustes(), { perfil } = fuenteMenu();
+  return `<form method="dialog" class="modal-in aj-v"><header class="aj-cab"><h3>Ajustes</h3><button type="button" class="icon-btn" data-cerrar-ajustes aria-label="Cerrar los ajustes"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header>
+    ${grupo('tema', 'Apariencia', a)}
+    <fieldset class="seg-f aj-letra"><legend>Tamaño de la letra</legend>
+      <div class="aj-fila"><button type="button" class="btn-3 sm" data-letra-paso="-5" aria-label="Letra más pequeña">A−</button>
+        <input type="range" min="80" max="200" step="5" value="${a.letra}" data-ajuste="letra" aria-label="Tamaño de la letra, en porcentaje" aria-valuetext="${a.letra} por ciento">
+        <button type="button" class="btn-3 sm" data-letra-paso="5" aria-label="Letra más grande">A+</button>
+        <label class="aj-num"><input type="number" min="80" max="200" step="5" value="${a.letra}" data-ajuste="letra" aria-label="Porcentaje"> %</label></div>
+      <p class="aj-muestra">Así se lee el texto del portal.</p>
+      <button type="button" class="btn-3 sm" data-letra-paso="0" ${a.letra === 100 ? 'disabled' : ''}>Volver al 100 %</button></fieldset>
+    ${grupo('movimiento', 'Movimiento', a)}
+    <fieldset class="seg-f"><legend>Lectura y accesibilidad</legend>
+      <label class="chk"><input type="checkbox" data-ajuste="subrayar" ${a.subrayar ? 'checked' : ''}><span>Subrayar los enlaces</span></label>
+      <label class="chk"><input type="checkbox" data-ajuste="espaciado" ${a.espaciado ? 'checked' : ''}><span>Más espacio entre letras y líneas</span></label>
+      <label class="chk"><input type="checkbox" data-ajuste="foco" ${a.foco ? 'checked' : ''}><span>Marcar más fuerte dónde está el teclado</span></label></fieldset>
+    <fieldset class="seg-f"><legend>Idioma</legend><div class="seg3"><label><input type="radio" name="aj-idioma" value="es" checked><span>Español</span></label><label><input type="radio" name="aj-idioma" value="en" data-completa="El portal en inglés"><span>English</span></label></div></fieldset>
+    ${perfil ? `<fieldset class="seg-f"><legend>Tu perfil</legend><a class="btn-3" href="${perfil}" data-cerrar-ajustes>Mi perfil: tus datos y tu WhatsApp</a></fieldset>` : ''}
+    <p class="small">Se guardan en este navegador y se aplican en todas las páginas.</p>
+    <div class="row grupo"><button class="btn" value="ok">Listo</button><button type="button" class="btn-3" data-ajustes-pred>Volver a lo predeterminado</button></div></form>`;
+}
+export function abrirAjustes() {
+  if (!dAjustes) { dAjustes = document.createElement('dialog'); dAjustes.id = 'ajustes-v'; dAjustes.className = 'ventana'; dAjustes.setAttribute('aria-label', 'Ajustes'); document.body.append(dAjustes); }
+  dAjustes.innerHTML = cuerpoAjustes(); if (dMenu?.open) cerrar(dMenu); abrir(dAjustes); dAjustes.querySelector('input:checked')?.focus();
+}
+// Al cambiar algo, los controles de la ventana se ponen al día en su lugar: no se redibuja, así el foco del teclado
+// sigue donde estaba (y un campo que pierde el foco no se borra mientras se usa)
+function redibujarAjustes() {
+  if (!dAjustes?.open) return; const a = ajustes();
+  dAjustes.querySelectorAll('[data-ajuste]').forEach(el => { const k = el.dataset.ajuste;
+    if (el.type === 'checkbox') el.checked = !!a[k]; else if (el.type === 'radio') el.checked = el.value === a[k];
+    else if (k === 'letra' && el !== document.activeElement) { el.value = a.letra; if (el.type === 'range') el.setAttribute('aria-valuetext', `${a.letra} por ciento`); } });
+  const cien = dAjustes.querySelector('[data-letra-paso="0"]'); if (cien) cien.disabled = a.letra === 100;
+}
+
+// ---------- «llega en la versión completa»: una sola ventana para todo lo que esta versión aún no trae ----------
+// Cualquier control con data-completa="Qué es" la abre; data-completa-d agrega una línea sobre qué hacer mientras tanto.
+let dCompleta;
+export function versionCompleta(que, mientras = '') {
+  if (!dCompleta) { dCompleta = document.createElement('dialog'); dCompleta.id = 'completa'; dCompleta.className = 'ventana'; document.body.append(dCompleta); }
+  dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et">Versión completa</p><h3>${que}</h3>
+    <p>Llega en la versión completa de la plataforma. Esta es una demostración: puedes ver cómo funciona todo lo demás.</p>${mientras ? `<p class="small">${mientras}</p>` : ''}
+    <div class="row grupo"><button class="btn" value="ok">Entendido</button></div></form>`;
+  abrir(dCompleta); dCompleta.querySelector('button').focus();
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-completa]'); if (c) { e.preventDefault(); return versionCompleta(c.dataset.completa, c.dataset.completaD || ''); }
+  if (e.target.closest('[data-abrir-ajustes]')) return abrirAjustes();
+  if (e.target.closest('[data-cerrar-ajustes]')) return cerrar(dAjustes);
+  if (e.target.closest('[data-ajustes-pred]')) { guardar({ ...PRED }); return redibujarAjustes(); }
+  const p = e.target.closest('[data-letra-paso]'); if (p) { const n = +p.dataset.letraPaso; guardar({ letra: n ? letraDe(ajustes().letra + n) : 100 }); return redibujarAjustes(); }
+});
 document.addEventListener('click', e => {
   if (e.target.closest('#menu')) return abrirMenu();
   if (e.target.closest('[data-cerrar-menu]') || (dMenu?.open && e.target.closest('#menu-panel a'))) cerrar(dMenu);
 });
 document.addEventListener('change', e => {
   const k = e.target.dataset?.ajuste; if (!k) return;
-  guardar({ [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  guardar({ [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'letra' ? letraDe(e.target.value) : e.target.value }); redibujarAjustes();
 });
+// El deslizador de la letra se aplica mientras se mueve
+document.addEventListener('input', e => { if (e.target.dataset?.ajuste === 'letra' && e.target.type === 'range') { guardar({ letra: letraDe(e.target.value) }); const n = dAjustes?.querySelector('.aj-num input'); if (n) n.value = e.target.value; } });
+// Enter en el porcentaje lo aplica sin cerrar la ventana
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.aj-num input')) { e.preventDefault(); guardar({ letra: letraDe(e.target.value) }); e.target.value = letraDe(e.target.value); redibujarAjustes(); } });

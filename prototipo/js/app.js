@@ -15,6 +15,7 @@ import * as GE from './gestion.js';
 import * as BA from './base.js';
 import { icono, tipoDe, dibujo } from './iconos.js';
 import * as EV from './eventos.js';
+import * as G from './graficas.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -256,10 +257,9 @@ function perfilView() {
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
       <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
       <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button></div></form></div></section></div>
-    <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Tema, tamaño de la letra, movimiento y enlaces subrayados. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" id="menu-desde-perfil">Abrir los ajustes</button></div></div></section>
+    <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
       ${admin ? `<section class="dc"><header><h2>Tu cuenta en el panel</h2></header><div class="dc-b"><p class="small">Ahí ves tu historial y lo que otros administradores ven de tu cuenta.</p><div class="grupo"><a class="btn-3" href="${Rt.href('cuenta', u.id)}">Ver en Cuentas</a></div></div></section>` : ''}</aside></div></div>`;
 }
-document.addEventListener('click', e => { if (e.target.closest('#menu-desde-perfil')) BA.abrirMenu(); });
 
 // ---------- comprobante ----------
 function receipt(r, compact = false) {
@@ -544,17 +544,20 @@ function update(kind = 'small') { entrando = kind === 'big'; render(); }
 let agendaVista = '';
 // La barra de páginas nunca se parte ni se sale: si no cabe, cede en orden lo menos usado (cambiar de cuenta, quién
 // soy, el texto de la búsqueda). Todo eso sigue en el menú ☰ y en Mi perfil.
-function ajustarCalendario() {
-  const c = $('.cv-fit'); if (!c) return;
+// Cada agenda o mes (en el calendario y en el panel) se mide para caber entero en la pantalla, sin desplazarse por dentro
+function ajustarCalendario() { document.querySelectorAll('.cv-fit').forEach(ajustarUno); }
+function ajustarUno(c) {
   const g = c.querySelector('.ag, .mes'); if (!g) return;
   const filas = g.classList.contains('mes') ? Math.ceil((g.children.length - +getComputedStyle(g).getPropertyValue('--nc')) / +getComputedStyle(g).getPropertyValue('--nc')) : g.querySelectorAll('.ag-row').length;
   const cabeza = g.classList.contains('mes') ? 28 : (g.querySelector('.ag-heads')?.offsetHeight || 0) + (c.querySelector('.ag-vacio')?.offsetHeight || 0);
-  const libre = innerHeight - (c.getBoundingClientRect().top + scrollY) - cabeza - 12;
+  // lo que va debajo de la agenda en su tarjeta (la leyenda) también tiene que caber
+  let pie = 0; for (let n = c.nextElementSibling; n; n = n.nextElementSibling) pie += n.offsetHeight;
+  const libre = innerHeight - (c.getBoundingClientRect().top + scrollY) - cabeza - pie - 12;
   const h = Math.max(g.classList.contains('mes') ? 64 : 30, Math.min(g.classList.contains('mes') ? 140 : 72, Math.floor(libre / filas)));
   const prop = g.classList.contains('mes') ? '--fila' : '--hora', minimo = g.classList.contains('mes') ? 64 : 30;
   c.style.setProperty(prop, `${h}px`);
   // las horas con dos o más bloques crecen: se vuelve a medir y se reparte lo que sobra entre las demás
-  for (let i = 0, x = h; i < 4; i++) { const sobra = g.getBoundingClientRect().bottom - (innerHeight - 8); if (sobra <= 0 || x <= minimo) break; x = Math.max(minimo, x - Math.ceil(sobra / filas)); c.style.setProperty(prop, `${x}px`); }
+  for (let i = 0, x = h; i < 4; i++) { const sobra = g.getBoundingClientRect().bottom + pie - (innerHeight - 8); if (sobra <= 0 || x <= minimo) break; x = Math.max(minimo, x - Math.ceil(sobra / filas)); c.style.setProperty(prop, `${x}px`); }
 }
 addEventListener('resize', () => { clearTimeout(ajustarCalendario.t); ajustarCalendario.t = setTimeout(ajustarCalendario, 80); });
 addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCalendario));
@@ -611,7 +614,7 @@ function render() {
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
   // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
   // vista (no en cada redibujo), para no quitarle a nadie el lugar donde estaba mirando.
-  const sc = root.querySelector('.ag-scroll, .cv-scroll'), obj = sc && (sc.querySelector('.ag-row.now .ev, .ag-row.now') || sc.querySelector('.ev'));
+  const sc = root.querySelector('.ag-scroll:not(.cv-fit), .cv-scroll'), obj = sc && (sc.querySelector('.ag-row.now .ev, .ag-row.now') || sc.querySelector('.ev'));
   if (sc && location.hash !== agendaVista) { agendaVista = location.hash; if (obj) sc.scrollTop += (obj.closest('.ag-row') || obj).getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; }
   if (!N && S.view === 'bodega' && !S.arrivedOnce) { S.arrivedOnce = true; save(); setTimeout(arrive, 7000); }
 }
@@ -702,7 +705,6 @@ document.addEventListener('click', e => {
       modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`);
       toast(`Aprobaste ${r.code} de ${user(r.userId).name}.`, antes); return; }
     case 'reject': rejecting = id; break;
-    case 'camara': toast('Escanear con la cámara del teléfono llega en la versión completa. Por ahora, escribe el código o usa un lector de códigos por USB, que escribe en este campo.'); return;
     case 'reject-q': { const r = S.res.find(x => x.id === id), u = user(r.userId);
       BA.confirmar({ titulo: `¿Rechazar la reserva ${r.code} de ${esc(u.name)}?`, detalle: `<p>${esc(listaRes(r))}</p><p>${esc(u.name.split(' ')[0])} recibe el motivo por correo y sus unidades quedan libres.</p>`, si: 'Sí, rechazar',
         campo: { etiqueta: 'Motivo del rechazo <small>lo recibe por correo</small>', placeholder: 'Por qué no se puede prestar', obligatorio: 'Escribe el motivo: es lo que recibe por correo.' } })
@@ -774,7 +776,7 @@ BA.menuDe(() => {
   if (!S.view) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }] };
   const u = me(), admin = S.view === 'bodega', g = grupoDe(S.page);
   return { titulo: esc(u.name), nav: paginasDe(u, admin).map(([k, t, n]) => ({ t, h: Rt.href(k), n, actual: g === k })),
-    cuenta: [{ t: 'Mi perfil', h: Rt.href('perfil'), actual: S.page === 'perfil' }, { t: 'Cambiar de cuenta', act: 'logout' }, { t: 'Inicio de la Bodega COCOA', h: './' }] };
+    perfil: Rt.href('perfil'), cuenta: [{ t: 'Mi perfil', h: Rt.href('perfil'), actual: S.page === 'perfil' }, { t: 'Cambiar de cuenta', act: 'logout' }, { t: 'Inicio de la Bodega COCOA', h: './' }] };
 });
 
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
@@ -786,7 +788,7 @@ A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => 
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 const CX = { A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
-P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX);
+P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX); G.init(CX);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));

@@ -42,6 +42,21 @@ reparte en dos y en el celular, en una). Se lee de izquierda a derecha: el día,
 - **Exportar reservas a Excel (H5.5):** descarga `reservas-AAAA-MM-DD.csv`, separado por punto y coma y con marca UTF-8
   para que Excel abra bien las tildes: código, estado, usuario, correo, retiro, devolución, artículos y motivo.
 
+## Sin desplazamiento interno y descargas de las gráficas (revisión del autor del 15 de diciembre)
+
+- **Nada se desplaza por dentro.** La página crece; la agenda del día (08:00 a 18:00) se mide para caber entera en la
+  pantalla con su leyenda (`ajustarCalendario`, que mide toda `.cv-fit`); la cola y las gráficas muestran todo.
+  En 1463×746 la agenda termina en 736.
+- **Descargar** en cada gráfica (Estado de las reservas, Lo más pedido, Retiros y devoluciones), con el mismo menú que
+  las tablas (`graficas.js`): intervalo (7, 14 o 30 días, elegir fechas o todo el tiempo), qué se incluye (los
+  estados, equipos o espacios, retiros o devoluciones) y el formato: PNG, SVG, Excel o CSV. La gráfica en pantalla
+  muestra lo mismo que se descarga; el intervalo y lo incluido van en la dirección (`g_<gráfica>`, `g_<gráfica>_a`,
+  `g_<gráfica>_b`, `g_<gráfica>_inc`, `g_pedido_n`). «Estado» y «Lo más pedido» cuentan las reservas enviadas en el
+  intervalo; «Retiros y devoluciones» cuenta hacia adelante y, pasados 31 días, por semanas.
+- La leyenda de «Retiros y devoluciones» va debajo de la gráfica: ya no se parte en la cabecera.
+- **Ajustes avanzados de la bodega** al pie: bloquear al vencer (sí), margen (15 min), liberar lo no retirado (30 min) y
+  aviso mínimo (2 h); «Cambiar» abre la ventana «Versión completa».
+
 ## Verificación
 
 - Entrar como Administrador: a los 7 segundos aparece una solicitud nueva arriba, resaltada.

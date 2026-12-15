@@ -375,7 +375,6 @@ function act(a, id, b) {
     case 'cal-borrar': { const u = user(id), cid = b.dataset.c, c = (u.calificaciones || []).find(x => x.id === cid); if (!c) return;
       return pregunta({ titulo: `¿Borrar la calificación de ${c.n} de 5?`, detalle: `<p>${esc(c.por)}, ${new Date(c.t).toLocaleDateString('es-EC')}${c.res ? ` · ${esc(c.res)}` : ''}${c.nota ? `: ${esc(c.nota)}` : ''}</p><p>El promedio se recalcula sin ella.</p>`, si: 'Sí, borrar' })
         .then(ok => { if (!ok) return; const cs = u.calificaciones.filter(x => x.id !== cid); patchUser(u, { calificaciones: cs, stars: cs.length ? promedio({ calificaciones: cs }) : 5 }, `Calificación borrada. Promedio de ${u.name.split(' ')[0]}: ${coma(cs.length ? promedio({ calificaciones: cs }) : 5)}.`); }); }
-    case 'avanzado': return toast('Cambiar las reglas de la bodega llega en la versión completa. La demostración usa los valores predeterminados.');
     case 'acct-keep': ui.acctErr = ''; return patchUser(user(id), { keepEgreso: iso(new Date()) }, `La cuenta de ${user(id).name} sigue activa: no se le vuelve a sugerir hasta el próximo semestre.`);
     case 'acct-archive': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return;
       const abiertas = s.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length;

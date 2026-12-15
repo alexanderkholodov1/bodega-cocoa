@@ -776,3 +776,18 @@ dialog.cajon.izq[open] { animation-name: cajon-izq; } dialog.cajon.izq.cerrando 
 @media (max-width: 720px) { .when:has(> .volver) { grid-template-columns: 1fr; } .when > .volver { justify-self: start; min-height: 36px; } }
 /* en el teléfono, los artículos llegan antes: la frase de fechas repite lo que ya dicen los campos, y el ícono de la ficha se achica */
 @media (max-width: 720px) { .cat .when-read { display: none; } .ficha-top .ph-ico { aspect-ratio: auto; height: 112px; } .ficha-top .ph-ico svg { width: auto; height: 76px; } }
+
+/* ---------- la ventana de ajustes y la de «versión completa» (base.js) ---------- */
+.aj-v { display: grid; gap: 18px; width: min(560px, 92vw); }
+.aj-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .aj-cab h3 { margin: 0; }
+.aj-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.aj-fila input[type=range] { flex: 1 1 160px; accent-color: var(--red); min-height: 44px; }
+.aj-num { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; } .aj-num input { width: 5.2rem; min-height: 44px; text-align: right; }
+.aj-muestra { margin: 0; padding: 10px 12px; background: var(--tint); border-left: 4px solid var(--ink); }
+.aj-letra > .btn-3 { justify-self: start; }
+.completa { width: min(480px, 92vw); display: grid; gap: 10px; }
+.completa-et { margin: 0; font: 700 var(--t-label, .7rem)/1.2 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--red-text); }
+.completa h3 { margin: 0; }
+/* Las ventanas (#confirma, #ajustes-v, #completa) nunca se salen de la pantalla: con la letra grande, se recorren */
+dialog.ventana { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92dvh; overflow: auto; overscroll-behavior: contain; }
+dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }

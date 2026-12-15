@@ -33,8 +33,11 @@
   color-scheme: light;
 }
 /* Tamaño de la letra elegido en los ajustes: todo lo que se mide en rem crece con él */
-:root[data-letra="grande"] { --t-root: 112.5%; }
-:root[data-letra="muy-grande"] { --t-root: 125%; }
+/* (el porcentaje lo escribe base.js en --t-root: de 80 a 200, el que elija la persona) */
+/* Lectura: más espacio entre letras y líneas, y el foco del teclado más marcado */
+:root[data-espaciado="amplio"] body { letter-spacing: .04em; word-spacing: .12em; line-height: 1.75; }
+:root[data-espaciado="amplio"] p, :root[data-espaciado="amplio"] li { line-height: 1.8; }
+:root[data-foco="fuerte"] :focus-visible { outline: 4px solid var(--focus) !important; outline-offset: 3px !important; box-shadow: 0 0 0 7px var(--sheet) !important; }
 :root[data-theme="dark"] {
   --paper: #141414; --sheet: #1E1E1E; --ink: #F4F4F4; --ink-soft: #C2C2C2; --rule: #333333; --rule-strong: #5A5A5A; --sunk: #2A2A2A;
   --accent-text: #FF6B70; --link: #FF6B70; --focus: #F4F4F4; --field-border: #7A7A7A; --avail: #F4F4F4; --star: #FF6B70;

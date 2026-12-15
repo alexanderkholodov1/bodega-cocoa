@@ -4,6 +4,7 @@
 // Todo número o nombre es un enlace a su página (ruta.js), así nadie tiene que acordarse de dónde está cada cosa.
 import { R, href, poner } from './ruta.js';
 import { sugerencia } from './admin.js';
+import * as G from './graficas.js';
 
 let X;
 export const init = ctx => { X = ctx; };
@@ -55,17 +56,27 @@ export function dona(partes, { total, etiqueta = 'reservas', id = 'dona' } = {})
     <text x="60" y="62" text-anchor="middle" font-family="BC Titulares, Arial Black, sans-serif" font-weight="900" font-size="26" fill="var(--ink)">${total ?? suma}</text>
     <text x="60" y="78" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9" fill="var(--ink-soft)">${etiqueta}</text></svg>`;
 }
-export function columnas(dias, { id = 'carga' } = {}) { // dias: [{ d, a: retiros, b: devoluciones }]
-  const W = 320, H = 104, base = 78, max = Math.max(1, ...dias.map(x => x.a + x.b)), bw = 26, paso = W / dias.length, h = n => n / max * 52;
+export function columnas(dias, { id = 'carga', ver = ['a', 'b'] } = {}) { // dias: [{ d, a: retiros, b: devoluciones, sem? }]
+  const W = 320, H = 104, base = 78, paso = W / dias.length, bw = Math.min(26, paso * .72), largo = dias.length > 14;
+  dias = dias.map(x => ({ ...x, a: ver.includes('a') ? x.a : 0, b: ver.includes('b') ? x.b : 0 }));
+  const max = Math.max(1, ...dias.map(x => x.a + x.b)), h = n => n / max * 52, cada = Math.ceil(dias.length / 6);
   return `<svg id="${id}" class="c7" viewBox="0 0 ${W} ${H}" role="img" aria-label="Retiros y devoluciones por día">
     <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="var(--rule-strong)"/>
     ${dias.map((x, i) => { const cx = paso * i + paso / 2, ha = h(x.a), hb = h(x.b), t = x.a + x.b;
-      return `<a href="${href('calendario', null, { vista: 'dia', fecha: isoDia(x.d) })}"><title>${DIAS[x.d.getDay()]} ${x.d.getDate()}: ${plural(x.a, 'retiro', 'retiros')}, ${plural(x.b, 'devolución', 'devoluciones')}</title>
+      return `<a href="${href('calendario', null, { vista: x.sem ? 'semana' : 'dia', fecha: isoDia(x.d) })}"><title>${x.sem ? `Semana del ${x.d.getDate()} de ${MESES[x.d.getMonth()]}` : `${DIAS[x.d.getDay()]} ${x.d.getDate()}`}: ${plural(x.a, 'retiro', 'retiros')}, ${plural(x.b, 'devolución', 'devoluciones')}</title>
         <rect x="${cx - paso / 2 + 2}" y="0" width="${paso - 4}" height="${H}" fill="transparent"/>
         ${x.b ? `<rect x="${cx - bw / 2}" y="${base - ha - hb}" width="${bw}" height="${hb}" fill="var(--scale-1)"/>` : ''}${x.a ? `<rect x="${cx - bw / 2}" y="${base - ha}" width="${bw}" height="${ha}" fill="var(--scale-3)"/>` : ''}
-        <text x="${cx}" y="${base - ha - hb - 4}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="var(--ink)">${t || ''}</text>
-        <text x="${cx}" y="${base + 13}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="${sameDay(Date.now(), x.d) ? 'var(--red-text)' : 'var(--ink-soft)'}" font-weight="${sameDay(Date.now(), x.d) ? 700 : 400}">${sameDay(Date.now(), x.d) ? 'hoy' : DIA3[x.d.getDay()]}</text>
-        <text x="${cx}" y="${base + 25}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="var(--ink-soft)">${x.d.getDate()}</text></a>`; }).join('')}</svg>`;
+        <text x="${cx}" y="${base - ha - hb - 4}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${largo ? 8.5 : 10}" font-weight="700" fill="var(--ink)">${t || ''}</text>
+        ${largo ? (i % cada ? '' : `<text x="${i ? cx : 1}" y="${base + 13}" text-anchor="${i ? 'middle' : 'start'}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9" fill="var(--ink-soft)">${x.d.getDate()}/${x.d.getMonth() + 1}</text>`)
+          : `<text x="${cx}" y="${base + 13}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="${sameDay(Date.now(), x.d) ? 'var(--red-text)' : 'var(--ink-soft)'}" font-weight="${sameDay(Date.now(), x.d) ? 700 : 400}">${sameDay(Date.now(), x.d) ? 'hoy' : DIA3[x.d.getDay()]}</text>
+        <text x="${cx}" y="${base + 25}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9.5" fill="var(--ink-soft)">${x.d.getDate()}</text>`}</a>`; }).join('')}</svg>`;
+}
+
+export function barras(filas, { id = 'barras' } = {}) { // [[nombre, n]]
+  const W = 520, fila = 22, H = Math.max(1, filas.length) * fila + 8, max = Math.max(1, ...filas.map(f => f[1])), x0 = 230;
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lo más pedido">${filas.map(([t, n], i) => `<text x="${x0 - 8}" y="${i * fila + 18}" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" fill="var(--ink)">${esc(t.length > 38 ? t.slice(0, 37) + '…' : t)}</text>
+    <rect x="${x0}" y="${i * fila + 7}" width="${(W - x0 - 40) * n / max}" height="14" fill="var(--scale-3)"/><text x="${x0 + (W - x0 - 40) * n / max + 6}" y="${i * fila + 18}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="var(--ink)">${n}</text>`).join('')}</svg>`;
 }
 
 // ---------- el panel ----------
@@ -91,7 +102,7 @@ export function panelView() {
   const mv = n => href('panel', null, { fecha: isoDia(new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + n)) });
   const ag = `<section class="d-card ag-card" aria-label="Agenda del día"><header class="d-h"><h2>Agenda · ${esHoy ? 'hoy' : DIA3[dia.getDay()]}, ${dia.getDate()} de ${MESES[dia.getMonth()]}</h2>
       <span class="d-nav"><a class="icon" href="${mv(-1)}" aria-label="Día anterior">‹</a><a class="icon txt${esHoy ? ' on' : ''}" href="${href('panel')}">Hoy</a><a class="icon" href="${mv(1)}" aria-label="Día siguiente">›</a></span></header>
-    <div class="d-b ag-scroll">${agenda([dia])}</div>
+    <div class="d-b ag-scroll cv-fit">${agenda([dia])}</div>
     <footer class="d-f"><span><i class="k ret"></i>Retiro <i class="k dev"></i>Devolución <i class="k late"></i>Vencida</span><a href="${href('calendario', null, { vista: 'semana', fecha: isoDia(dia) })}">Ver la semana →</a></footer></section>`;
 
   // --- cola de trabajo, con la acción principal a un clic ---
@@ -111,31 +122,47 @@ export function panelView() {
     <ul class="d-b q-list">${actual[2].map(fila).join('') || `<li class="q-empty"><b>Nada en «${actual[1]}»</b><small>${actual[0] === 'revision' ? 'Cuando llegue una reserva nueva aparece aquí, sola.' : 'No hay reservas en este estado.'}</small></li>`}</ul></section>`;
 
   // --- derecha: estado, lo más pedido, carga de la semana ---
-  const cerradas = por(['devuelta', 'rechazada', 'cancelada', 'noretiro']).length;
-  const partes = [{ t: 'En revisión', n: review.length, color: 'var(--scale-1)', est: 'revision' }, { t: 'Aprobadas', n: pick.length, color: 'var(--scale-2)', est: 'aprobada' }, { t: 'En curso', n: curso.length, color: 'var(--scale-3)', est: 'curso' },
-    { t: 'Vencidas', n: overdue.length, color: 'var(--red)', est: 'vencida' }, { t: 'Cerradas', n: cerradas, color: 'var(--scale-0)', est: 'devuelta,rechazada,cancelada,noretiro' }];
-  const estado = `<section class="d-card" aria-label="Estado de las reservas"><header class="d-h"><h2>Estado de las reservas</h2><button class="icon sm" data-exp-img="dona" data-nombre="estado-reservas" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">PNG</button></header>
-    <div class="d-b dn">${dona(partes, { total: res.length })}<ul class="lg">${partes.map(p => `<li><a href="${href('reservas', null, { estado: p.est })}"><i style="background:${p.color}"></i><span>${p.t}</span><b>${p.n}</b></a></li>`).join('')}</ul></div></section>`;
-  const cuentas = new Map(); for (const r of res.filter(x => !['rechazada', 'cancelada'].includes(x.state))) for (const l of r.lines) cuentas.set(l.itemId, (cuentas.get(l.itemId) || 0) + l.qty);
-  const top = [...cuentas].sort((a, b) => b[1] - a[1]).slice(0, 3), tm = top[0]?.[1] || 1;
+  const ivE = G.intervalo('estado', { por: 'todo' }), resE = res.filter(r => G.dentro(r.created ?? r.from, ivE));
+  const PARTES = [['revision', 'En revisión', 'var(--scale-1)', ['revision']], ['aprobada', 'Aprobadas', 'var(--scale-2)', ['aprobada']], ['curso', 'En curso', 'var(--scale-3)', ['curso']], ['vencida', 'Vencidas', 'var(--red)', ['vencida']], ['cerrada', 'Cerradas', 'var(--scale-0)', ['devuelta', 'rechazada', 'cancelada', 'noretiro']]];
+  const verE = G.incluidas('estado', PARTES.map(p => p[0]));
+  const partes = PARTES.filter(p => verE.includes(p[0])).map(([k, t, color, ests]) => ({ t, color, est: ests.join(','), n: resE.filter(r => ests.includes(r.state)).length }));
+  const totE = partes.reduce((a, p) => a + p.n, 0);
+  G.registrar('estado', { titulo: `Estado de las reservas · ${ivE.v === 'todo' ? 'todas' : `enviadas: ${ivE.texto.toLowerCase()}`}`, svg: 'dona', cols: ['Estado', 'Reservas', 'Porcentaje'], filas: partes.map(p => [p.t, p.n, totE ? Math.round(p.n / totE * 1000) / 10 : 0]) });
+  const estado = `<section class="d-card" aria-label="Estado de las reservas"><header class="d-h"><h2>Estado de las reservas</h2>${G.menu('estado', { iv: ivE, incluir: PARTES.map(p => [p[0], p[1]]) })}</header>
+    <p class="d-sub">${ivE.v === 'todo' ? 'Todas las reservas' : `Enviadas · ${ivE.texto}`}</p>
+    <div class="d-b dn">${partes.length ? dona(partes, { total: totE }) : '<p class="vacio"><b>Nada elegido en «Qué se incluye»</b></p>'}<ul class="lg">${partes.map(p => `<li><a href="${href('reservas', null, { estado: p.est })}"><i style="background:${p.color}"></i><span>${p.t}</span><b>${p.n}</b></a></li>`).join('')}</ul></div></section>`;
+  const ivP = G.intervalo('pedido', { por: 'todo' }), verP = G.incluidas('pedido', ['equipos', 'espacios']), cuantosP = +(R.q.get('g_pedido_n') || 3);
+  const cuentas = new Map(); for (const r of res.filter(x => !['rechazada', 'cancelada'].includes(x.state) && G.dentro(x.created ?? x.from, ivP))) for (const l of [...(verP.includes('equipos') ? r.lines : []), ...(verP.includes('espacios') ? r.spaces.map(s => ({ itemId: s.itemId, qty: 1 })) : [])]) cuentas.set(l.itemId, (cuentas.get(l.itemId) || 0) + l.qty);
+  const todoP = [...cuentas].sort((a, b) => b[1] - a[1]), top = todoP.slice(0, cuantosP), tm = top[0]?.[1] || 1;
+  G.registrar('pedido', { titulo: `Lo más pedido · ${ivP.v === 'todo' ? 'todo el tiempo' : ivP.texto.toLowerCase()}`, cols: ['Puesto', 'Artículo', 'Veces pedido'], filas: todoP.map(([id, n], i) => [i + 1, item(id).name, n]),
+    svg: () => barras(todoP.slice(0, Math.max(10, cuantosP)).map(([id, n]) => [item(id).name, n])) });
   const calle = items.reduce((n, i) => n + (i.units || []).filter(u => res.some(r => ['curso', 'vencida'].includes(r.state) && r.lines.some(l => l.units.includes(u.code)))).length, 0);
-  const pedido = `<section class="d-card" aria-label="Lo más pedido"><header class="d-h"><h2>Lo más pedido</h2><a class="d-all" href="${href('inventario')}">Inventario →</a></header>
+  const pedido = `<section class="d-card" aria-label="Lo más pedido"><header class="d-h"><h2>Lo más pedido</h2>${G.menu('pedido', { iv: ivP, incluir: [['equipos', 'Equipos'], ['espacios', 'Espacios']] })}</header>
+    <p class="d-sub">${ivP.v === 'todo' ? 'Todo el tiempo' : ivP.texto} · <span class="grupo-n">${[3, 10].map(n => n === cuantosP ? `<b>${n} primeros</b>` : `<a href="${href('panel', null, { ...Object.fromEntries(R.q), g_pedido_n: n })}">${n} primeros</a>`).join(' · ')}</span></p>
     <ul class="d-b rk">${top.map(([id, n]) => `<li><a href="${href('articulo', id)}"><span>${esc(item(id).name)}</span><i style="--w:${n / tm * 100}%"></i><b>${n}</b></a></li>`).join('') || '<li class="q-empty"><small>Aún no hay pedidos.</small></li>'}</ul></section>`;
-  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
-    return { d, a: res.filter(r => HOLDING.includes(r.state) && sameDay(r.from, d)).length, b: res.filter(r => HOLDING.includes(r.state) && sameDay(r.to, d)).length }; });
-  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">PNG</button><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span></header>
-    <div class="d-b">${dias.some(x => x.a + x.b) ? columnas(dias) : '<p class="vacio"><b>Sin retiros ni devoluciones en los próximos 7 días</b></p>'}</div></section>`;
+  const ivC = G.intervalo('carga', { por: '7', sentido: 'adelante' }), verC = G.incluidas('carga', ['a', 'b']);
+  const vivas = res.filter(r => HOLDING.includes(r.state) || ['devuelta', 'noretiro'].includes(r.state));
+  const d0 = ivC.a || new Date(Math.min(...vivas.map(r => r.from), +hoy)), d1 = ivC.b || new Date(Math.max(...vivas.map(r => r.to), +hoy));
+  const nDias = Math.max(1, Math.round((new Date(d1.getFullYear(), d1.getMonth(), d1.getDate()) - new Date(d0.getFullYear(), d0.getMonth(), d0.getDate())) / 864e5) + 1), porSemana = nDias > 31;
+  const paso = porSemana ? 7 : 1, dias = Array.from({ length: Math.ceil(nDias / paso) }, (_, i) => { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i * paso), fin = +d + paso * 864e5;
+    const en = t => t >= +d && t < fin; return { d, sem: porSemana, a: vivas.filter(r => en(r.from)).length, b: vivas.filter(r => en(r.to)).length }; });
+  const tituloC = ivC.v === 'todo' ? 'Todo el tiempo' : ivC.texto;
+  G.registrar('carga', { titulo: `Retiros y devoluciones · ${tituloC.toLowerCase()}`, svg: 'carga', cols: [porSemana ? 'Semana del' : 'Día', ...(verC.includes('a') ? ['Retiros'] : []), ...(verC.includes('b') ? ['Devoluciones'] : []), 'Total'],
+    filas: dias.map(x => [isoDia(x.d), ...(verC.includes('a') ? [x.a] : []), ...(verC.includes('b') ? [x.b] : []), (verC.includes('a') ? x.a : 0) + (verC.includes('b') ? x.b : 0)]) });
+  const carga = `<section class="d-card" aria-label="Retiros y devoluciones"><header class="d-h"><h2>Retiros y devoluciones</h2>${G.menu('carga', { iv: ivC, sentido: 'adelante', incluir: [['a', 'Retiros'], ['b', 'Devoluciones']] })}</header>
+    <p class="d-sub">${tituloC}${porSemana ? ' · por semana' : ''}</p>
+    <div class="d-b">${dias.some(x => (verC.includes('a') ? x.a : 0) + (verC.includes('b') ? x.b : 0)) ? `<div class="c7-caja">${columnas(dias, { ver: verC })}</div>` : `<p class="vacio"><b>Sin ${verC.length === 1 ? (verC[0] === 'a' ? 'retiros' : 'devoluciones') : 'retiros ni devoluciones'}: ${tituloC.toLowerCase()}</b></p>`}
+    <p class="d-key">${verC.includes('a') ? '<span><i style="background:var(--scale-3)"></i>Retiros</span>' : ''}${verC.includes('b') ? '<span><i style="background:var(--scale-1)"></i>Devoluciones</span>' : ''}</p></div></section>`;
   const sug = S().users.filter(u => sugerencia(u)).length;
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
   const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
     <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
-  // Ajustes avanzados: las reglas de la bodega. La demostración muestra los valores predeterminados; cambiarlos llega en la versión completa
-  const regla = (t, v, ayuda) => `<div class="av-r"><div><b>${t}</b><small>${ayuda}</small></div><span class="av-v">${v}</span><button class="btn-3 sm" data-adm="avanzado">Cambiar</button></div>`;
+  // Ajustes avanzados: las reglas de la bodega, con sus valores; «Cambiar» abre la ventana de la versión completa (base.js)
+  const regla = (t, v, ayuda) => `<div class="av-r"><div><b>${t}</b><small>${ayuda}</small></div><span class="av-v">${v}</span><button class="btn-3 sm" data-completa="Cambiar las reglas de la bodega" data-completa-d="La demostración trabaja con los valores que ves.">Cambiar</button></div>`;
   const avanzados = `<details class="avanzados"><summary>Ajustes avanzados de la bodega</summary><div class="av-b">
     ${regla('Bloquear la cuenta cuando una devolución vence', 'Sí', 'La persona puede entrar y ver el catálogo, pero no reservar, hasta que devuelve. Si se apaga, solo se avisa por correo.')}
     ${regla('Margen antes de marcar una devolución vencida', '15 minutos', 'Desde la hora de devolución. Se puede ajustar hasta 30.')}
     ${regla('Liberar una reserva que no se retira', 'A los 30 minutos', 'Desde la hora de retiro: sus unidades vuelven a quedar libres.')}
-    ${regla('Aviso mínimo para reservar', '2 horas', 'Entre el envío de la reserva y la hora de retiro.')}
-    <p class="small">Son los valores con que trabaja la demostración. Cambiarlos llega en la versión completa.</p></div></details>`;
+    ${regla('Aviso mínimo para reservar', '2 horas', 'Entre el envío de la reserva y la hora de retiro.')}</div></details>`;
   return `<div class="db">${cabeza}${kpis}<div class="db-grid">${ag}${q}${lateral}</div>${avanzados}</div>`;
 }

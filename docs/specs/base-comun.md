@@ -15,12 +15,24 @@ Lo que comparten todas las páginas: la portada, la entrada y cada página del p
 - **Cabecera.** La marca y el botón ☰ («Menú y ajustes»). Ni «Prototipo» ni «Oscuro», tampoco en el título de la
   pestaña.
 - **Menú ☰.** Un cajón que entra desde la derecha. Arriba, las páginas de la cuenta (las mismas de la barra, con la
-  actual marcada) o, sin sesión, Inicio, Funciones de la plataforma y Entrar. Luego **Ajustes**: tema (del sistema,
-  claro, oscuro, alto contraste), tamaño de la letra (normal, grande 112,5 %, muy grande 125 %), movimiento (del
-  sistema, con movimiento, reducido), subrayar los enlaces e idioma (español; «English» deshabilitado con «El inglés
-  llega en la versión completa.»). Al final, la cuenta: Mi perfil, Cambiar de cuenta, Inicio. Se cierra con Escape, la
-  ×, un clic fuera o al elegir una página.
-- **Ajustes guardados** en el navegador (`localStorage`, clave `bc-ajustes`). `ajustes-inicio.js` los aplica antes de
+  actual marcada) o, sin sesión, Inicio, Funciones de la plataforma y Entrar. Luego el botón **Ajustes**, que cierra
+  el menú y abre la ventana de ajustes. Al final, la cuenta: Mi perfil, Cambiar de cuenta, Inicio. Se cierra con
+  Escape, la ×, un clic fuera o al elegir una página. *Revisión del autor del 15 de diciembre: los ajustes no van
+  regados en el menú, tienen su propia ventana.*
+- **Ventana de ajustes** (`#ajustes-v`, `abrirAjustes()` en `base.js`; también desde Mi perfil): apariencia (del
+  sistema, claro, oscuro, alto contraste); **tamaño de la letra** libre, de 80 % a 200 % de 5 en 5, con deslizador,
+  A− / A+, el porcentaje escrito a mano (Enter lo aplica), una muestra y «Volver al 100 %»; movimiento (del sistema,
+  con movimiento, reducido); lectura y accesibilidad (subrayar los enlaces, más espacio entre letras y líneas, marcar
+  más fuerte el foco del teclado); idioma (Español; **English abre la ventana «Versión completa»** y el idioma sigue
+  en español); tu perfil (enlace a Mi perfil); «Listo» y «Volver a lo predeterminado». Cada cambio se aplica al
+  instante, sin redibujar la ventana, así el foco del teclado no se pierde. Si no cabe (letra grande), la ventana se
+  recorre por dentro; nunca se sale de la pantalla.
+- **Ventana «Versión completa»** (`#completa`, `versionCompleta()` en `base.js`): una sola ventana para todo lo que
+  esta versión no trae. Todo control con `data-completa="Qué es"` la abre (con `data-completa-d`, una línea de qué
+  hacer mientras tanto). Hoy: English, Escanear con la cámara y Cambiar las reglas de la bodega. Nunca un texto fijo
+  en la página que lo diga.
+- **Ajustes guardados** en el navegador (`localStorage`, clave `bc-ajustes`; la letra es un número, y los nombres de
+  antes, normal/grande/muy grande, se convierten a 100/112,5/125). `ajustes-inicio.js` los aplica antes de
   dibujar: la página no destella con el tema equivocado.
 - **Mi perfil** (`#/perfil`, para toda cuenta): nombre, correo, rol, desde cuándo, estado de la cuenta (con el motivo
   si está bloqueada o suspendida), WhatsApp editable con Deshacer, cifras de sus reservas que llevan a Mis reservas
