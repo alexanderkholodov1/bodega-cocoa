@@ -65,7 +65,7 @@ dialog#fechas { width: min(30rem, 94vw); }
 }
 
 /* ---------- el QR del comprobante (con candado: llega en la versión completa) ---------- */
-.qr-recibo { display: flex; align-items: center; gap: 1rem; margin: 0; padding: .8rem; border: 1px solid var(--rule); background: var(--sheet); max-width: 34rem; }
+.qr-recibo { display: flex; align-items: center; gap: 1rem; margin: 0; padding: .8rem; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); max-width: 34rem; }
 .qr-recibo .qr-c { flex: none; width: 140px; border: 1px solid var(--rule); }
 .qr-recibo figcaption { display: grid; gap: .35rem; justify-items: start; font-size: var(--t-small); }
 @media (max-width: 480px) { .qr-recibo { flex-direction: column; align-items: flex-start; } }
@@ -75,3 +75,4 @@ dialog#fechas { width: min(30rem, 94vw); }
   .done-in > .qr-recibo { grid-column: 2; grid-row: 1 / span 4; flex-direction: column; align-items: flex-start; align-self: center; }
   .done-in:has(> .qr-recibo) > :not(.qr-recibo) { grid-column: 1; }
 }
+.qr-recibo figcaption b, .qr-recibo figcaption span { color: var(--ink); } /* también dentro de la banda negra de «Lo próximo» */

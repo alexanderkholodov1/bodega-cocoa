@@ -3,7 +3,7 @@
 // demostración que funciona: catálogo, carrito y envío como estudiante; panel del día y aprobación como bodega.
 // El estado vive en localStorage; dos pestañas abiertas se actualizan solas entre sí (evento storage).
 // El catálogo del portal sale de catalogo.js: el del curso, desde Firebase, o el inventado de la demo.
-import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
+import { CATEGORIAS, finSemestre, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
 import { cargarCatalogo } from './catalogo.js';
 import * as nube from './nube.js';
 import * as A from './admin.js';
@@ -27,7 +27,7 @@ let N = null;
 const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = `bodega-cocoa-prototipo-v6:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
+const KEY = `bodega-cocoa-prototipo-v7:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -448,7 +448,7 @@ function errorFechas(from, to, lines = S.cart.lines) {
   if (!habil(d1) || !enHorario(d1) || (!lab && (!habil(d2) || !enHorario(d2)))) return 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
   const e = EV.cierreEn(from) || (!lab && EV.cierreEn(to));
   if (e) return `La bodega está cerrada ${day(e.desde)} de ${hm(e.desde)} a ${hm(e.hasta)} (${e.titulo}). Elige otra hora de retiro o devolución.`;
-  if (dateIn(to) > FIN_SEMESTRE) return `El préstamo puede durar como máximo hasta el último día del semestre, el ${dayLong(new Date(`${FIN_SEMESTRE}T12:00`)).replace(/^\S+ /, '').replace(/ de \d{4}$/, '')}.`;
+  if (dateIn(to) > finSemestre()) return `El préstamo puede durar como máximo hasta el último día del semestre, el ${dayLong(new Date(`${finSemestre()}T12:00`)).replace(/^\S+ /, '').replace(/ de \d{4}$/, '')}.`;
   return '';
 }
 
@@ -497,7 +497,7 @@ function abrirFechas() {
 }
 // Lo que se sabe de un día: si se puede elegir y, con algo en la reserva, si todo está libre
 function diaRango(d) {
-  const t = +d, hoy = medianoche(Date.now()), lab = soloLab(), fin = new Date(`${FIN_SEMESTRE}T00:00`).getTime();
+  const t = +d, hoy = medianoche(Date.now()), lab = soloLab(), fin = new Date(`${finSemestre()}T00:00`).getTime();
   const retiroOk = t >= hoy && habil(d) && conHora(t, '17:20') >= Date.now() + 2 * 36e5 && t <= Date.now() + 30 * 864e5 && t <= fin;
   const devOk = RG.paso === 'devolucion' && t >= RG.a && t <= fin && (lab || habil(d));
   if (!retiroOk && !devOk) return { ok: false, txt: t < hoy ? 'ya pasó' : !habil(d) ? 'la bodega no atiende' : t > fin ? 'después del fin del semestre' : 'fuera de plazo' };
@@ -522,7 +522,7 @@ function dibujarFechas() {
     <div class="rg-nav"><button type="button" class="icon-btn" data-rg="ant" aria-label="Mes anterior" ${+RG.mes <= +hoyMes ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <b>${MESES_L[RG.mes.getMonth()].replace(/^./, x => x.toUpperCase())} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
     ${mesRango({ mes: RG.mes, desde: RG.a, hasta: RG.b, foco: RG.foco, dia: diaRango })}
-    <p class="leyenda rg-ley"><span><i class="rg-i-sel"></i>tus fechas</span>${S.cart.lines.length ? '<span><i class="rg-i-falta"></i>algo de tu reserva no está libre</span>' : ''}<span>De lunes a viernes, hasta el ${new Date(`${FIN_SEMESTRE}T12:00`).getDate()} de ${MESES_L[new Date(`${FIN_SEMESTRE}T12:00`).getMonth()]}, fin del semestre</span></p>
+    <p class="leyenda rg-ley"><span><i class="rg-i-sel"></i>tus fechas</span>${S.cart.lines.length ? '<span><i class="rg-i-falta"></i>algo de tu reserva no está libre</span>' : ''}<span>De lunes a viernes, hasta el ${new Date(`${finSemestre()}T12:00`).getDate()} de ${MESES_L[new Date(`${finSemestre()}T12:00`).getMonth()]}, fin del semestre</span></p>
     <div class="rg-horas">${sel('rg-ta', TIMES, RG.ta, `<span>Hora de retiro <small>${day(desde)}</small></span>`)}${sel('rg-tb', horasDev, RG.tb, `<span>Hora de devolución <small>${day(hasta)}</small></span>`)}</div>
     ${err ? `<p class="err" role="alert">${esc(err)}</p>` : faltan.length ? `<p class="warn" role="status">En esas fechas no alcanza: ${esc(faltan.join(', '))}. Puedes usarlas y bajar la cantidad.</p>` : `<p class="small" role="status">Retiro ${when(desde)} · devolución ${when(hasta)}</p>`}
     <div class="row grupo"><button type="button" class="btn" data-rg="ok" ${err ? 'disabled' : ''}>Usar estas fechas</button><button type="button" class="btn-3" data-rg="no">Cancelar</button></div>`;
@@ -657,7 +657,7 @@ function loginView() {
 }
 const myView = () => PG.misReservasView();
 const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length, 'por aprobar'], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['reportes', 'Reportes'], ['avisos', 'Avisos']]
-  : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length, 'activas'], ['avisos', 'Mis avisos']];
+  : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', ...(n => [n, n === 1 ? 'activa' : 'activas'])(S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length)], ['avisos', 'Mis avisos']];
 const grupoDe = p => ({ reserva: S.view === 'bodega' ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[p] || p);
 function portalNav() {
   const u = me(), admin = S.view === 'bodega', pages = paginasDe(u, admin), grupo = grupoDe(S.page);

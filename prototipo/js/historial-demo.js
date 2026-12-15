@@ -15,6 +15,7 @@ export function historial({ prefix, items, users, ahora = Date.now() }) {
     const from = d.getTime() + (9 + Math.floor(r() * 7)) * 36e5, to = from + (1 + Math.floor(r() * 4)) * 864e5 - Math.floor(r() * 4) * 36e5;
     if (to > ahora - 864e5) continue;
     const u = r() < 0.45 ? pick(frecuentes) : pick(gente), n = 1 + Math.floor(r() * 3), lines = [];
+    if (u.since && new Date(`${u.since}T00:00`).getTime() > from - 864e5) continue; // nadie reserva antes de tener su cuenta
     for (let j = 0; j < n; j++) { const it = r() < 0.6 ? pick(populares) : pick(conUnidades); if (!it || lines.some(l => l.itemId === it.id)) continue; lines.push({ itemId: it.id, qty: 1, units: [pick(it.units).code] }); }
     if (!lines.length) continue;
     const x = r(), state = x < 0.9 ? 'devuelta' : x < 0.95 ? 'noretiro' : x < 0.98 ? 'cancelada' : 'rechazada';

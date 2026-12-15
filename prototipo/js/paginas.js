@@ -1,6 +1,7 @@
 // Páginas del portal que giran alrededor de las reservas: la lista de reservas (tabla con filtros y exportación), la
 // página de una reserva, el calendario (día, semana, mes y semestre) y la búsqueda de todo (Ctrl K). Cada nombre, código
 // y cifra enlaza a su propia página; nada obliga a recordar dónde vive cada cosa.
+import { TOLERANCIA_DEVOLUCION } from './reloj.js';
 import { R, href, poner, ir, activo } from './ruta.js';
 import { tabla } from './tabla.js';
 import * as E from './exportar.js';
@@ -247,7 +248,7 @@ export function misReservasView() {
   if (!mine.length) return `<div class="done"><div class="done-in"><h3>Todavía no tienes reservas</h3><p>Empieza por el catálogo: todo lo que necesitas va en una sola reserva.</p><a class="btn" href="${href('catalogo')}">Ir al catálogo</a></div></div>`;
   const left = r => { const m = Math.round((r.to - Date.now()) / 60e3);
     if (r.state === 'vencida') return `Vencida hace ${Math.max(1, -m)} min: devuélvela hoy`;
-    if (r.state === 'curso') return m <= 0 ? `Ya es hora de devolver: tienes ${Math.max(1, 15 + m)} min de margen` : m < 60 ? `Faltan ${m} min para devolver` : `Devuelves ${day(r.to)} a las ${hm(r.to)}`;
+    if (r.state === 'curso') return m <= 0 ? (-m < TOLERANCIA_DEVOLUCION / 60e3 ? `Ya es hora de devolver: tienes ${Math.max(1, Math.round(TOLERANCIA_DEVOLUCION / 60e3) + m)} min de margen` : `Debías devolverla hace ${lapso(-m * 60e3)}: devuélvela hoy`) : m < 60 ? `Faltan ${m} min para devolver` : `Devuelves ${day(r.to)} a las ${hm(r.to)}`;
     if (r.state === 'aprobada') return `Retiras ${day(r.from)} a las ${hm(r.from)}`;
     if (r.state === 'revision') return 'Por aprobar: te llega un correo cuando la bodega la apruebe';
     if (r.state === 'rechazada') return `Motivo: ${r.rejectReason || ''}`;

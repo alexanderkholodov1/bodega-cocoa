@@ -1,9 +1,15 @@
 // Datos de demostración del prototipo. Todo es inventado: personas, números y códigos de unidad.
 // Los modelos de equipo son reales y genéricos; el inventario real de la bodega nunca entra al repositorio.
 // Las reservas se construyen relativas a la fecha de hoy, para que el panel del día siempre muestre "hoy".
+import { periodoDe, periodoMas } from './periodos.js';
 
 export const HORARIO = { abre: '08:30', cierra: '17:20' };
-export const FIN_SEMESTRE = '2026-12-18'; // supuesto del prototipo: último día de entregas del semestre
+// El último día al que puede llegar un préstamo: el fin del periodo académico en curso (periodos.js); si le quedan menos
+// de 7 días, el del siguiente, para que siempre se pueda reservar. Se calcula con el reloj: nunca es una fecha fija.
+export function finSemestre(ahora = Date.now()) {
+  let p = periodoDe(new Date(ahora)); if (p.hasta.getTime() - ahora < 8 * 864e5) p = periodoMas(p, 1);
+  const d = new Date(p.hasta.getTime() - 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 const units = (prefix, n, overrides = {}) =>
   Array.from({ length: n }, (_, i) => {
