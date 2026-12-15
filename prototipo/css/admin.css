@@ -268,3 +268,35 @@ dialog#paleta { border: 1px solid var(--ink); padding: 0; width: min(640px, 94vw
   .t-foot { justify-content: center; } .t-size { display: none; }
   .d-tabs a { flex: 1 0 auto; font-size: .66rem; padding: 0 8px; }
 }
+
+/* ---------- calendario (docs/trabajo/calendario.md): cabe en la pantalla, se agrega donde se ve ---------- */
+.cv-fit .dia { min-height: var(--fila, 96px); overflow: hidden; }
+.ag-cell { position: relative; }
+.ag-mas { position: absolute; right: 4px; bottom: 4px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px dashed var(--rule-strong); background: var(--sheet); color: var(--ink-soft); font: 700 1rem/1 var(--f-body); cursor: pointer; opacity: 0; transition: opacity var(--d-fast); }
+.ag-cell:hover .ag-mas, .ag-mas:focus-visible { opacity: 1; }
+.ag-mas:hover { border-style: solid; border-color: var(--red); color: var(--red-text); }
+@media (hover: none) { .ag-mas { opacity: .55; } }
+/* eventos de la bodega: rayados, para no confundirlos con reservas */
+.ev.ev-man { width: 100%; text-align: left; font: inherit; cursor: pointer; border: 1px solid var(--rule-strong); border-left: 4px solid var(--ink-soft); background: repeating-linear-gradient(135deg, var(--sheet) 0 6px, var(--tint) 6px 10px); color: var(--ink); }
+.ev.ev-cierre { border-left-color: var(--red); } .ev.ev-mantenimiento { border-left-color: var(--ink); } .ev.ev-nota { border-left-style: dashed; }
+.dia .chip2.man { border-left-color: var(--ink-soft); background: repeating-linear-gradient(135deg, var(--sheet) 0 4px, var(--tint) 4px 7px); } .dia .chip2.ev-cierre { border-left-color: var(--red); }
+.q-main .choque { display: block; margin-top: 3px; color: var(--red-text); font-weight: 700; }
+.q-main .choque::before { content: '! '; }
+/* ventana para agregar */
+.ev-form { display: grid; gap: .9rem; }
+.ev-que { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 6px; }
+.ev-que legend { font-weight: 700; margin-bottom: 6px; }
+.ev-que label { position: relative; display: block; cursor: pointer; }
+.ev-que input { position: absolute; opacity: 0; }
+.ev-que span { display: grid; gap: 2px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--rule-strong); background: var(--sheet); }
+.ev-que small { color: var(--ink-soft); font-size: .78rem; }
+.ev-que input:checked + span { border-color: var(--band); box-shadow: inset 4px 0 0 var(--red); background: var(--tint); }
+.ev-que input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ev-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; } .ev-campos .ancho { grid-column: 1 / -1; }
+.ev-campos label { display: grid; gap: 4px; font-weight: 700; font-size: .88rem; } .ev-campos small { font-weight: 400; color: var(--ink-soft); }
+.ev-form:not(:has([value=reserva]:checked)) .solo-reserva:not(.solo-mant):not(.solo-clase) { display: none; }
+.ev-form:has([value=reserva]:checked) .no-reserva, .ev-form:has([value=reserva]:checked) small.solo-mant { display: none; }
+.ev-form:has([value=cierre]:checked) .solo-mant, .ev-form:has([value=nota]:checked) .solo-mant { display: none; }
+.aviso-choque { border-left: 4px solid var(--red); background: var(--tint); padding: .6rem .8rem; } .aviso-choque ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+dialog#ev-ventana { max-width: min(640px, 94vw); }
+@media (max-width: 560px) { .ev-campos { grid-template-columns: minmax(0, 1fr); } }

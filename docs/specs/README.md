@@ -20,6 +20,7 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [modificar-reserva.md](modificar-reserva.md) | H3.1 (regla 19) | Panel del día, una solicitud abierta |
 | [ficha.md](ficha.md) | §3.4 | Catálogo, «Ver ficha y fechas» |
 | [portada.md](portada.md) | (presentación al cliente) | `index.html` |
+| [calendario.md](calendario.md) | «Agregar desde el calendario» | Calendario del administrador y eventos de la bodega |
 | [base-comun.md](base-comun.md) | «Mi perfil y mis ajustes», «Confirmar y deshacer» | Todas: menú ☰, ajustes, Volver, botones, confirmar y deshacer |
 
 **Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el catálogo completo del curso desde Firestore

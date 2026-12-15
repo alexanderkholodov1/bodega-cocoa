@@ -22,24 +22,26 @@ const resumen = (r, item) => { const l = lista(r, item); return l.length > 2 ? `
 // ---------- agenda tipo calendario: una franja por hora, a todo el ancho; dentro, lo que pasa en esa hora, uno bajo otro ----------
 // Retiros y devoluciones son momentos, no duraciones: cada uno va en la franja de su hora, ordenado por minuto. Así nada se
 // pone lado a lado ni se recorta. dias: lista de fechas (1 en el panel, varios en la semana). La usa también la página Calendario.
-export function agenda(dias, { px = 44, compacto = false, destacar } = {}) {
+// crear: cada hora libre lleva un «+» para agregar ahí una reserva o un evento (en el calendario)
+export function agenda(dias, { px = 44, compacto = false, destacar, crear = false } = {}) {
   const { S, esc, user, item, hm, HOLDING } = X, res = S().res.filter(r => HOLDING.includes(r.state)), ahora = Date.now(), hAhora = new Date(ahora).getHours();
   const horas = Array.from({ length: (G1 - G0) / 60 }, (_, i) => G0 / 60 + i);
   const eventos = d => { const evs = [];
     for (const r of res) { if (sameDay(r.from, d)) evs.push({ r, t: r.from, k: 'ret' }); if (sameDay(r.to, d)) evs.push({ r, t: r.to, k: 'dev' }); }
+    for (const e of X.EV.delDia(d)) evs.push({ man: e, t: Math.max(e.desde, new Date(d.getFullYear(), d.getMonth(), d.getDate(), G0 / 60).getTime()), k: 'man' });
     return evs.sort((a, b) => mins(a.t) - mins(b.t) || a.k.localeCompare(b.k)); };
   const porDia = dias.map(d => ({ d, evs: eventos(d), hoy: sameDay(ahora, d) }));
-  const ev = e => { const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
+  const ev = e => { if (e.man) return X.EV.bloque(e.man, compacto); const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
     const que = e.k === 'ret' ? (pend ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve';
     return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}" href="${href('reserva', r.id)}" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
       <span class="ev-t">${hm(e.t)}</span><em>${que}</em><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; };
   const fila = h => {
     const fuera = (h + 1) * 60 <= OPEN || h * 60 >= CLOSE, ya = porDia.some(x => x.hoy) && h === hAhora;
-    return `<div class="ag-row${fuera ? ' off' : ''}${ya ? ' now' : ''}" style="min-height:${px}px"><span class="ag-hr">${String(h).padStart(2, '0')}:00${ya ? `<b>ahora</b>` : ''}</span>
-      ${porDia.map(x => `<div class="ag-cell${x.hoy ? ' hoy' : ''}${destacar && sameDay(destacar, x.d) ? ' pick' : ''}" data-dia="${isoDia(x.d)}">${x.evs.filter(e => new Date(e.t).getHours() === h).map(ev).join('')}</div>`).join('')}</div>`; };
+    return `<div class="ag-row${fuera ? ' off' : ''}${ya ? ' now' : ''}" style="min-height:var(--hora, ${px}px)"><span class="ag-hr">${String(h).padStart(2, '0')}:00${ya ? `<b>ahora</b>` : ''}</span>
+      ${porDia.map(x => `<div class="ag-cell${x.hoy ? ' hoy' : ''}${destacar && sameDay(destacar, x.d) ? ' pick' : ''}" data-dia="${isoDia(x.d)}">${x.evs.filter(e => new Date(e.t).getHours() === h).map(ev).join('')}${crear && !fuera ? `<button type="button" class="ag-mas" data-hueco="${isoDia(x.d)}|${h}" aria-label="Agregar el ${DIA3[x.d.getDay()]} ${x.d.getDate()} a las ${String(h).padStart(2, '0')}:00">+</button>` : ''}</div>`).join('')}</div>`; };
   // lo que cae antes de abrir la agenda o después de cerrarla también se ve, en su propia franja
   const extra = (t, f) => porDia.some(x => x.evs.some(f)) ? `<div class="ag-row off"><span class="ag-hr">${t}</span>${porDia.map(x => `<div class="ag-cell">${x.evs.filter(f).map(ev).join('')}</div>`).join('')}</div>` : '';
-  const nada = porDia.every(x => !x.evs.length) ? `<p class="ag-vacio" role="note"><b>${dias.length === 1 ? 'Sin retiros ni devoluciones este día' : 'Sin retiros ni devoluciones en estos días'}</b><span>Cuando se apruebe una reserva con esa fecha, aparece aquí.</span></p>` : '';
+  const nada = porDia.every(x => !x.evs.length) ? `<p class="ag-vacio" role="note"><b>${dias.length === 1 ? 'Sin retiros, devoluciones ni eventos este día' : 'Sin retiros, devoluciones ni eventos en estos días'}</b><span>${crear ? 'Toca una hora para agregar una reserva o un evento.' : 'Cuando se apruebe una reserva con esa fecha, aparece aquí.'}</span></p>` : '';
   return `${nada}<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}">
     ${compacto ? `<div class="ag-heads"><span></span>${dias.map(d => `<a class="ag-h${sameDay(ahora, d) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"><small>${DIA3[d.getDay()]}</small><b>${d.getDate()}</b></a>`).join('')}</div>` : ''}
     ${extra('Antes', e => mins(e.t) < G0)}${horas.map(fila).join('')}${extra('Después', e => mins(e.t) >= G1)}</div>`;
@@ -102,7 +104,7 @@ export function panelView() {
     return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button><a class="btn-2 sm" href="${wa(user(r.userId))}" target="_blank" rel="noopener">WhatsApp</a>`; };
   const cuando = r => r.state === 'revision' ? [ago(r.created), 'llegó'] : r.state === 'aprobada' ? [hm(r.from), X.day(r.from)] : r.state === 'curso' ? [hm(r.to), `devuelve ${X.day(r.to)}`] : [`${Math.max(1, Math.round((now - r.to) / 60e3))} min`, 'de retraso'];
   const fila = r => { const u = user(r.userId), [a, b] = cuando(r);
-    return `<li class="q-r st-${r.state}" data-res="${r.id}"><a class="q-main" href="${href('reserva', r.id)}"><b>${esc(u.name)}</b><small><span class="code">${r.code}</span> · ${esc(resumen(r, item))}</small></a>
+    return `<li class="q-r st-${r.state}" data-res="${r.id}"><a class="q-main" href="${href('reserva', r.id)}"><b>${esc(u.name)}</b><small><span class="code">${r.code}</span> · ${esc(resumen(r, item))}</small>${X.EV.choques(r).map(e => `<small class="choque">${esc(X.EV.textoChoque(e))}</small>`).join('')}</a>
       <span class="q-when"><b>${esc(a)}</b><small>${esc(b)}</small></span><span class="q-acts">${acc(r)}</span></li>`; };
   const q = `<section class="d-card qu-card" aria-label="Trabajo pendiente"><header class="d-h"><h2>Trabajo de la bodega</h2><a class="d-all" href="${href('reservas')}">Todas las reservas →</a></header>
     <div class="d-tabs" role="tablist">${colas.map(([k, t, l]) => `<a role="tab" class="${k === actual[0] ? 'on' : ''}${k === 'vencida' && l.length ? ' warn' : ''}" aria-selected="${k === actual[0]}" href="${href('panel', null, { cola: k, fecha: R.q.get('fecha') })}">${t}<b>${l.length}</b></a>`).join('')}</div>

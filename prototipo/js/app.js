@@ -14,6 +14,7 @@ import * as PG from './paginas.js';
 import * as GE from './gestion.js';
 import * as BA from './base.js';
 import { icono, tipoDe, dibujo } from './iconos.js';
+import * as EV from './eventos.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -36,13 +37,13 @@ const STATES = {
 // ---------- estado ----------
 function fresh() {
   const t1 = workday(1), inv = A.emptyInv();
-  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700,
+  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700, eventos: EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }),
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
 let S = load();
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) { const inv = s.inv || A.emptyInv(); return { ...s, inv, outbox: s.outbox || [], items: A.buildItems(CAT.items, inv) }; } } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) { const inv = s.inv || A.emptyInv(); return { ...s, inv, outbox: s.outbox || [], eventos: s.eventos || EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }), items: A.buildItems(CAT.items, inv) }; } } catch {}
   return fresh();
 }
 // Los artículos no se guardan: salen del catálogo más lo que la bodega cambió (S.inv), así una importación nueva se ve al recargar.
@@ -117,7 +118,7 @@ const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split('
 
 // El aviso de abajo. Con antes (una foto del estado tomada antes de actuar), ofrece «Deshacer»: vuelve todo a esa foto.
 function toast(msg, antes) { BA.aviso(msg, antes && !N ? () => restaurar(antes) : null); }
-const foto = () => JSON.stringify({ res: S.res, users: S.users, inv: S.inv, outbox: S.outbox, seq: S.seq });
+const foto = () => JSON.stringify({ res: S.res, users: S.users, inv: S.inv, outbox: S.outbox, seq: S.seq, eventos: S.eventos });
 function restaurar(antes) {
   const o = JSON.parse(antes); Object.assign(S, o); S.items = A.buildItems(CAT.items, S.inv); A.ui.reasign = null; A.ui.edit = null;
   save(); update(); BA.aviso('Se deshizo. Todo quedó como estaba antes.');
@@ -401,6 +402,7 @@ function validate() {
   else if (c.from > now + 30 * 864e5) errors.dates = 'Puedes reservar hasta 30 días antes del retiro.';
   else if (c.to <= c.from) errors.dates = 'La devolución debe ser después del retiro.';
   else if (!wk(d1) || (!wk(d2) && !onlyLab)) errors.dates = 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
+  else if (EV.cierreEn(c.from) || EV.cierreEn(c.to)) { const e = EV.cierreEn(c.from) || EV.cierreEn(c.to); errors.dates = `La bodega está cerrada ${day(e.desde)} de ${hm(e.desde)} a ${hm(e.hasta)} (${e.titulo}). Elige otra hora de retiro o devolución.`; }
   else if (dateIn(c.to) > FIN_SEMESTRE) errors.dates = 'El préstamo puede durar como máximo hasta el último día del semestre, el 18 de diciembre.';
   if (!c.motivo.trim()) errors.motivo = 'Cuéntale a la bodega para qué la usas; ayuda a aprobarla rápido.';
   const lab = c.lines.find(l => item(l.itemId).pcs);
@@ -542,6 +544,20 @@ function update(kind = 'small') { entrando = kind === 'big'; render(); }
 let agendaVista = '';
 // La barra de páginas nunca se parte ni se sale: si no cabe, cede en orden lo menos usado (cambiar de cuenta, quién
 // soy, el texto de la búsqueda). Todo eso sigue en el menú ☰ y en Mi perfil.
+function ajustarCalendario() {
+  const c = $('.cv-fit'); if (!c) return;
+  const g = c.querySelector('.ag, .mes'); if (!g) return;
+  const filas = g.classList.contains('mes') ? Math.ceil((g.children.length - +getComputedStyle(g).getPropertyValue('--nc')) / +getComputedStyle(g).getPropertyValue('--nc')) : g.querySelectorAll('.ag-row').length;
+  const cabeza = g.classList.contains('mes') ? 28 : (g.querySelector('.ag-heads')?.offsetHeight || 0) + (c.querySelector('.ag-vacio')?.offsetHeight || 0);
+  const libre = innerHeight - (c.getBoundingClientRect().top + scrollY) - cabeza - 12;
+  const h = Math.max(g.classList.contains('mes') ? 64 : 30, Math.min(g.classList.contains('mes') ? 140 : 72, Math.floor(libre / filas)));
+  const prop = g.classList.contains('mes') ? '--fila' : '--hora', minimo = g.classList.contains('mes') ? 64 : 30;
+  c.style.setProperty(prop, `${h}px`);
+  // las horas con dos o más bloques crecen: se vuelve a medir y se reparte lo que sobra entre las demás
+  for (let i = 0, x = h; i < 4; i++) { const sobra = g.getBoundingClientRect().bottom - (innerHeight - 8); if (sobra <= 0 || x <= minimo) break; x = Math.max(minimo, x - Math.ceil(sobra / filas)); c.style.setProperty(prop, `${x}px`); }
+}
+addEventListener('resize', () => { clearTimeout(ajustarCalendario.t); ajustarCalendario.t = setTimeout(ajustarCalendario, 80); });
+addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCalendario));
 const PLIEGUES = ['sin-salir', 'sin-quien', 'sin-texto'];
 function ajustarNav() {
   const w = $('.pnav .wrap'); if (!w) return;
@@ -589,7 +605,7 @@ function render() {
   const fechas = root.querySelector('.cat > .when');
   if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild); else if (fechas && top.firstElementChild) fechas.prepend(top.firstElementChild);
   if (!top.children.length) top.remove();
-  ajustarNav(); animarEntrada(root);
+  ajustarNav(); ajustarCalendario(); animarEntrada(root);
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
   // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
@@ -761,9 +777,9 @@ if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(n
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
 A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
-const CX = { A, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
+const CX = { A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
-P.init(CX); PG.init(CX); GE.init(CX); T.init(CX);
+P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));

@@ -108,3 +108,18 @@ deshacer **para** no equivocarme sin remedio con un clic.
 | 2 | varias reservas seleccionadas | elijo «Aprobar» | veo cuáles se aprueban y cuáles no cambian antes de confirmar |
 | 3 | acabo de aprobar, rechazar, entregar o devolver | pulso «Deshacer» (o Ctrl+Z) mientras se ve el aviso | todo vuelve a como estaba |
 | 4 | la ventana de confirmar abierta | pulso «Cancelar», Escape o fuera | no cambia nada |
+
+## Agregar desde el calendario
+
+**Como** administrador, **quiero** tocar una hora del calendario y poner ahí una reserva a nombre de alguien o un
+evento de la bodega (mantenimiento, cierre, clase, nota) **para** organizar el trabajo donde lo estoy viendo.
+
+- Origen: revisión del autor del 15 de diciembre (F6, F7) · Spec [`calendario.md`](../specs/calendario.md) ·
+  **Estado:** hecha en la demo
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | el calendario en una pantalla de 1463×746 | lo abro | veo la semana entera sin barra de desplazamiento interna |
+| 2 | una hora libre | la toco y elijo persona y artículo | queda una reserva aprobada, con sus unidades, que puedo deshacer |
+| 3 | una hora libre | agrego un cierre de la bodega | aparece en la agenda, el catálogo no deja pedir en ese horario y la cola marca lo que choca |
+| 4 | un evento en la agenda | lo toco | veo quién lo agregó, con qué choca, y puedo borrarlo |
