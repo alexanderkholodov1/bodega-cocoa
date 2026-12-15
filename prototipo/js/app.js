@@ -378,7 +378,7 @@ function studentView() {
     <nav class="cat-tabs" aria-label="Qué buscas"><a href="${Rt.href('catalogo')}" ${f.vista === 'equipos' ? 'aria-current="page"' : ''}>Equipos <span>${d.totales.equipos.toLocaleString('es-EC')}</span></a><a href="${Rt.href('catalogo', null, { vista: 'espacios' })}" ${f.vista === 'espacios' ? 'aria-current="page"' : ''}>Espacios <span>${d.totales.espacios}</span></a></nav>
     <div class="cat-cuerpo"><aside class="filtros" aria-label="Filtros del catálogo">${filtrosView(d)}</aside>
     <div class="cat-lista"><div class="cat-barra"><button class="btn-3 sm f-abrir" data-act="filtros" aria-haspopup="dialog">Filtros${nActivos ? ` (${nActivos})` : ''}</button>
-      ${CAT.fuente === 'firebase' && f.vista === 'equipos' ? `<p class="small source">Catálogo de la bodega, leído de Firebase.</p>` : f.vista === 'espacios' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
+      ${f.vista === 'espacios' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
     ${cards ? `<div class="grid">${cards}</div>${pie}` : vacio}</div></div></div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }

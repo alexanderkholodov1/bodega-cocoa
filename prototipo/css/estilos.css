@@ -829,3 +829,10 @@ dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }
 .cargando-barra { width: min(240px, 60vw); height: 4px; background: linear-gradient(90deg, var(--red) 0 30%, var(--rule) 30%); background-size: 200% 100%; animation: cargando 1.1s linear infinite; }
 @keyframes cargando { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 :root[data-motion="reducir"] .cargando-barra { animation: none; background: var(--red); }
+/* El portal usa el ancho de la pantalla y el catálogo muestra más artículos al llegar (revisión del autor: el 80 % a la vista) */
+body.app .wrap { width: min(1680px, 100% - 2 * clamp(16px, 2.6vw, 40px)); }
+.shop { grid-template-columns: minmax(0, 1fr) 300px; gap: 1.4rem; }
+.shop .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: .8rem; }
+.shop .card .ph { aspect-ratio: 3 / 2; }
+.shop .card-b { padding: .7rem .8rem .8rem; } .shop .card-b h3 { font-size: 1rem; line-height: 1.2; }
+@media (max-width: 960px) { .shop { grid-template-columns: minmax(0, 1fr); } }
