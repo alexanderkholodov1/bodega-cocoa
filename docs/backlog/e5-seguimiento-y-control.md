@@ -92,3 +92,19 @@ artículos, **para** trabajar en él a diario sin buscar dónde está cada cosa.
 | 8 | la lista de cuentas | busco cómo crear una | veo «Nueva cuenta» en el encabezado de la página |
 | 9 | un correo de reserva nueva | pulso «Aprobar» | llego a la reserva con una confirmación de un clic; el enlace no aprueba por sí solo |
 | 10 | el inventario con 5 000 artículos | filtro, ordeno o busco | responde en menos de 0,4 s |
+
+## Confirmar y deshacer
+
+**Como** administrador, **quiero** que lo que cambia algo para otra persona me pregunte antes, y que lo hecho se pueda
+deshacer **para** no equivocarme sin remedio con un clic.
+
+- Origen: revisión del autor del 15 de diciembre (`docs/visitas/2026-12-15-observaciones-del-autor.md`) · Spec
+  [`base-comun.md`](../specs/base-comun.md) · **Estado:** hecha en la demo; con cuentas reales, deshacer escribe de
+  nuevo en Firebase lo de antes (llega con la versión completa)
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una cuenta activa | pulso «Archivar» o «Bloquear» | una ventana me dice qué pasará y pide confirmar; bloquear pide el motivo |
+| 2 | varias reservas seleccionadas | elijo «Aprobar» | veo cuáles se aprueban y cuáles no cambian antes de confirmar |
+| 3 | acabo de aprobar, rechazar, entregar o devolver | pulso «Deshacer» (o Ctrl+Z) mientras se ve el aviso | todo vuelve a como estaba |
+| 4 | la ventana de confirmar abierta | pulso «Cancelar», Escape o fuera | no cambia nada |

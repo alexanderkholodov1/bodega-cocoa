@@ -50,3 +50,20 @@ reserva.
 | 2 | un estudiante o profesor sin WhatsApp | intento crear la cuenta | el sistema me pide el número |
 | 3 | quedan dos administradores activos | intento desactivar a uno | el sistema no lo permite y me dice por qué |
 | 4 | una cuenta dada de baja | esa persona intenta entrar | no puede, y su historial sigue visible para la bodega |
+
+## Mi perfil y mis ajustes
+
+**Como** estudiante, profesor o administrador, **quiero** ver mis datos y ajustar la plataforma a cómo la leo (tema,
+tamaño de letra, movimiento, enlaces subrayados) **para** usarla cómodo en cualquier pantalla, y volver siempre a
+donde estaba.
+
+- Origen: revisión del autor del 15 de diciembre (`docs/visitas/2026-12-15-observaciones-del-autor.md`, F15, F19) ·
+  Spec [`base-comun.md`](../specs/base-comun.md) · **Estado:** hecha en la demo; el inglés llega en la versión completa
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | cualquier página | abro el menú ☰ | veo las páginas de mi cuenta, los ajustes y Mi perfil |
+| 2 | el menú abierto | elijo oscuro, alto contraste o letra grande | la página cambia al momento y lo recuerda la próxima vez en este navegador |
+| 3 | Mi perfil | cambio mi WhatsApp y guardo | queda guardado y puedo deshacerlo |
+| 4 | una lista filtrada en la que bajé | abro un elemento y pulso «Volver» | regreso a la misma lista, con sus filtros y en el mismo lugar |
+| 5 | una página abierta desde un enlace directo | pulso «Volver» | voy a la página de la que depende (de una reserva, a Reservas) |

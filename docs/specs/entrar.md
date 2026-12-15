@@ -21,8 +21,9 @@
   4. Entra con el perfil de la cuenta.
 - **«¿Olvidaste tu contraseña?»** muestra «Te enviamos un enlace a tu correo para crear una contraseña nueva». No se
   envía nada (deuda D-1).
-- **«Cambiar de cuenta»** cierra la sesión y vuelve a esta página. **«Reiniciar la demostración»** pide una segunda
-  pulsación y borra el estado.
+- **«Cambiar de cuenta»** (en la barra, en el menú ☰ y en Mi perfil) cierra la sesión y vuelve a esta página.
+  **«Reiniciar la demostración»** pregunta en una ventana qué se borra y borra el estado al confirmar.
+- **«Volver»**, arriba del título, lleva a la portada.
 
 ## Verificación
 

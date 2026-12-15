@@ -9,6 +9,11 @@ import { href, ir } from './ruta.js';
 
 let X, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me;
 const st = () => X.S();
+// La foto del estado justo antes de la acción en curso: el aviso de lo hecho ofrece «Deshacer» y vuelve a ella
+let antes = null;
+const hecho = msg => toast(msg, antes);
+const pregunta = o => X.confirmar(o);
+const lista = xs => `<ul>${xs.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join('')}${xs.length > 8 ? `<li>y ${xs.length - 8} más</li>` : ''}</ul>`;
 export function init(ctx) {
   X = ctx;
   ({ esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign: assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me } = ctx);
@@ -47,7 +52,7 @@ function persistirInv(ok) {
   const s = st(); s.inv ||= emptyInv();
   s.items = buildItems(X.CAT.items, s.inv);
   if (X.isN()) return X.enNube(nube.guardarInventario(s.inv, { v: X.invV(), por: me().name }).catch(e => { X.invRestaurar(); throw e; }), () => ok && toast(ok));
-  save(); update(); if (ok) toast(ok);
+  save(); update(); if (ok) hecho(ok);
 }
 const todosLosCodigos = () => new Set(st().items.flatMap(i => [...(i.units || []).map(u => u.code), ...(i.pcs || [])]).map(c => String(c).toUpperCase()));
 
@@ -67,7 +72,7 @@ export function articleForm() {
     <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores">Solo profesores</option></select></label>
     <label class="wide-f">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"></label>
     ${ui.invErr ? `<p class="err wide-f" role="alert">${ui.invErr}</p>` : ''}
-    <div class="row wide-f"><button class="btn">Guardar y publicar</button><a class="btn-2" href="#/inventario">Cancelar</a></div>
+    <div class="row wide-f"><button class="btn">Guardar y publicar</button><a class="btn-3" href="#/inventario">Cancelar</a></div>
     <p class="small wide-f">Queda disponible para reservar en cuanto lo guardas.</p></form>`;
 }
 
@@ -75,7 +80,7 @@ export function articleForm() {
 export function reasignView(re) {
   return `<div class="aviso warnbar" role="alert"><p><b>${esc(re.code)} salió de servicio</b> y estaba en ${re.res.length} ${re.res.length === 1 ? 'reserva' : 'reservas'}:</p>
     <ul>${re.res.map(x => `<li><span class="code">${esc(x.rcode)}</span> · ${esc(x.who)} · ${esc(x.state)}${x.nota ? ` · <em>${esc(x.nota)}</em>` : ''}</li>`).join('')}</ul>
-    <div class="row">${re.res.some(x => x.puede) ? `<button class="btn" data-adm="reasignar">Reasignar a otra unidad libre</button>` : ''}<button class="btn-2" data-adm="reasign-no">Entendido</button></div></div>`;
+    <div class="row">${re.res.some(x => x.puede) ? `<button class="btn" data-adm="reasignar">Reasignar a otra unidad libre</button>` : ''}<button class="btn-3" data-adm="reasign-no">Entendido</button></div></div>`;
 }
 
 function afectadas(code) {
@@ -107,7 +112,7 @@ const semestres = () => { const n = new Date(), out = []; for (let y = n.getFull
 
 function patchUser(u, patch, ok) {
   if (X.isN()) return X.enNube(nube.guardarCuenta({ email: u.id, ...patch }), () => ok && toast(ok));
-  Object.assign(u, patch); save(); update(); if (ok) toast(ok);
+  Object.assign(u, patch); save(); update(); if (ok) hecho(ok);
 }
 
 export function accountForm() {
@@ -119,7 +124,7 @@ export function accountForm() {
     <label>WhatsApp <small>obligatorio para estudiantes y profesores</small><input name="wa" type="tel" value="${esc(f.wa || '')}" placeholder="+593 99 000 0000"></label>
     <label>Semestre de ingreso<select name="since">${semestres().map(([v, t], i) => `<option value="${v}" ${(f.since ? f.since === v : i === 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     ${ui.acctErr ? `<p class="err wide-f" role="alert">${ui.acctErr}</p>` : ''}
-    <div class="row wide-f"><button class="btn">Crear cuenta</button><a class="btn-2" href="#/cuentas">Cancelar</a></div>
+    <div class="row wide-f"><button class="btn">Crear cuenta</button><a class="btn-3" href="#/cuentas">Cancelar</a></div>
     <p class="small wide-f">${X.isN() ? 'La persona entra con «Primera vez: activar mi cuenta»: crea su contraseña y verifica su correo.' : 'En la demo la cuenta se crea aquí mismo. Con cuentas reales, la persona la activa con su correo y su contraseña.'}</p></form>`;
 }
 
@@ -155,7 +160,7 @@ function simRecordar() {
     if (r.state === 'aprobada' && day(r.from) === 'mañana' && !r.recRet) { avisos.recordatorioRetiro(r); r.recRet = true; n.push(r); }
     if (r.state === 'curso' && !r.recDev && r.to - Date.now() < 8 * 36e5 && r.to > Date.now()) { avisos.recordatorioDevolucion(r); r.recDev = true; n.push(r); }
   }
-  save(); update(); toast(n.length ? `${n.length} ${n.length === 1 ? 'recordatorio enviado' : 'recordatorios enviados'}: míralos arriba.` : 'No hay nada que recordar ahora: ya se enviaron o no hay retiros mañana ni devoluciones hoy.');
+  save(); update(); n.length ? hecho(`${n.length} ${n.length === 1 ? 'recordatorio enviado' : 'recordatorios enviados'}: míralos arriba.`) : toast('No hay nada que recordar ahora: ya se enviaron o no hay retiros mañana ni devoluciones hoy.');
 }
 function simVence() {
   const s = st(), r = s.res.find(x => x.state === 'curso');
@@ -165,7 +170,7 @@ function simVence() {
   u.incidents = [...(u.incidents || []), { d: 0, type: 'vencida', text: `Devolución vencida (${r.code})`, delta: -0.5 }];
   if (u.stars != null) u.stars = clamp(u.stars - 0.5);
   if (u.state === 'activo') u.state = 'bloqueado';
-  avisos.vencida(r); save(); update(); toast(`${r.code} venció: la cuenta de ${u.name} queda bloqueada hasta que devuelva, y ${u.name.split(' ')[0]} y los administradores reciben un correo.`);
+  avisos.vencida(r); save(); update(); hecho(`${r.code} venció: la cuenta de ${u.name} queda bloqueada hasta que devuelva, y ${u.name.split(' ')[0]} y los administradores reciben un correo.`);
 }
 
 // ---------- modificar una reserva entera (regla 19) ----------
@@ -205,7 +210,7 @@ export function editView(r) {
       ${e.spaces.map((sp, i) => `<li><span>${esc(item(sp.itemId).name)}${sp.pcs?.length ? ` <small>${sp.pcs.join(' ')}</small>` : ''}</span><span></span><small>espacio</small><button class="x" data-adm="e-rms" data-i="${i}" aria-label="Quitar ${esc(item(sp.itemId).name)}">×</button></li>`).join('')}</ul>
     ${otros.length ? `<div class="row-form"><label>Añadir un artículo<select name="e-add"><option value="">Elige…</option>${otros.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select></label><button class="btn-2" data-adm="e-add">Añadir</button></div>` : ''}
     ${e.err ? `<p class="err" role="alert">${e.err}</p>` : ''}
-    <div class="row"><button class="btn" data-adm="e-save">Guardar cambios</button><button class="btn-2" data-adm="e-cancel">Descartar</button></div>
+    <div class="row"><button class="btn" data-adm="e-save">Guardar cambios</button><button class="btn-3" data-adm="e-cancel">Descartar</button></div>
     <p class="small">${esc(user(r.userId).name.split(' ')[0])} recibe un correo con lo que cambió.</p></div>`;
 }
 function editChange(t) {
@@ -244,7 +249,7 @@ function editSave(r) {
   const nota = `Modificada por ${me().name}`;
   if (X.isN()) return X.enNube(applyRes(r, patch, nota, 'modificada'), () => toast('Guardado. La persona ve los cambios en Mis reservas.'));
   applyRes(r, patch, nota); avisos.modificada(r, cambios.length ? cambios : ['Se revisó la reserva']); save(); update();
-  toast(`Guardado. ${user(r.userId).name.split(' ')[0]} recibe un correo con lo que cambió (míralo en Avisos).`);
+  hecho(`Guardado. ${user(r.userId).name.split(' ')[0]} recibe un correo con lo que cambió (míralo en Avisos).`);
 }
 function applyRes(r, patch, text, avisar = '') {
   const history = [...(r.history || []), { t: Date.now(), text }];
@@ -255,12 +260,13 @@ function applyRes(r, patch, text, avisar = '') {
 // ---------- devolver: la lista del kit se revisa antes de cerrar (H4.3) y el puntaje se actualiza (regla 32) ----------
 export function devolver(id) {
   const r = st().res.find(x => x.id === id); if (!r) return;
+  antes = X.foto();
   const kits = r.lines.map(l => ({ l, it: item(l.itemId) })).filter(k => k.it.type === 'kit' && k.it.includes?.length);
   if (!kits.length) return cerrarDevolucion(r, []);
   dlg(`<h3>Revisa lo que vuelve · <span class="code">${esc(r.code)}</span></h3><p class="small">Marca lo que la persona devolvió. Lo que quede sin marcar se anota como faltante: baja 1 estrella su puntaje.</p>
     <form data-adm-form="checklist" data-id="${esc(r.id)}">${kits.map(({ l, it }) => `<fieldset><legend>${esc(it.name)}${l.units.length ? ` · <span class="code">${esc(l.units.join(', '))}</span>` : ''}</legend>
       ${it.includes.map((x, j) => `<label class="chk"><input type="checkbox" name="chk" value="${esc(`${it.name}: ${x}`)}" checked><span>${esc(x)}</span></label>`).join('')}</fieldset>`).join('')}
-      <div class="row"><button class="btn">Registrar devolución</button><button type="button" class="btn-2" data-act="close">Cancelar</button></div></form>`);
+      <div class="row"><button class="btn">Registrar devolución</button><button type="button" class="btn-3" data-act="close">Cancelar</button></div></form>`);
 }
 function cerrarDevolucion(r, falt) {
   const u = user(r.userId), eraVencida = r.state === 'vencida';
@@ -275,11 +281,11 @@ function cerrarDevolucion(r, falt) {
   if (falt.length) avisos.faltante(r, falt);
   const d = $('#modal'); if (d?.open) d.close();
   if (X.isN()) return X.enNube(Promise.all([applyRes(r, { state: 'devuelta' }, texto), nube.guardarCuenta({ email: u.id, ...patchU })]), () => toast(msg));
-  applyRes(r, { state: 'devuelta' }, texto); Object.assign(u, patchU); save(); update(); toast(msg);
+  applyRes(r, { state: 'devuelta' }, texto); Object.assign(u, patchU); save(); update(); hecho(msg);
 }
 
 // ---------- ficha del artículo con calendario de disponibilidad (§3.4) ----------
-function dlg(html) { const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}</div>`; d.showModal(); }
+function dlg(html) { const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}</div>`; d.classList.remove('cerrando'); if (!d.open) d.showModal(); }
 export function ficha(id) {
   const it = item(id), now = Date.now(), esEsp = it.type === 'espacio';
   const total = esEsp ? null : usable(it), dias = [];
@@ -300,7 +306,7 @@ export function ficha(id) {
     <h4>Disponibilidad de los próximos días</h4><p class="small">Cada día cuenta el horario de la bodega, de 08:30 a 17:20. Toca un día para reservar ese día.</p>
     <div class="cal" role="group" aria-label="Calendario de ${esc(it.name)}">${'<span></span>'.repeat(lead)}${celdas.join('')}</div>
     <small class="legend"><i class="c-free"></i>todo libre <i class="c-some"></i>quedan algunas <i class="c-full"></i>sin cupo</small>
-    <div class="row noprint"><button class="btn-2" data-act="close">Cerrar</button></div></div>`);
+    <div class="row noprint"><button class="btn-3" data-act="close">Cerrar</button></div></div>`);
 }
 function elegirDia(id, off) {
   const s = st(), c = s.cart; c.from = at(+off, '09:00'); c.to = at(+off, '17:00');
@@ -317,7 +323,8 @@ function act(a, id, b) {
     case 'inv-form': ui.invForm = !ui.invForm; ui.invErr = ''; ui.invDraft = null; return update();
     case 'inv-cat': ui.invCat = id; return update();
     case 'inv-open': ui.invOpen = ui.invOpen === id ? null : id; ui.invErr = ''; return update();
-    case 'inv-hide': { s.inv.hidden = [...new Set([...(s.inv.hidden || []), id])]; ui.invOpen = null; return persistirInv(`${item(id).name} salió del catálogo. Su historial se conserva y puedes publicarlo de nuevo.`); }
+    case 'inv-hide': return pregunta({ titulo: `¿Retirar ${esc(item(id).name)} del catálogo?`, detalle: '<p>Nadie podrá reservarlo desde ahora. Las reservas que ya lo tienen siguen igual y su historial se conserva; puedes publicarlo de nuevo cuando quieras.</p>', si: 'Sí, retirar' })
+      .then(ok => { if (!ok) return; s.inv.hidden = [...new Set([...(s.inv.hidden || []), id])]; ui.invOpen = null; persistirInv(`${item(id).name} salió del catálogo. Su historial se conserva y puedes publicarlo de nuevo.`); });
     case 'inv-show': { s.inv.hidden = (s.inv.hidden || []).filter(x => x !== id); return persistirInv(`${item(id).name} se publicó de nuevo.`); }
     case 'qty': { const q = Math.max(0, item(id).qty + (+b.dataset.d)); s.inv.qty = { ...s.inv.qty, [id]: q }; return persistirInv(); }
     case 'reasign-no': ui.reasign = null; return update();
@@ -328,10 +335,14 @@ function act(a, id, b) {
     case 'acct-open': ui.acctOpen = ui.acctOpen === id ? null : id; ui.acctErr = ''; ui.confirmar = null; return update();
     case 'acct-keep': ui.acctErr = ''; return patchUser(user(id), { keepEgreso: iso(new Date()) }, `La cuenta de ${user(id).name} sigue activa: no se le vuelve a sugerir hasta el próximo semestre.`);
     case 'acct-archive': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return;
-      if (ui.confirmar !== id) { ui.confirmar = id; return update(); } ui.confirmar = null; return patchUser(u, { state: 'baja' }, `La cuenta de ${u.name} quedó archivada: ya no puede entrar y su historial se conserva. Puedes restaurarla.`); }
-    case 'acct-restore': { const u = user(id); return patchUser(u, { state: 'activo', keepEgreso: iso(new Date()) }, `La cuenta de ${u.name} volvió a estar activa.`); }
-    case 'acct-react': { const u = user(id); return patchUser(u, { state: 'activo', suspension: '' }, `La cuenta de ${u.name} está activa otra vez.`); }
-    case 'acct-block': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return; return patchUser(u, { state: 'bloqueado' }, `La cuenta de ${u.name} está bloqueada: no puede reservar hasta que la reactives.`); }
+      const abiertas = s.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length;
+      return pregunta({ titulo: `¿Archivar la cuenta de ${esc(u.name)}?`, detalle: `<p>Ya no podrá entrar ni reservar. Su historial y su calificación se conservan, y la cuenta se restaura cuando quieras.</p>${abiertas ? `<p><b>Tiene ${abiertas} ${abiertas === 1 ? 'reserva abierta' : 'reservas abiertas'}</b>: siguen su curso.</p>` : ''}`, si: 'Sí, archivar' })
+        .then(ok => ok && patchUser(u, { state: 'baja', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Archivada' }, `La cuenta de ${u.name} quedó archivada: ya no puede entrar y su historial se conserva. Puedes restaurarla.`)); }
+    case 'acct-restore': { const u = user(id); return patchUser(u, { state: 'activo', keepEgreso: iso(new Date()), estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Restaurada' }, `La cuenta de ${u.name} volvió a estar activa.`); }
+    case 'acct-react': { const u = user(id); return patchUser(u, { state: 'activo', suspension: '', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Reactivada' }, `La cuenta de ${u.name} está activa otra vez.`); }
+    case 'acct-block': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return;
+      return pregunta({ titulo: `¿Bloquear la cuenta de ${esc(u.name)}?`, detalle: '<p>Podrá entrar y ver el catálogo, pero no hacer reservas nuevas hasta que la reactives. La persona ve el motivo al entrar.</p>', si: 'Sí, bloquear', campo: { etiqueta: 'Motivo <small>lo ve la persona</small>', placeholder: 'Por qué se bloquea', obligatorio: 'Escribe el motivo: es lo que ve la persona al entrar.' } })
+        .then(m => m && patchUser(u, { state: 'bloqueado', suspension: m, estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: m }, `La cuenta de ${u.name} está bloqueada: no puede reservar hasta que la reactives.`)); }
     // avisos
     case 'mail-open': ui.mailOpen = ui.mailOpen === id ? null : id; return update();
     case 'sim-recordar': return simRecordar();
@@ -352,28 +363,47 @@ function act(a, id, b) {
 
 // Cambios en bloque que piden las tablas (varias unidades, artículos o cuentas a la vez)
 export function marcarUnidades(codes, v) {
-  const s = st(); s.inv ||= emptyInv(); const antes = new Map(codes.map(c => [c, afectadas(c)]));
+  antes = X.foto();
+  if (v === 'ok') return marcarYa(codes, v);
+  const con = codes.filter(c => afectadas(c).length);
+  return pregunta({ titulo: `¿Marcar ${codes.length === 1 ? codes[0] : `${codes.length} unidades`} como ${ESTADO_UNIDAD[v].toLowerCase()}?`, detalle: `${lista(codes)}<p>${v === 'danada' ? 'Salen del catálogo hasta que la bodega las marque en servicio.' : 'Nadie puede reservarlas hasta que la bodega las marque en servicio.'}</p>${con.length ? `<p><b>${con.length} ${con.length === 1 ? 'está' : 'están'} en reservas futuras</b>: después podrás reasignarlas a otra unidad libre.</p>` : ''}`, si: 'Sí, marcar' })
+    .then(ok => ok && marcarYa(codes, v));
+}
+function marcarYa(codes, v) {
+  const s = st(); s.inv ||= emptyInv(); const antesRes = new Map(codes.map(c => [c, afectadas(c)]));
   s.inv.ustate = { ...s.inv.ustate, ...Object.fromEntries(codes.map(c => [c, v])) };
   persistirInv(`${codes.length} ${codes.length === 1 ? 'unidad' : 'unidades'}: ${ESTADO_UNIDAD[v].toLowerCase()}.`);
-  const conRes = codes.filter(c => v !== 'ok' && antes.get(c).length);
-  if (conRes.length) { const c = conRes[0]; ui.reasign = { code: c, res: antes.get(c).map(r => ({ id: r.id, rcode: r.code, who: user(r.userId).name, state: STATES[r.state][0], puede: r.state !== 'curso' && !!unidadLibre(r, r.lines.find(l => l.units.includes(c)), c), nota: r.state === 'curso' ? 'ya está en poder de la persona' : '' })) }; update(); }
+  const conRes = codes.filter(c => v !== 'ok' && antesRes.get(c).length);
+  if (conRes.length) { const c = conRes[0]; ui.reasign = { code: c, res: antesRes.get(c).map(r => ({ id: r.id, rcode: r.code, who: user(r.userId).name, state: STATES[r.state][0], puede: r.state !== 'curso' && !!unidadLibre(r, r.lines.find(l => l.units.includes(c)), c), nota: r.state === 'curso' ? 'ya está en poder de la persona' : '' })) }; update(); }
 }
 export function ocultarArticulos(ids, ocultar) {
+  antes = X.foto();
+  if (!ocultar) return ocultarYa(ids, ocultar);
+  return pregunta({ titulo: `¿Retirar ${ids.length === 1 ? esc(item(ids[0]).name) : `${ids.length} artículos`} del catálogo?`, detalle: `${lista(ids.map(i => item(i).name))}<p>Nadie podrá reservarlos desde ahora. Las reservas que ya los tienen siguen igual y su historial se conserva.</p>`, si: 'Sí, retirar' })
+    .then(ok => ok && ocultarYa(ids, ocultar));
+}
+function ocultarYa(ids, ocultar) {
   const s = st(); s.inv ||= emptyInv(); const h = new Set(s.inv.hidden || []);
   for (const id of ids) ocultar ? h.add(id) : h.delete(id);
   s.inv.hidden = [...h]; persistirInv(`${ids.length} ${ids.length === 1 ? 'artículo' : 'artículos'} ${ocultar ? 'salieron del catálogo: su historial se conserva' : 'se publicaron de nuevo'}.`);
 }
 export function archivarCuentas(ids) {
+  antes = X.foto();
   const us = ids.map(user).filter(u => u.state !== 'baja' && u.id !== me().id && !(u.role === 'admin' && admins().length <= 2));
   if (!us.length) return toast('No se archivó ninguna: tu propia cuenta y los dos últimos administradores no se pueden archivar.');
+  return pregunta({ titulo: `¿Archivar ${us.length === 1 ? `la cuenta de ${esc(us[0].name)}` : `${us.length} cuentas`}?`, detalle: `${lista(us.map(u => u.name))}<p>Ya no podrán entrar ni reservar. Su historial se conserva y se restauran cuando quieras.</p>`, si: 'Sí, archivar' })
+    .then(ok => ok && archivarYa(us));
+}
+function archivarYa(us) {
   if (X.isN()) return X.enNube(Promise.all(us.map(u => nube.guardarCuenta({ email: u.id, state: 'baja' }))), () => toast(`${us.length} cuentas archivadas. Se restauran cuando quieras.`));
-  us.forEach(u => { u.state = 'baja'; }); save(); update(); toast(`${us.length} ${us.length === 1 ? 'cuenta archivada' : 'cuentas archivadas'}: ya no pueden entrar y su historial se conserva. Se restauran cuando quieras.`);
+  us.forEach(u => { Object.assign(u, { state: 'baja', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Archivada' }); }); save(); update(); hecho(`${us.length} ${us.length === 1 ? 'cuenta archivada' : 'cuentas archivadas'}: ya no pueden entrar y su historial se conserva. Se restauran cuando quieras.`);
 }
 export function restaurarCuentas(ids) {
+  antes = X.foto();
   const us = ids.map(user).filter(u => u.state === 'baja');
   if (!us.length) return toast('Ninguna de las seleccionadas está archivada.');
   if (X.isN()) return X.enNube(Promise.all(us.map(u => nube.guardarCuenta({ email: u.id, state: 'activo', keepEgreso: iso(new Date()) }))), () => toast(`${us.length} cuentas restauradas.`));
-  us.forEach(u => { u.state = 'activo'; u.keepEgreso = iso(new Date()); }); save(); update(); toast(`${us.length} ${us.length === 1 ? 'cuenta restaurada' : 'cuentas restauradas'}.`);
+  us.forEach(u => { u.state = 'activo'; u.keepEgreso = iso(new Date()); }); save(); update(); hecho(`${us.length} ${us.length === 1 ? 'cuenta restaurada' : 'cuentas restauradas'}.`);
 }
 
 function reasignar() {
@@ -387,15 +417,16 @@ function reasignar() {
     mail('modificada', quien(user(r.userId)), `La bodega cambió una unidad de tu reserva ${r.code}`, `Hola ${user(r.userId).name.split(' ')[0]}: ${re.code} salió de servicio, así que te asignamos ${nueva}. El resto de tu reserva sigue igual.`);
     hechos.push(`${x.rcode}: ${re.code} → ${nueva}`);
   }
-  ui.reasign = null; save(); update(); toast(`Reasignado. ${hechos.join(' · ')}`);
+  ui.reasign = null; save(); update(); hecho(`Reasignado. ${hechos.join(' · ')}`);
 }
 
 function setUnit(id, code, v) {
+  if (v !== 'ok') return marcarUnidades([code], v);
   const s = st(); s.inv ||= emptyInv(); s.inv.ustate = { ...s.inv.ustate, [code]: v };
-  const antes = afectadas(code);
-  persistirInv();
-  if (v !== 'ok' && antes.length) {
-    ui.reasign = { code, res: antes.map(r => ({ id: r.id, rcode: r.code, who: user(r.userId).name, state: STATES[r.state][0],
+  const afect = afectadas(code);
+  persistirInv(`${code}: en servicio otra vez.`);
+  if (v !== 'ok' && afect.length) {
+    ui.reasign = { code, res: afect.map(r => ({ id: r.id, rcode: r.code, who: user(r.userId).name, state: STATES[r.state][0],
       puede: r.state !== 'curso' && !!unidadLibre(r, r.lines.find(l => l.units.includes(code)), code), nota: r.state === 'curso' ? 'ya está en poder de la persona' : !unidadLibre(r, r.lines.find(l => l.units.includes(code)), code) ? 'no hay otra unidad libre' : '' })) };
     update();
   } else if (v === 'ok') ui.reasign = null;
@@ -426,7 +457,9 @@ function form(kind, id, f, el) {
     case 'acct-susp': { const u = user(id), motivo = String(f.get('motivo') || '').trim(); ui.acctErr = '';
       if (!puedeQuitarAdmin(u)) return;
       if (!motivo) { ui.acctErr = 'Escribe el motivo: la persona lo ve al entrar.'; ui.acctOpen = id; return update(); }
-      return patchUser(u, { state: 'suspendido', suspension: motivo }, `La cuenta de ${u.name} quedó suspendida hasta que la reactives.`); }
+      const foto = antes;
+      return pregunta({ titulo: `¿Suspender la cuenta de ${esc(u.name)}?`, detalle: `<p>No podrá reservar hasta que un administrador la reactive. Verá este motivo al entrar:</p><p><b>${esc(motivo)}</b></p>`, si: 'Sí, suspender' })
+        .then(ok => { if (!ok) return; antes = foto; patchUser(u, { state: 'suspendido', suspension: motivo, estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: motivo }, `La cuenta de ${u.name} quedó suspendida hasta que la reactives.`); }); }
     case 'checklist': { const r = st().res.find(x => x.id === id), marcados = new Set(f.getAll('chk'));
       const todos = $('#modal').querySelectorAll('input[name=chk]'); const falt = [...todos].filter(c => !marcados.has(c.value)).map(c => c.value);
       return cerrarDevolucion(r, falt); }
@@ -480,11 +513,11 @@ function cuentaNueva(f) {
   st().users.push({ id: email, ...c, demo: true }); save(); update(); toast(`Cuenta creada (demo). Con cuentas reales, ${name.split(' ')[0]} la activa con su correo.`);
 }
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) act(b.dataset.adm, b.dataset.id, b); });
-document.addEventListener('submit', e => { const f = e.target.closest('[data-adm-form]'); if (f && X) { e.preventDefault(); form(f.dataset.admForm, f.dataset.id, new FormData(f), f); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) { antes = X.foto(); act(b.dataset.adm, b.dataset.id, b); } });
+document.addEventListener('submit', e => { const f = e.target.closest('[data-adm-form]'); if (f && X) { e.preventDefault(); antes = X.foto(); form(f.dataset.admForm, f.dataset.id, new FormData(f), f); } });
 document.addEventListener('change', e => {
   const t = e.target; if (!X) return;
-  if (t.dataset?.admChange === 'ustate') return setUnit(t.dataset.id, t.dataset.code, t.value);
+  if (t.dataset?.admChange === 'ustate') { antes = X.foto(); return setUnit(t.dataset.id, t.dataset.code, t.value); }
   if (t.dataset?.admChange === 'newtype') { const f = t.closest('form'); f.querySelectorAll('[data-for]').forEach(l => { l.hidden = !l.dataset.for.split(' ').includes(t.value); }); return; }
   if (t.name?.startsWith('e-') && t.name !== 'e-add') editChange(t);
 });

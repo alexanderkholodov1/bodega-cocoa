@@ -1,5 +1,5 @@
 ---
-estado: pendiente
+estado: hecha
 origen: ../visitas/2026-12-15-observaciones-del-autor.md
 ---
 

@@ -12,6 +12,7 @@ import * as Rt from './ruta.js';
 import * as T from './tabla.js';
 import * as PG from './paginas.js';
 import * as GE from './gestion.js';
+import * as BA from './base.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -113,9 +114,12 @@ document.addEventListener('error', e => {
 }, true);
 const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
 
-let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5200);
+// El aviso de abajo. Con antes (una foto del estado tomada antes de actuar), ofrece «Deshacer»: vuelve todo a esa foto.
+function toast(msg, antes) { BA.aviso(msg, antes && !N ? () => restaurar(antes) : null); }
+const foto = () => JSON.stringify({ res: S.res, users: S.users, inv: S.inv, outbox: S.outbox, seq: S.seq });
+function restaurar(antes) {
+  const o = JSON.parse(antes); Object.assign(S, o); S.items = A.buildItems(CAT.items, S.inv); A.ui.reasign = null; A.ui.edit = null;
+  save(); update(); BA.aviso('Se deshizo. Todo quedó como estaba antes.');
 }
 function flashRow(id) { requestAnimationFrame(() => document.querySelectorAll(`[data-res="${id}"]`).forEach(e => { e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); })); }
 
@@ -231,6 +235,29 @@ document.addEventListener('input', e => {
   msg.className = ok ? 'okbox' : 'warn';
   msg.textContent = ok ? 'Coincide. Puedes entregar FX3-02.' : `${v} no es la unidad asignada. Entrega FX3-02 o cambia la asignación antes de continuar.`;
 });
+
+// Lo que lleva una reserva, en una línea: «Sony FX3 × 2 · Estudio de TV»
+// Lo que se entregó: los códigos de las unidades; lo que se presta por cantidad (sin código), por su nombre
+const entregado = r => { const u = r.lines.flatMap(l => l.units); return u.length ? u.join(', ') : listaRes(r); };
+const listaRes = r => [...r.lines.map(l => `${item(l.itemId).name}${l.qty > 1 ? ' × ' + l.qty : ''}`), ...r.spaces.map(s => item(s.itemId).name)].join(' · ');
+
+// ---------- mi perfil: lo de la propia cuenta, para cualquier rol ----------
+const ROL_T = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
+const ESTADO_T = { activo: 'Activa', bloqueado: 'Bloqueada', suspendido: 'Suspendida', baja: 'Archivada' };
+function perfilView() {
+  const u = me(), admin = S.view === 'bodega', mias = S.res.filter(r => r.userId === u.id), t = A.tiempo(u);
+  const n = est => mias.filter(r => est.includes(r.state)).length;
+  const mk = (txt, num, h) => `<a class="mk" href="${h}"><b>${num}</b><span>${txt}</span></a>`;
+  const kp = admin ? '' : `<div class="mini-kpis">${mk('Reservas', mias.length, Rt.href('mis'))}${mk('Por responder', n(['revision']), Rt.href('mis', null, { estado: 'revision' }))}${mk('Por retirar', n(['aprobada']), Rt.href('mis', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso', 'vencida']), Rt.href('mis', null, { estado: 'curso,vencida' }))}${mk('Historial', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), Rt.href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
+  const estado = u.state === 'activo' ? 'Activa' : `${ESTADO_T[u.state]}${u.state === 'bloqueado' ? ': tienes una devolución vencida; se desbloquea al devolverla.' : u.state === 'suspendido' && u.suspension ? `: ${esc(u.suspension)}` : ''}`;
+  return PG.cabeza('Mi perfil', `${ROL_T[u.role] || u.role} · ${esc(u.email)}`, `<button class="btn-2" data-act="logout">Cambiar de cuenta</button>`) + `<div class="dt-main">${kp}
+    <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
+      <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
+      <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button></div></form></div></section></div>
+    <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Tema, tamaño de la letra, movimiento y enlaces subrayados. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" id="menu-desde-perfil">Abrir los ajustes</button></div></div></section>
+      ${admin ? `<section class="dc"><header><h2>Tu cuenta en el panel</h2></header><div class="dc-b"><p class="small">Ahí ves tu historial y lo que otros administradores ven de tu cuenta.</p><div class="grupo"><a class="btn-3" href="${Rt.href('cuenta', u.id)}">Ver en Cuentas</a></div></div></section>` : ''}</aside></div></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('#menu-desde-perfil')) BA.abrirMenu(); });
 
 // ---------- comprobante ----------
 function receipt(r, compact = false) {
@@ -364,12 +391,14 @@ function assign(r) {
     l.units = it.units.filter(u => u.state === 'ok' && !busy.has(u.code)).slice(0, l.qty).map(u => u.code); }
 }
 function aprobarLote(ids) {
-  const yo = me().name;
+  const yo = me().name, antes = foto();
   if (N) return enNube(Promise.all(ids.map(id => nube.cambiar(id, r => ({ state: 'aprobada', approvedBy: yo, history: hist(r, 'Aprobada por ' + yo) }), { item, asignar: true }))), () => toast(`${ids.length} reservas aprobadas.`));
   for (const id of ids) { const r = S.res.find(x => x.id === id); if (!r || r.state !== 'revision') continue; assign(r); r.state = 'aprobada'; r.approvedBy = yo; r.history.push({ t: Date.now(), text: 'Aprobada por ' + yo }); A.avisos.aprobada(r); }
-  save(); update(); toast(`${ids.length} ${ids.length === 1 ? 'reserva aprobada' : 'reservas aprobadas'}: cada persona recibe su comprobante.`);
+  save(); update(); toast(`${ids.length} ${ids.length === 1 ? 'reserva aprobada' : 'reservas aprobadas'}: cada persona recibe su comprobante.`, antes);
 }
 function arrive() {
+  // la reserva simulada llega al panel de la bodega; si en esos segundos se cambió de cuenta, no aparece en otra pantalla
+  if (S.view !== 'bodega') return;
   const t1 = workday(1), n = S.res.filter(r => r.userId === 'u-val' && r.motivo.startsWith('Rodaje')).length;
   const r = { id: 'r-' + Date.now(), code: `${B.prefix}-${S.seq++}`, userId: n % 2 ? 'u-and' : 'u-val', state: 'revision', created: Date.now(), from: at(t1, '11:00'), to: at(t1, '16:30'),
     motivo: 'Rodaje de práctica, Cine I', nota: '', lines: [{ itemId: CAT.cast.cam2, qty: 1, units: [] }, { itemId: CAT.cast.mic, qty: 2, units: [] }, { itemId: CAT.cast.lote, qty: 1, units: [] }], spaces: [], history: [{ t: Date.now(), text: 'Enviada' }] };
@@ -385,7 +414,7 @@ const DEMO = {
 // nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
 const CUENTAS_REALES = false;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
-const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
+const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos', 'perfil']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos', 'perfil']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
 // La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
 function aplicarRuta() {
   Rt.sync(); const ok = (S.view === 'bodega' ? PAGINAS_ADMIN : PAGINAS_USUARIO).has(Rt.R.page) && !(CON_ID.has(Rt.R.page) && !Rt.R.id);
@@ -401,15 +430,20 @@ function signIn(kind, userId) {
 }
 function navegar(page, id, params) { sent = null; errors = {}; const h = Rt.href(page, id, params); if (location.hash === h) update('small'); else Rt.ir(h); }
 function alCambiarRuta() {
+  const volvio = BA.alLlegar();
   const antes = `${Rt.R.page}/${Rt.R.id}`; Rt.sync(); if (!S.view) return;
   const era = S.page; aplicarRuta(); const igual = antes === `${Rt.R.page}/${Rt.R.id}` && era === S.page;
-  if (!igual) { sent = null; errors = {}; rejecting = null; scrollTo({ top: 0, behavior: 'instant' }); }
+  if (!igual) { sent = null; errors = {}; rejecting = null; }
   update(igual ? 'small' : 'big');
+  // al volver, la página queda donde estaba (con sus filtros, que viven en la dirección); al ir a otra, arriba
+  if (volvio) requestAnimationFrame(() => scrollTo({ top: BA.posicion(location.hash), behavior: 'instant' }));
+  else if (!igual) scrollTo({ top: 0, behavior: 'instant' });
 }
 addEventListener('hashchange', alCambiarRuta);
 function loginView() {
   const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
+    <div class="pg-top"><a class="volver" href="./">Volver</a></div>
     <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>
     <div class="demo-accts"><p>Entra con una cuenta demo</p>
       ${Object.entries(DEMO).map(([k, d]) => { const u = user(d.id);
@@ -425,15 +459,15 @@ function loginView() {
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();
+const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
+  : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length], ['avisos', 'Mis avisos']];
+const grupoDe = p => ({ reserva: S.view === 'bodega' ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[p] || p);
 function portalNav() {
-  const u = me(), admin = S.view === 'bodega', porRevisar = S.res.filter(r => r.state === 'revision').length;
-  const pages = admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', porRevisar], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
-    : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length], ['avisos', 'Mis avisos']];
-  const grupo = { reserva: admin ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[S.page] || S.page;
+  const u = me(), admin = S.view === 'bodega', pages = paginasDe(u, admin), grupo = grupoDe(S.page);
   return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs">${pages.map(([k, t, n]) => `<a href="${Rt.href(k)}" ${grupo === k ? 'aria-current="page"' : ''}>${t}${n ? ` <span class="count">${n}</span>` : ''}</a>`).join('')}</div>
     <button class="buscar" data-paleta type="button" aria-label="Buscar en todo (Ctrl K)"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg><span>Buscar en todo</span><kbd>Ctrl K</kbd></button>
-    <span class="who-me"><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</span>
-    <button class="link" data-act="logout">Cambiar de cuenta</button></div></nav>`;
+    <a class="who-me" href="${Rt.href('perfil')}" ${S.page === 'perfil' ? 'aria-current="page"' : ''}><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</a>
+    <button class="link salir" data-act="logout">Cambiar de cuenta</button></div></nav>`;
 }
 
 async function iniciar(c) {
@@ -450,27 +484,59 @@ async function iniciar(c) {
 }
 
 // ---------- render, transiciones y eventos ----------
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Cada cambio de pantalla pasa con una transición: la pantalla vieja sale, la nueva entra; en los cambios pequeños
-// (añadir al carrito, cambiar una cantidad) solo se mueve lo que cambió.
-function update(kind = 'small') {
-  if (!document.startViewTransition || reduceMotion) return render();
-  document.documentElement.dataset.vt = kind;
-  const t = document.startViewTransition(render);
-  t.finished.finally(() => delete document.documentElement.dataset.vt);
-}
+// Un cambio de pantalla ('big') entra con movimiento, igual en todos los navegadores; un cambio pequeño (añadir al carrito,
+// cambiar una cantidad) solo redibuja. No se usa la captura de la página entera: en las tablas grandes era lo que trababa.
+let entrando = false;
+function update(kind = 'small') { entrando = kind === 'big'; render(); }
 let agendaVista = '';
+// La barra de páginas nunca se parte ni se sale: si no cabe, cede en orden lo menos usado (cambiar de cuenta, quién
+// soy, el texto de la búsqueda). Todo eso sigue en el menú ☰ y en Mi perfil.
+const PLIEGUES = ['sin-salir', 'sin-quien', 'sin-texto'];
+function ajustarNav() {
+  const w = $('.pnav .wrap'); if (!w) return;
+  w.classList.remove(...PLIEGUES);
+  for (const c of PLIEGUES) { if (w.scrollWidth <= w.clientWidth + 1 && w.querySelector('.tabs').scrollWidth <= w.querySelector('.tabs').clientWidth + 1) break; w.classList.add(c); }
+}
+addEventListener('resize', () => { clearTimeout(ajustarNav.t); ajustarNav.t = setTimeout(ajustarNav, 80); });
+addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarNav));
+function animarEntrada(root) {
+  if (!entrando) return; entrando = false;
+  if (BA.quieto()) return;
+  root.classList.remove('entra'); void root.offsetWidth; root.classList.add('entra');
+  clearTimeout(animarEntrada.t); animarEntrada.t = setTimeout(() => root.classList.remove('entra'), 450);
+}
+// La página madre de cada página: adonde lleva «Volver» cuando se llegó por un enlace directo
+function madre() {
+  const adm = S.view === 'bodega', p = S.page;
+  const m = adm ? { reserva: 'reservas', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas', reservas: 'panel', calendario: 'panel', inventario: 'panel', cuentas: 'panel', avisos: 'panel', perfil: 'panel', ajustes: 'panel' }[p]
+    : { reserva: 'mis', mis: 'catalogo', avisos: 'catalogo', perfil: 'catalogo' }[p];
+  return m ? Rt.href(m) : './';
+}
+const NOMBRE = { inicio: 'la portada de la Bodega COCOA', panel: 'Panel del día', reservas: 'Reservas', reserva: 'la reserva', calendario: 'Calendario', inventario: 'Inventario', unidades: 'Unidades', articulo: 'el artículo', cuentas: 'Cuentas', cuenta: 'la cuenta', avisos: 'Avisos', catalogo: 'Catálogo', mis: 'Mis reservas', perfil: 'Mi perfil' };
+// «Volver» en toda página: regresa a donde se estaba; si se llegó por un enlace directo, va a la página madre (las de
+// arriba, Panel del día y Catálogo, tienen por madre la portada)
+function volverBoton() {
+  const m = madre();
+  const a = m === './' ? 'inicio' : Rt.parse(m).page;
+  return `<button type="button" class="volver" data-act="volver" title="${BA.hayAntes() ? 'Volver a donde estabas' : `Ir a ${NOMBRE[a] || 'la página anterior'}`}">Volver</button>`;
+}
 function render() {
   const root = $('#portal'); if (!root) return;
   const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
-  if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('adm'); return; }
+  if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('adm'); animarEntrada(root); return; }
   const blocked = S.view !== 'bodega' && me().state !== 'activo', adm = S.view === 'bodega';
-  const body = adm ? adminView() : S.page === 'mis' ? myView() : S.page === 'reserva' ? PG.reservaView(Rt.R.id) : S.page === 'avisos' ? GE.avisosView(true) : studentView();
+  const body = S.page === 'perfil' ? perfilView() : adm ? adminView() : S.page === 'mis' ? myView() : S.page === 'reserva' ? PG.reservaView(Rt.R.id) : S.page === 'avisos' ? GE.avisosView(true) : studentView();
   document.body.classList.toggle('adm', adm);
   root.innerHTML = portalNav() + `<div class="wrap pbody">${blocked ? `<p class="blocked" role="alert">${me().state === 'bloqueado'
       ? 'Tienes una devolución vencida. Puedes ver el catálogo, pero no hacer reservas nuevas hasta devolverla en la bodega.'
       : me().state === 'baja' ? 'Tu cuenta está archivada: puedes ver el catálogo, pero no hacer reservas. Si es un error, escribe a la bodega.'
-      : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}${body}</div>`;
+      : esc(me().suspension || 'Tu cuenta está suspendida. Habla con la bodega para reactivarla.')}</p>` : ''}<div class="pg-top">${volverBoton()}</div>${body}</div>`;
+  // las migas de la página van en la misma fila que «Volver»
+  // sin migas, «Volver» entra en la fila del título: no agrega una fila (el panel del día cabe entero en la pantalla)
+  const top = root.querySelector('.pg-top'), migas = root.querySelector('.pbody > .crumbs, .pbody > .dt-main > .crumbs'), titulo = root.querySelector('.pbody header.pg');
+  if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild);
+  if (!top.children.length) top.remove();
+  ajustarNav(); animarEntrada(root);
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
   // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
@@ -481,8 +547,8 @@ function render() {
 }
 
 function modal(html) {
-  const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}<div class="row noprint"><button class="btn" data-act="print">Imprimir</button><button class="btn-2" data-act="close">Cerrar</button></div></div>`;
-  d.showModal();
+  const d = $('#modal'); d.innerHTML = `<div class="modal-in">${html}<div class="row grupo noprint"><button class="btn" data-act="print">Imprimir</button><button class="btn-3" data-act="close">Cerrar</button></div></div>`;
+  BA.abrir(d);
 }
 
 const BIG = new Set(['view', 'page', 'logout', 'send', 'again', 'to-bodega', 'reset', 'cat']);
@@ -510,8 +576,8 @@ function nubeAct(a, id, b) {
         r => toast(`Rechazada. ${user(r.userId).name} ve el motivo en Mis reservas y sus unidades quedan libres.`)); return true; }
     case 'handover': { const r = S.res.find(x => x.id === id), all = r.lines.flatMap(l => l.units);
       if (!all.every(code => (scanning[id + code] || '').toUpperCase() === code)) { toast('Falta confirmar algún código, o uno no coincide con el asignado. Así se entrega siempre la unidad correcta.'); return true; }
-      open = null; enNube(nube.cambiar(id, r => ({ state: 'curso', history: hist(r, 'Retirada: ' + all.join(', ')) }), opt),
-        () => toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`)); return true; }
+      open = null; enNube(nube.cambiar(id, r => ({ state: 'curso', history: hist(r, 'Retirada: ' + entregado(r)) }), opt),
+        () => toast(`Retiro registrado: ${entregado(r)}. La reserva está en curso.`)); return true; }
     case 'returned': A.devolver(id); return true;
     case 'logout': N.off?.(); N = null; nube.salir(); S = load(); S.view = null; S.me = null; loginErr = ''; history.replaceState(null, '', location.pathname + location.search); Rt.sync(); update('big'); return true;
     case 'arrive': case 'rival': case 'to-bodega': case 'reset': case 'view': return true; // solo en la demo
@@ -547,34 +613,45 @@ document.addEventListener('click', e => {
       send(true); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'again': sent = null; break;
     case 'to-bodega': { const r = sent; signIn('bodega'); history.replaceState(null, '', location.pathname + location.search + Rt.href('reserva', r)); aplicarRuta(); save(); update('big'); setTimeout(() => flashRow(r), 450); return; }
-    case 'reset': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Pulsa otra vez para reiniciar'; return; }
-      localStorage.removeItem(KEY); S = fresh(); sent = null; open = null; errors = {}; break;
-    case 'cancel': { const r = S.res.find(x => x.id === id); r.state = 'cancelada'; r.history.push({ t: Date.now(), text: 'Cancelada por ' + me().name });
-      toast('Cancelada. Las unidades quedan libres para otra persona.'); break; }
+    case 'reset': BA.confirmar({ titulo: '¿Reiniciar la demostración?', detalle: '<p>Las reservas, cuentas, avisos y cambios del inventario vuelven a los de ejemplo. Lo que hiciste en esta demostración se borra de este navegador.</p>', si: 'Sí, reiniciar', no: 'No' })
+        .then(ok => { if (!ok) return; localStorage.removeItem(KEY); S = fresh(); sent = null; open = null; errors = {}; save(); update('big'); toast('La demostración volvió a empezar.'); }); return;
+    case 'cancel': { const r = S.res.find(x => x.id === id);
+      BA.confirmar({ titulo: `¿Cancelar la reserva ${r.code}?`, detalle: `<p>${esc(listaRes(r))}</p><p>Las unidades quedan libres para otra persona. Si la necesitas de nuevo, tendrás que enviarla otra vez.</p>`, si: 'Sí, cancelar', no: 'No, mantenerla' }).then(ok => {
+        if (!ok) return; const antes = foto(); r.state = 'cancelada'; r.history.push({ t: Date.now(), text: 'Cancelada por ' + me().name });
+        save(); update(); toast(`Cancelaste ${r.code}. Las unidades quedan libres para otra persona.`, antes); });
+      return; }
     case 'mdec': case 'minc': { const r = S.res.find(x => x.id === id), l = r.lines.find(x => x.itemId === b.dataset.item);
       l.qty += a === 'minc' ? 1 : -1; if (!l.qty) r.lines = r.lines.filter(x => x !== l); r.modified = true; break; }
-    case 'approve': { const r = S.res.find(x => x.id === id); assign(r); r.state = 'aprobada'; r.approvedBy = me().name;
+    case 'approve': { const r = S.res.find(x => x.id === id), antes = foto(); assign(r); r.state = 'aprobada'; r.approvedBy = me().name;
       r.history.push({ t: Date.now(), text: 'Aprobada por ' + me().name }); A.avisos.aprobada(r); open = id; save(); update();
-      modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`); return; }
+      modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`);
+      toast(`Aprobaste ${r.code} de ${user(r.userId).name}.`, antes); return; }
     case 'reject': rejecting = id; break;
     case 'reject-no': rejecting = null; errors = {}; break;
     case 'reject-ok': { const v = $('[name=rej]').value.trim(); if (!v) { errors.rej = 'Escribe el motivo: es lo que recibe por correo.'; break; }
-      const r = S.res.find(x => x.id === id); r.state = 'rechazada'; r.rejectReason = v; A.avisos.rechazada(r); rejecting = null; open = null; errors = {};
-      toast(`Rechazada. ${user(r.userId).name} recibe el motivo por correo y sus unidades quedan libres.`); break; }
+      const r = S.res.find(x => x.id === id), antes = foto(); r.state = 'rechazada'; r.rejectReason = v; r.history.push({ t: Date.now(), text: 'Rechazada por ' + me().name }); A.avisos.rechazada(r); rejecting = null; open = null; errors = {};
+      if (Rt.R.q.get('accion')) Rt.poner({ accion: '' }, { reemplazar: true });
+      save(); update(); toast(`Rechazaste ${r.code}. ${user(r.userId).name} recibe el motivo por correo y sus unidades quedan libres.`, antes); return; }
     case 'receipt': modal(receipt(S.res.find(x => x.id === id))); return;
     case 'handover': { const r = S.res.find(x => x.id === id); const all = r.lines.flatMap(l => l.units);
       const ok = all.every(code => (scanning[id + code] || '').toUpperCase() === code);
       if (!ok) { toast('Falta confirmar algún código, o uno no coincide con el asignado. Así se entrega siempre la unidad correcta.'); return; }
-      r.state = 'curso'; open = null; toast(`Retiro registrado: ${all.join(', ')}. La reserva está en curso.`); break; }
+      const antes = foto(); r.state = 'curso'; r.history.push({ t: Date.now(), text: 'Retirada: ' + entregado(r) }); open = null;
+      if (Rt.R.q.get('accion')) Rt.poner({ accion: '' }, { reemplazar: true });
+      save(); update(); toast(`Retiro registrado: ${entregado(r)}. La reserva está en curso.`, antes); return; }
     case 'returned': A.devolver(id); return;
     case 'arrive': arrive(); return;
     case 'print': print(); return;
-    case 'close': { const d = $('#modal'); d.classList.add('closing'); setTimeout(() => { d.close(); d.classList.remove('closing'); }, reduceMotion ? 0 : 180); return; }
+    case 'close': BA.cerrar($('#modal')); return;
+    case 'volver': BA.volver(madre()); return;
     default: return;
   }
   save(); update(BIG.has(a) ? 'big' : 'small');
 });
 document.addEventListener('submit', e => {
+  if (e.target.dataset.form === 'perfil-wa') { e.preventDefault(); const w = String(new FormData(e.target).get('wa') || '').trim(), u = me();
+    if (u.role !== 'admin' && !/^\+?[\d ]{9,}$/.test(w)) return toast('Escribe tu WhatsApp con el código del país, por ejemplo +593 99 000 0000.');
+    const antes = foto(); u.wa = w; save(); update(); return toast('Guardado. La bodega usará este número.', antes); }
   if (e.target.dataset.form !== 'login') return; e.preventDefault();
   const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), pass = String(f.get('pass') || '');
   const u = S.users.find(x => x.email === email);
@@ -610,27 +687,30 @@ document.addEventListener('change', e => {
   validate(); errors.motivo = ''; errors.pcs = ''; save(); update();
 });
 
-// tema claro / oscuro
-const th = $('#theme');
-if (th) { const set = m => { document.documentElement.dataset.theme = m; th.setAttribute('aria-pressed', m === 'dark'); th.textContent = m === 'dark' ? 'Claro' : 'Oscuro'; };
-  set(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  th.addEventListener('click', () => set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')); }
+// el menú ☰: en el portal, las páginas de la cuenta; en la portada, sus secciones y entrar (base.js lo dibuja)
+BA.menuDe(() => {
+  if (!$('#portal')) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }, { t: 'Entrar', h: 'app.html' }] };
+  if (!S.view) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }] };
+  const u = me(), admin = S.view === 'bodega', g = grupoDe(S.page);
+  return { titulo: esc(u.name), nav: paginasDe(u, admin).map(([k, t, n]) => ({ t, h: Rt.href(k), n, actual: g === k })),
+    cuenta: [{ t: 'Mi perfil', h: Rt.href('perfil'), actual: S.page === 'perfil' }, { t: 'Cambiar de cuenta', act: 'logout' }, { t: 'Inicio de la Bodega COCOA', h: './' }] };
+});
 
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
 const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
 // Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
-A.init({ S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
+A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
-const CX = { A, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
+const CX = { A, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
 P.init(CX); PG.init(CX); GE.init(CX); T.init(CX);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
 // portada: los mosaicos aparecen al entrar en pantalla
-if ($('#features') && !reduceMotion && 'IntersectionObserver' in window) {
+if ($('#features') && !BA.quieto() && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('reveal');
   const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
   document.querySelectorAll('.tile, .roadmap li').forEach((el, i) => { el.style.setProperty('--d', `${(i % 3) * 70}ms`); io.observe(el); });

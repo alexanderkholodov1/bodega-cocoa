@@ -22,3 +22,12 @@ export function poner(cambios, { reemplazar = false } = {}) {
   location.hash = h; return true;
 }
 export const ir = h => { location.hash = h; };
+// ¿El enlace h es lo que se está viendo? Lo es si abre la misma página con los mismos filtros. No cuentan la página de la
+// tabla, el orden, las filas por página, la búsqueda ni lo que abre una ventana; los valores se comparan sin importar el orden.
+const NEUTRAS = /^(?:[a-z]_)?(?:p|n|o|q)$|^(?:fecha|cola|m|accion|nuevo|ev)$/;
+const conjunto = v => (v || '').split(',').filter(Boolean).sort().join(',');
+export function activo(h) {
+  const x = parse(h); if (x.page !== R.page || (x.id || null) !== (R.id || null)) return false;
+  for (const k of new Set([...x.q.keys(), ...R.q.keys()])) if (!NEUTRAS.test(k) && conjunto(x.q.get(k)) !== conjunto(R.q.get(k))) return false;
+  return true;
+}

@@ -87,7 +87,7 @@ export function tabla(d) {
     return `<th scope="col" class="${x.num ? 'nu' : ''}${x.fija ? ' fija' : ''}" ${ordenable ? `aria-sort="${ord}"` : ''} ${x.w ? `style="width:${x.w}"` : ''}>${ordenable ? `<button class="t-sort" data-t="orden" data-id="${d.id}" data-k="${x.k}">${esc(x.t)}<i aria-hidden="true">${o ? (c.desc ? '↓' : '↑') : ''}</i></button>` : esc(x.t)}</th>`; };
   const todosPag = pagina.length && pagina.every(r => sel.has(d.clave(r)));
   const fila = r => { const k = d.clave(r), h = d.href?.(r);
-    return `<tr${h ? ` data-href="${esc(h)}"` : ''} data-key="${esc(k)}"${sel.has(k) ? ' class="sel"' : ''}>${d.seleccionable ? `<td class="t-ck"><input type="checkbox" data-t="sel" data-id="${d.id}" data-key="${esc(k)}" ${sel.has(k) ? 'checked' : ''} aria-label="Seleccionar ${esc(k)}"></td>` : ''}${vis.map(x => `<td class="${x.num ? 'nu' : ''}${x.fija ? ' fija' : ''}">${x.v(r)}</td>`).join('')}${d.acciones ? `<td class="t-acc">${d.acciones(r)}</td>` : ''}</tr>`; };
+    return `<tr${h ? ` data-href="${esc(h)}"` : ''} data-key="${esc(k)}"${sel.has(k) ? ' class="sel"' : ''}>${d.seleccionable ? `<td class="t-ck"><input type="checkbox" data-t="sel" data-id="${d.id}" data-key="${esc(k)}" ${sel.has(k) ? 'checked' : ''} aria-label="Seleccionar ${esc(k)}"></td>` : ''}${vis.map(x => `<td class="${x.num ? 'nu' : ''}${x.fija ? ' fija' : ''}" data-l="${esc(x.t)}">${x.v(r)}</td>`).join('')}${d.acciones ? `<td class="t-acc">${d.acciones(r)}</td>` : ''}</tr>`; };
 
   // paginación: primera, vecinas y última, para que escale a miles de páginas
   const nums = []; for (let i = 1; i <= pags; i++) if (i === 1 || i === pags || Math.abs(i - pag) <= 1) nums.push(i);
@@ -102,7 +102,14 @@ export function tabla(d) {
       ${filtros}${colsMenu}${exporta}<span class="t-grow"></span>${d.extra || ''}${d.primaria || ''}</div>
     ${chips.length ? `<div class="t-chips" aria-label="Filtros activos">${chips.join('')}<button class="t-lnk" data-t="limpiar" data-id="${d.id}">Quitar todos</button></div>` : ''}${bulk}
     <div class="t-wrap"><table class="t"><thead><tr>${d.seleccionable ? `<th class="t-ck"><input type="checkbox" data-t="selpag" data-id="${d.id}" ${todosPag ? 'checked' : ''} aria-label="Seleccionar esta página"></th>` : ''}${vis.map(th).join('')}${d.acciones ? '<th class="t-acc"><span class="sr">Acciones</span></th>' : ''}</tr></thead>
-      <tbody>${pagina.map(fila).join('') || `<tr><td class="t-empty" colspan="${vis.length + (d.seleccionable ? 1 : 0) + (d.acciones ? 1 : 0)}">${nAct ? `Nada coincide con esos filtros. <button class="t-lnk" data-t="limpiar" data-id="${d.id}">Quitar todos los filtros</button>` : esc(d.vacio || 'Todavía no hay nada aquí.')}</td></tr>`}</tbody></table></div>${pie}</section>`;
+      <tbody>${pagina.map(fila).join('') || `<tr><td class="t-empty" colspan="${vis.length + (d.seleccionable ? 1 : 0) + (d.acciones ? 1 : 0)}">${nAct ? `<span class="vacio"><b>${esc(d.vacioFiltro || 'Nada con estos filtros')}</b><span>${esc(legible(d, c))}</span><button class="t-lnk" data-t="limpiar" data-id="${d.id}">Quitar todos los filtros</button></span>` : `<span class="vacio"><b>${esc(d.vacio || 'Todavía no hay nada aquí.')}</b></span>`}</td></tr>`}</tbody></table></div>${pie}</section>`;
+}
+
+// Los filtros activos, en palabras: «Estado: En mantenimiento · texto «FX3»»
+function legible(d, c) {
+  const q = R.q.get(P(d) + 'q');
+  return [q ? `Texto «${q}»` : '', ...c.act.map(a => { if (a.f.tipo === 'fechas') { const [x, y] = a.vals[0].split('..'); return `${a.f.t}: ${x || '…'} a ${y || '…'}`; }
+    const ops = a.f.opts ? a.f.opts(d.filas) : []; return `${a.f.t}: ${a.vals.map(v => ops.find(o => String(o.v) === v)?.t || v).join(', ')}`; })].filter(Boolean).join(' · ');
 }
 
 // ---------- exportar ----------

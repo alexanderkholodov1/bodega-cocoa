@@ -39,7 +39,8 @@ export function agenda(dias, { px = 44, compacto = false, destacar } = {}) {
       ${porDia.map(x => `<div class="ag-cell${x.hoy ? ' hoy' : ''}${destacar && sameDay(destacar, x.d) ? ' pick' : ''}" data-dia="${isoDia(x.d)}">${x.evs.filter(e => new Date(e.t).getHours() === h).map(ev).join('')}</div>`).join('')}</div>`; };
   // lo que cae antes de abrir la agenda o después de cerrarla también se ve, en su propia franja
   const extra = (t, f) => porDia.some(x => x.evs.some(f)) ? `<div class="ag-row off"><span class="ag-hr">${t}</span>${porDia.map(x => `<div class="ag-cell">${x.evs.filter(f).map(ev).join('')}</div>`).join('')}</div>` : '';
-  return `<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}">
+  const nada = porDia.every(x => !x.evs.length) ? `<p class="ag-vacio" role="note"><b>${dias.length === 1 ? 'Sin retiros ni devoluciones este día' : 'Sin retiros ni devoluciones en estos días'}</b><span>Cuando se apruebe una reserva con esa fecha, aparece aquí.</span></p>` : '';
+  return `${nada}<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}">
     ${compacto ? `<div class="ag-heads"><span></span>${dias.map(d => `<a class="ag-h${sameDay(ahora, d) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"><small>${DIA3[d.getDay()]}</small><b>${d.getDate()}</b></a>`).join('')}</div>` : ''}
     ${extra('Antes', e => mins(e.t) < G0)}${horas.map(fila).join('')}${extra('Después', e => mins(e.t) >= G1)}</div>`;
 }
@@ -49,7 +50,7 @@ export function dona(partes, { total, etiqueta = 'reservas', id = 'dona' } = {})
   const R0 = 40, C = 2 * Math.PI * R0, suma = partes.reduce((a, p) => a + p.n, 0) || 1; let off = 0;
   const arcos = partes.filter(p => p.n).map(p => { const l = p.n / suma * C, g = partes.filter(q => q.n).length > 1 ? 1.5 : 0, el = `<circle r="${R0}" cx="60" cy="60" fill="none" stroke="${p.color}" stroke-width="16" stroke-dasharray="${Math.max(0, l - g)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${p.t}: ${p.n}</title></circle>`; off += l; return el; }).join('');
   return `<svg id="${id}" class="dona" viewBox="0 0 120 120" role="img" aria-label="${partes.map(p => `${p.t}: ${p.n}`).join('; ')}"><circle r="${R0}" cx="60" cy="60" fill="none" stroke="var(--scale-0)" stroke-width="16"/>${arcos}
-    <text x="60" y="62" text-anchor="middle" font-family="Zalando Sans Expanded, Arial Black, sans-serif" font-weight="900" font-size="26" fill="var(--ink)">${total ?? suma}</text>
+    <text x="60" y="62" text-anchor="middle" font-family="BC Titulares, Arial Black, sans-serif" font-weight="900" font-size="26" fill="var(--ink)">${total ?? suma}</text>
     <text x="60" y="78" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="9" fill="var(--ink-soft)">${etiqueta}</text></svg>`;
 }
 export function columnas(dias, { id = 'carga' } = {}) { // dias: [{ d, a: retiros, b: devoluciones }]
@@ -94,7 +95,7 @@ export function panelView() {
   // --- cola de trabajo, con la acción principal a un clic ---
   const colas = [['revision', 'Por revisar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
   const pedida = R.q.get('cola'), actual = colas.find(c => c[0] === pedida) || colas.find(c => c[2].length) || colas[0];
-  const acc = r => { const ver = `<a class="btn-2 sm" href="${href('reserva', r.id)}">Ver</a>`;
+  const acc = r => { const ver = `<a class="btn-3 sm" href="${href('reserva', r.id)}">Ver</a>`;
     if (r.state === 'revision') return `<button class="btn sm" data-act="approve" data-id="${r.id}">Aprobar</button><a class="btn-2 sm" href="${href('reserva', r.id, { accion: 'rechazar' })}">Rechazar</a>`;
     if (r.state === 'aprobada') return `<a class="btn sm" href="${href('reserva', r.id, { accion: 'entregar' })}">Entregar</a>${ver}`;
     if (r.state === 'curso') return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button>${ver}`;
@@ -111,7 +112,7 @@ export function panelView() {
   const cerradas = por(['devuelta', 'rechazada', 'cancelada', 'noretiro']).length;
   const partes = [{ t: 'En revisión', n: review.length, color: 'var(--scale-1)', est: 'revision' }, { t: 'Aprobadas', n: pick.length, color: 'var(--scale-2)', est: 'aprobada' }, { t: 'En curso', n: curso.length, color: 'var(--scale-3)', est: 'curso' },
     { t: 'Vencidas', n: overdue.length, color: 'var(--red)', est: 'vencida' }, { t: 'Cerradas', n: cerradas, color: 'var(--scale-0)', est: 'devuelta,rechazada,cancelada,noretiro' }];
-  const estado = `<section class="d-card" aria-label="Estado de las reservas"><header class="d-h"><h2>Estado de las reservas</h2><button class="icon sm" data-exp-img="dona" data-nombre="estado-reservas" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button></header>
+  const estado = `<section class="d-card" aria-label="Estado de las reservas"><header class="d-h"><h2>Estado de las reservas</h2><button class="icon sm" data-exp-img="dona" data-nombre="estado-reservas" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">PNG</button></header>
     <div class="d-b dn">${dona(partes, { total: res.length })}<ul class="lg">${partes.map(p => `<li><a href="${href('reservas', null, { estado: p.est })}"><i style="background:${p.color}"></i><span>${p.t}</span><b>${p.n}</b></a></li>`).join('')}</ul></div></section>`;
   const cuentas = new Map(); for (const r of res.filter(x => !['rechazada', 'cancelada'].includes(x.state))) for (const l of r.lines) cuentas.set(l.itemId, (cuentas.get(l.itemId) || 0) + l.qty);
   const top = [...cuentas].sort((a, b) => b[1] - a[1]).slice(0, 3), tm = top[0]?.[1] || 1;
@@ -120,8 +121,8 @@ export function panelView() {
     <ul class="d-b rk">${top.map(([id, n]) => `<li><a href="${href('articulo', id)}"><span>${esc(item(id).name)}</span><i style="--w:${n / tm * 100}%"></i><b>${n}</b></a></li>`).join('') || '<li class="q-empty"><small>Aún no hay pedidos.</small></li>'}</ul></section>`;
   const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
     return { d, a: res.filter(r => HOLDING.includes(r.state) && sameDay(r.from, d)).length, b: res.filter(r => HOLDING.includes(r.state) && sameDay(r.to, d)).length }; });
-  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">↓ PNG</button><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span></header>
-    <div class="d-b">${columnas(dias)}</div></section>`;
+  const carga = `<section class="d-card" aria-label="Carga de la semana"><header class="d-h"><h2>Próximos 7 días</h2><button class="icon sm" data-exp-img="carga" data-nombre="carga-7-dias" title="Descargar como imagen" aria-label="Descargar la gráfica como imagen">PNG</button><span class="d-key"><i style="background:var(--scale-3)"></i>Retiros <i style="background:var(--scale-1)"></i>Devoluciones</span></header>
+    <div class="d-b">${dias.some(x => x.a + x.b) ? columnas(dias) : '<p class="vacio"><b>Sin retiros ni devoluciones en los próximos 7 días</b></p>'}</div></section>`;
   const sug = S().users.filter(u => sugerencia(u)).length;
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
   const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
