@@ -59,3 +59,9 @@
   --btn-main: #A80C11; --btn-main-hover: #7E080C; --btn-alt: #000000; --btn-alt-hover: #262626; --btn-ver: #333333; --btn-ver-hover: #1A1A1A; --btn-edge: transparent;
   color-scheme: light;
 }
+/* Colores del calendario (pedido del cliente, reunión 2): retiros, devoluciones, por aprobar y vencidas se distinguen de
+   un vistazo. Fuera del calendario el manual sigue mandando (rojo, negro y blanco). Cada color va siempre con su texto
+   y su forma (por aprobar: borde punteado; eventos: trama), para quien no distingue colores. */
+:root { --cal-ret: #E11B22; --cal-ret-bg: #FDEBEC; --cal-dev: #1F5FBF; --cal-dev-bg: #E7EFFB; --cal-pend: #A86400; --cal-pend-bg: #FFF3D6; --cal-late: #C41B1E; --cal-late-bg: #C41B1E; --cal-late-ink: #FFFFFF; }
+:root[data-theme="dark"] { --cal-ret: #FF6B70; --cal-ret-bg: #3A1A1C; --cal-dev: #7FA8F0; --cal-dev-bg: #1B2638; --cal-pend: #F0B54A; --cal-pend-bg: #3A2E14; --cal-late: #FF6B70; --cal-late-bg: #A80C11; }
+:root[data-theme="contraste"] { --cal-ret: #A80C11; --cal-ret-bg: #FFFFFF; --cal-dev: #0B3F99; --cal-dev-bg: #FFFFFF; --cal-pend: #6B3F00; --cal-pend-bg: #FFFFFF; --cal-late: #A80C11; --cal-late-bg: #A80C11; }

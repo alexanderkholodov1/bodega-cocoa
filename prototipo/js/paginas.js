@@ -4,8 +4,9 @@
 import { R, href, poner, ir, activo } from './ruta.js';
 import { tabla } from './tabla.js';
 import * as E from './exportar.js';
-import { agenda, deIso } from './panel.js';
+import { agenda, deIso, leyenda } from './panel.js';
 import { sugerencia } from './admin.js';
+import { periodoDe, periodoMas } from './periodos.js';
 
 let X, A;
 export const init = ctx => { X = ctx; A = ctx.A; };
@@ -91,7 +92,7 @@ export function reservasView() {
   };
   const n = (e) => res.filter(r => e.includes(r.state)).length;
   const kp = `<div class="mini-kpis">${mk('Reservas en total', res.length, href('reservas'))}${mk('Por aprobar', n(['revision']), href('reservas', null, { estado: 'revision' }))}${mk('Para retirar', n(['aprobada']), href('reservas', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso']), href('reservas', null, { estado: 'curso' }))}${mk('Vencidas', n(['vencida']), href('reservas', null, { estado: 'vencida' }), n(['vencida']) ? 'alert' : '')}${mk('Cerradas', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), href('reservas', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
-  return cabeza('Reservas', 'Todo lo que se pidió, se aprobó y se devolvió. Filtra, ordena y exporta lo que estás viendo.', `<a class="btn-3" href="${href('calendario')}">Ver en el calendario</a>`) + `<div class="dt-main">${kp}${tabla(d)}</div>`;
+  return cabeza('Reservas', 'Todo lo que se pidió, se aprobó y se devolvió. Filtra, ordena y exporta lo que estás viendo.', `<button class="btn" data-nueva-reserva>Nueva reserva</button><a class="btn-3" href="${href('calendario')}">Ver en el calendario</a>`) + `<div class="dt-main">${kp}${tabla(d)}</div>`;
 }
 // Las acciones de una reserva a un clic, según su estado. La usan el panel y la lista.
 // Un retiro o una devolución lleva al calendario de ese día, con su bloque resaltado
@@ -159,7 +160,7 @@ export function calendarioView() {
   const res = S().res.filter(r => HOLDING.includes(r.state));
   const evs = []; for (const r of res) { if (tipo !== 'dev') evs.push({ r, k: 'ret', t: r.from }); if (tipo !== 'ret') evs.push({ r, k: 'dev', t: r.to }); }
   let desde, hasta, titulo, ant, sig, cuerpo;
-  const nav = (n, unidad) => { const x = unidad === 'mes' ? new Date(f.getFullYear(), f.getMonth() + n, 1) : unidad === 'sem' ? sumar(f, 7 * n) : unidad === 'semestre' ? new Date(f.getFullYear(), f.getMonth() + 6 * n, 1) : sumar(f, n); return href('calendario', null, { vista, fecha: isoDia(x), tipo }); };
+  const nav = (n, unidad) => { const x = unidad === 'mes' ? new Date(f.getFullYear(), f.getMonth() + n, 1) : unidad === 'sem' ? sumar(f, 7 * n) : unidad === 'semestre' ? periodoMas(periodoDe(f), n).desde : sumar(f, n); return href('calendario', null, { vista, fecha: isoDia(x), tipo }); };
   if (vista === 'dia') { desde = f; hasta = sumar(f, 1); titulo = `${DIAS[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]}`; ant = nav(-1); sig = nav(1); cuerpo = `<div class="cv-fit">${agenda([f], { px: 56, crear: true })}</div>`; }
   else if (vista === 'semana') { const l = lunes(f), dias = diasDe(l, 7, d => evs.some(e => sameDay(e.t, d))); desde = l; hasta = sumar(l, 7); titulo = `Semana del ${l.getDate()} de ${MESES[l.getMonth()]}`; ant = nav(-1, 'sem'); sig = nav(1, 'sem'); cuerpo = `<div class="cv-fit">${agenda(dias, { px: 52, compacto: true, destacar: f, crear: true })}</div>`; }
   else if (vista === 'mes') {
@@ -167,21 +168,21 @@ export function calendarioView() {
     const hayFin = evs.some(e => finde(new Date(e.t)) && e.t >= p.getTime() && e.t < u.getTime() + 864e5), dias = []; for (let d = lunes(p); d <= u || d.getDay() !== 1; d = sumar(d, 1)) { if (!finde(d) || hayFin) dias.push(d); if (dias.length > 50) break; }
     const nc = hayFin ? 7 : 5;
     cuerpo = `<div class="cv-fit"><div class="mes" style="--nc:${nc}">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].slice(0, nc).map(x => `<div class="mes-h">${x}</div>`).join('')}${dias.map(d => { const del = evs.filter(e => sameDay(e.t, d)).sort((a, b) => a.t - b.t), fuera = d.getMonth() !== f.getMonth();
-      return `<a class="dia${fuera ? ' fuera' : ''}${sameDay(d, hoy) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d), tipo })}"><b>${d.getDate()}</b>${X.EV.delDia(d).slice(0, 1).map(e => `<span class="chip2 man ev-${e.tipo}"><b class="mono">${hm(e.desde)}</b>${esc(e.titulo.split(/[,:]/)[0])}</span>`).join('')}${del.slice(0, 3).map(e => `<span class="chip2 ${e.k}${e.r.state === 'vencida' && e.k === 'dev' ? ' late' : ''}"><b class="mono">${hm(e.t)}</b>${esc(user(e.r.userId).name.split(' ')[0])}</span>`).join('')}${del.length > 3 ? `<small>+${del.length - 3} más</small>` : ''}</a>`; }).join('')}</div></div>`;
+      return `<a class="dia${fuera ? ' fuera' : ''}${sameDay(d, hoy) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d), tipo })}"><b>${d.getDate()}</b>${X.EV.delDia(d).slice(0, 1).map(e => `<span class="chip2 man ev-${e.tipo}"><b class="mono">${hm(e.desde)}</b>${esc(e.titulo.split(/[,:]/)[0])}</span>`).join('')}${del.slice(0, 3).map(e => `<span class="chip2 ${e.k}${e.r.state === 'vencida' && e.k === 'dev' ? ' late' : ''}${e.r.state === 'revision' ? ' pend' : ''}"><b class="mono">${hm(e.t)}</b>${esc(user(e.r.userId).name.split(' ')[0])}</span>`).join('')}${del.length > 3 ? `<small>+${del.length - 3} más</small>` : ''}</a>`; }).join('')}</div></div>`;
   } else {
-    const m0 = new Date(f.getFullYear(), f.getMonth() < 6 && f.getMonth() >= 0 ? (f.getMonth() >= 0 && f.getMonth() < 6 ? 0 : 6) : 6, 1), ini = f.getMonth() < 6 ? new Date(f.getFullYear(), 0, 1) : new Date(f.getFullYear(), 6, 1);
-    desde = ini; hasta = new Date(ini.getFullYear(), ini.getMonth() + 6, 1); titulo = `Semestre ${ini.getMonth() < 6 ? 'enero–junio' : 'julio–diciembre'} de ${ini.getFullYear()}`; ant = nav(-1, 'semestre'); sig = nav(1, 'semestre');
+    const pe = periodoDe(f), ini = pe.desde;
+    desde = ini; hasta = pe.hasta; titulo = `${pe.nombre} (${pe.rango})`; ant = nav(-1, 'semestre'); sig = nav(1, 'semestre');
     const por = new Map(); for (const e of evs) { const k = isoDia(dia0(e.t)); por.set(k, (por.get(k) || 0) + 1); }
     const mes = i => { const p = new Date(ini.getFullYear(), ini.getMonth() + i, 1), n = new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate(), lead = (p.getDay() + 6) % 7;
       return `<div class="sem-m"><h3>${MESES[p.getMonth()]}</h3><div class="sem-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${'<i></i>'.repeat(lead)}${Array.from({ length: n }, (_, j) => { const d = new Date(p.getFullYear(), p.getMonth(), j + 1), c = por.get(isoDia(d)) || 0, cl = c >= 6 ? 'n3' : c >= 3 ? 'n2' : c >= 1 ? 'n1' : '';
         return `<a class="${cl}${sameDay(d, hoy) ? ' hoy' : ''}" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d), tipo })}" title="${DIAS[d.getDay()]} ${j + 1}: ${plural(c, 'movimiento', 'movimientos')}">${j + 1}</a>`; }).join('')}</div></div>`; };
-    cuerpo = `<div class="sem">${[0, 1, 2, 3, 4, 5].map(mes).join('')}</div><div class="d-f"><span class="escala">Menos <i style="background:var(--scale-0)"></i><i style="background:var(--scale-1)"></i><i style="background:var(--scale-2)"></i><i style="background:var(--scale-3)"></i> Más movimiento (retiros y devoluciones por día)</span></div>`;
+    cuerpo = `<div class="sem">${Array.from({ length: pe.meses }, (_, i) => mes(i)).join('')}</div><div class="d-f"><span class="escala">Menos <i style="background:var(--scale-0)"></i><i style="background:var(--scale-1)"></i><i style="background:var(--scale-2)"></i><i style="background:var(--scale-3)"></i> Más movimiento (retiros y devoluciones por día)</span></div>`;
   }
   const dentro = evs.filter(e => e.t >= desde.getTime() && e.t < hasta.getTime());
   const filas = dentro.map(e => ({ ...e, id: `${e.r.id}:${e.k}` }));
-  const seg = `<span class="seg2">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['semestre', 'Semestre']].map(([k, t]) => `<a href="${href('calendario', null, { vista: k, fecha: isoDia(f), tipo })}" ${k === vista ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</span>`;
+  const seg = `<span class="seg2">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['semestre', 'Periodo']].map(([k, t]) => `<a href="${href('calendario', null, { vista: k, fecha: isoDia(f), tipo })}" ${k === vista ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</span>`;
   const tipos = `<span class="seg2">${[['', 'Todo'], ['ret', 'Retiros'], ['dev', 'Devoluciones']].map(([k, t]) => `<a href="${href('calendario', null, { vista, fecha: isoDia(f), tipo: k })}" ${k === tipo ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</span>`;
-  const barra = `<div class="cv-bar"><span class="d-nav"><a class="icon" href="${ant}" aria-label="Anterior">‹</a><a class="icon txt" href="${href('calendario', null, { vista, tipo })}">Hoy</a><a class="icon" href="${sig}" aria-label="Siguiente">›</a></span><h2>${esc(titulo)}</h2>${tipos}${seg}</div>`;
+  const barra = `<div class="cv-bar"><span class="d-nav"><a class="icon" href="${ant}" aria-label="Anterior">‹</a><a class="icon txt" href="${href('calendario', null, { vista, tipo })}">Hoy</a><a class="icon" href="${sig}" aria-label="Siguiente">›</a></span><h2>${esc(titulo)}</h2>${tipos}${seg}${vista === 'semestre' ? '' : leyenda()}</div>`;
   const dtab = {
     id: 'calendario', pref: 'e_', titulo: `Calendario: ${titulo}`, archivo: `calendario-${isoDia(desde)}`, filas, clave: e => e.id, href: e => href('reserva', e.r.id), tam: 10, orden: 't', placeholder: 'Buscar en este periodo',
     vacio: 'No hay retiros ni devoluciones en este periodo.', buscar: e => `${e.r.code} ${user(e.r.userId).name} ${lineasLargo(e.r).join(' ')}`,

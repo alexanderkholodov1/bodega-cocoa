@@ -294,8 +294,6 @@ dialog#paleta { border: 1px solid var(--ink); padding: 0; width: min(640px, 94vw
 .ev-que input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ev-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; } .ev-campos .ancho { grid-column: 1 / -1; }
 .ev-campos label { display: grid; gap: 4px; font-weight: 700; font-size: .88rem; } .ev-campos small { font-weight: 400; color: var(--ink-soft); }
-.ev-form:not(:has([value=reserva]:checked)) .solo-reserva:not(.solo-mant):not(.solo-clase) { display: none; }
-.ev-form:has([value=reserva]:checked) .no-reserva, .ev-form:has([value=reserva]:checked) small.solo-mant { display: none; }
 .ev-form:has([value=cierre]:checked) .solo-mant, .ev-form:has([value=nota]:checked) .solo-mant { display: none; }
 .aviso-choque { border-left: 4px solid var(--red); background: var(--tint); padding: .6rem .8rem; } .aviso-choque ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 dialog#ev-ventana { max-width: min(640px, 94vw); }
@@ -347,3 +345,40 @@ a.cal-lnk, a.q-when { color: inherit; text-decoration: none; } a.cal-lnk:hover, 
 .c7-caja { overflow: visible; } .c7-caja svg { width: 100%; height: auto; display: block; }
 .g-pop { margin-left: auto; } .g-panel { right: 0; left: auto; width: min(360px, 92vw); }
 .db .ag-card { align-self: start; }
+
+/* ---------- nueva reserva hecha por la bodega (nueva-reserva.js) ---------- */
+.nr { width: min(720px, 94vw); display: grid; gap: 14px; }
+.nr h3 { margin: 0; }
+.nr-fechas { display: flex; flex-wrap: wrap; gap: 12px; } .nr-fechas label { flex: 1 1 14rem; display: grid; gap: 4px; font-weight: 700; }
+.nr-elegida { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--tint); }
+.nr-elegida span { display: grid; } .nr-elegida small { color: var(--ink-soft); overflow-wrap: anywhere; }
+.nr-lineas li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.nr-lineas .nm { display: grid; gap: 2px; min-width: 0; } .nr-lineas .nm small { color: var(--ink-soft); }
+.nr-pcs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.nr-pcs .chip[aria-pressed="true"] { background: var(--band); color: var(--on-dark); border-color: var(--band); }
+.nr-pcs .chip:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+.nr-vacio { margin: 0; color: var(--ink-soft); }
+.ev-reserva { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.ev-reserva small { color: var(--ink-soft); }
+
+/* ---------- colores del calendario y la agenda (tokens --cal-*) ---------- */
+.ev.ev-ret { border-left-color: var(--cal-ret); background: var(--cal-ret-bg); }
+.ev.ev-dev { border-left-color: var(--cal-dev); background: var(--cal-dev-bg); }
+.ev.pend { border-left-color: var(--cal-pend); background: var(--cal-pend-bg); border-left-style: dashed; border-left-width: 5px; }
+.ev.ya { background: var(--sheet); border-left-color: var(--rule-strong); }
+.ev.late { background: var(--cal-late-bg); border-color: var(--cal-late); border-left-color: var(--cal-late); color: var(--cal-late-ink); }
+.ev.late em, .ev.late small, .ev.late b { color: var(--cal-late-ink); }
+.dia .chip2.ret { border-left-color: var(--cal-ret); background: var(--cal-ret-bg); }
+.dia .chip2.dev { border-left-color: var(--cal-dev); background: var(--cal-dev-bg); }
+.dia .chip2.pend { border-left-color: var(--cal-pend); background: var(--cal-pend-bg); border-left-style: dashed; }
+.dia .chip2.late { border-left-color: var(--cal-late); background: var(--cal-late-bg); color: var(--cal-late-ink); }
+.cal-ley { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: .74rem; color: var(--ink-soft); }
+.cal-ley > span { display: inline-flex; align-items: center; gap: 5px; } .cal-ley .k { margin: 0; width: 14px; height: 12px; }
+.k.ret { background: var(--cal-ret-bg); border: 0; border-left: 4px solid var(--cal-ret); }
+.k.dev { background: var(--cal-dev-bg); border: 0; border-left: 4px solid var(--cal-dev); }
+.k.pend { background: var(--cal-pend-bg); border: 0; border-left: 4px dashed var(--cal-pend); }
+.k.late { background: var(--cal-late-bg); border: 0; border-left: 4px solid var(--cal-late); }
+.k.man { background: repeating-linear-gradient(135deg, var(--sheet) 0 3px, var(--hatch) 3px 5px); border: 0; border-left: 4px solid var(--ink-soft); }
+.cv-bar .cal-ley { flex-basis: 100%; order: 9; }
+/* En la semana, cada bloque dice también qué es (no solo su color) */
+.ag.compacto .ev { grid-template-columns: auto auto minmax(0, 1fr); } .ag.compacto .ev em { display: inline; font-size: .56rem; }

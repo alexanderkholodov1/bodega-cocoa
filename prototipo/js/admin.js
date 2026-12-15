@@ -4,6 +4,7 @@
 // data-adm-input). Funciona igual con la demo (localStorage) y con cuentas reales (nube.js): lo que se escribe pasa
 // por applyRes, patchUser y persistirInv, que eligen el destino.
 import { buscador } from './buscador.js';
+import { ultimos, periodoDe } from './periodos.js';
 import { at, iso } from './data.js';
 import { redactar } from './correos.js';
 import { href, ir } from './ruta.js';
@@ -98,17 +99,17 @@ export function tiempo(u) {
   const d = new Date(`${ingreso(u)}T12:00`), n = new Date();
   const meses = Math.max(0, (n.getFullYear() - d.getFullYear()) * 12 + n.getMonth() - d.getMonth());
   const a = Math.floor(meses / 12), m = meses % 12;
-  return { meses, sem: Math.max(1, Math.ceil(meses / 6)), texto: [a ? `${a} ${a === 1 ? 'año' : 'años'}` : '', m ? `${m} ${m === 1 ? 'mes' : 'meses'}` : ''].filter(Boolean).join(' y ') || 'menos de un mes', desde: `${MESES[d.getMonth()]} de ${d.getFullYear()}` };
+  return { meses, sem: Math.max(1, Math.ceil(meses / 6)), texto: [a ? `${a} ${a === 1 ? 'año' : 'años'}` : '', m ? `${m} ${m === 1 ? 'mes' : 'meses'}` : ''].filter(Boolean).join(' y ') || 'menos de un mes', desde: periodoDe(d).nombre };
 }
 // Regla 34: solo un consejo. Nunca da de baja, archiva ni bloquea a nadie
 export function sugerencia(u) {
   if (u.role !== 'estudiante' || u.state === 'baja') return null;
   if (u.keepEgreso && Date.now() - new Date(`${u.keepEgreso}T12:00`).getTime() < 182 * 864e5) return null; // «Sigue estudiando»: se calla un semestre
   const t = tiempo(u);
-  return t.sem > 8 ? `Lleva ${t.sem} semestres en el sistema (ingresó en ${t.desde}) y una carrera dura 8. Puede haberse graduado; si sigue estudiando, mantén su cuenta.` : null;
+  return t.sem > 8 ? `Lleva ${t.sem} semestres en el sistema (ingresó en el ${t.desde.charAt(0).toLowerCase() + t.desde.slice(1)}) y una carrera dura 8. Puede haberse graduado; si sigue estudiando, mantén su cuenta.` : null;
 }
 const admins = () => st().users.filter(u => u.role === 'admin' && u.state === 'activo');
-const semestres = () => { const n = new Date(), out = []; for (let y = n.getFullYear(); out.length < 12; y--) for (const [mes, nombre] of [[8, 'agosto'], [1, 'enero']]) { const d = new Date(y, mes - 1, 15); if (d <= n) out.push([iso(d), `${y}-${mes === 1 ? 1 : 2} · ${nombre} de ${y}`]); } return out; };
+const semestres = () => ultimos(12).filter(p => p.tipo !== 'Verano').map(p => [iso(p.desde), p.nombre]);
 
 function patchUser(u, patch, ok) {
   if (X.isN()) return X.enNube(nube.guardarCuenta({ email: u.id, ...patch }), () => ok && toast(ok));

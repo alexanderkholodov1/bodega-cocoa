@@ -24,6 +24,8 @@ const resumen = (r, item) => { const l = lista(r, item); return l.length > 2 ? `
 // Retiros y devoluciones son momentos, no duraciones: cada uno va en la franja de su hora, ordenado por minuto. Así nada se
 // pone lado a lado ni se recorta. dias: lista de fechas (1 en el panel, varios en la semana). La usa también la página Calendario.
 // crear: cada hora libre lleva un «+» para agregar ahí una reserva o un evento (en el calendario)
+// La leyenda de los colores de la agenda y el calendario: cada color va con su nombre (y en el bloque, con su texto)
+export const leyenda = () => `<span class="cal-ley"><span><i class="k ret"></i>Retiro</span><span><i class="k dev"></i>Devolución</span><span><i class="k pend"></i>Por aprobar</span><span><i class="k late"></i>Vencida</span><span><i class="k man"></i>Evento</span></span>`;
 export function agenda(dias, { px = 44, compacto = false, destacar, crear = false } = {}) {
   const { S, esc, user, item, hm, HOLDING } = X, res = S().res.filter(r => HOLDING.includes(r.state)), ahora = Date.now(), hAhora = new Date(ahora).getHours();
   const horas = Array.from({ length: (G1 - G0) / 60 }, (_, i) => G0 / 60 + i);
@@ -33,9 +35,10 @@ export function agenda(dias, { px = 44, compacto = false, destacar, crear = fals
     return evs.sort((a, b) => mins(a.t) - mins(b.t) || a.k.localeCompare(b.k)); };
   const porDia = dias.map(d => ({ d, evs: eventos(d), hoy: sameDay(ahora, d) }));
   const ev = e => { if (e.man) return X.EV.bloque(e.man, compacto); const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
-    const que = e.k === 'ret' ? (pend ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve';
-    return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}${R.q.get('ev') === `${r.id}:${e.k}` ? ' resaltado' : ''}" href="${href('reserva', r.id)}" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
-      <span class="ev-t">${hm(e.t)}</span><em>${que}</em><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; };
+    const ya = e.k === 'ret' && ['curso', 'vencida', 'devuelta'].includes(r.state);
+    const que = e.k === 'ret' ? (pend ? 'Retiro por aprobar' : ya ? 'Retirada' : 'Retira') : late ? 'Vencida' : pend ? 'Devolución por aprobar' : 'Devuelve';
+    return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}${ya ? ' ya' : ''}${R.q.get('ev') === `${r.id}:${e.k}` ? ' resaltado' : ''}" href="${href('reserva', r.id)}" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
+      <span class="ev-t">${hm(e.t)}</span><em>${compacto ? que.replace(' por aprobar', '').replace('Devolución', 'Devuelve').replace('Retiro', 'Retira') : que}</em><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; };
   const fila = h => {
     const fuera = (h + 1) * 60 <= OPEN || h * 60 >= CLOSE, ya = porDia.some(x => x.hoy) && h === hAhora;
     return `<div class="ag-row${fuera ? ' off' : ''}${ya ? ' now' : ''}" style="min-height:var(--hora, ${px}px)"><span class="ag-hr">${String(h).padStart(2, '0')}:00${ya ? `<b>ahora</b>` : ''}</span>
@@ -103,7 +106,7 @@ export function panelView() {
   const ag = `<section class="d-card ag-card" aria-label="Agenda del día"><header class="d-h"><h2>Agenda · ${esHoy ? 'hoy' : DIA3[dia.getDay()]}, ${dia.getDate()} de ${MESES[dia.getMonth()]}</h2>
       <span class="d-nav"><a class="icon" href="${mv(-1)}" aria-label="Día anterior">‹</a><a class="icon txt${esHoy ? ' on' : ''}" href="${href('panel')}">Hoy</a><a class="icon" href="${mv(1)}" aria-label="Día siguiente">›</a></span></header>
     <div class="d-b ag-scroll cv-fit">${agenda([dia])}</div>
-    <footer class="d-f"><span><i class="k ret"></i>Retiro <i class="k dev"></i>Devolución <i class="k late"></i>Vencida</span><a href="${href('calendario', null, { vista: 'semana', fecha: isoDia(dia) })}">Ver la semana →</a></footer></section>`;
+    <footer class="d-f">${leyenda()}<a href="${href('calendario', null, { vista: 'semana', fecha: isoDia(dia) })}">Ver la semana →</a></footer></section>`;
 
   // --- cola de trabajo, con la acción principal a un clic ---
   const colas = [['revision', 'Por aprobar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
@@ -156,7 +159,7 @@ export function panelView() {
   const sug = S().users.filter(u => sugerencia(u)).length;
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
   const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
-    <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
+    <span class="pg-act"><button class="btn sm" data-nueva-reserva>Nueva reserva</button>${!isN() ? `<button class="btn-3 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
   // Ajustes avanzados: las reglas de la bodega, con sus valores; «Cambiar» lleva el candado de lo que viene (base.js)
   const regla = (t, v, ayuda) => `<div class="av-r"><div><b>${t}</b><small>${ayuda}</small></div><span class="av-v">${v}</span><button class="btn-3 sm" data-completa="Cambiar las reglas de la bodega" data-completa-d="La demostración trabaja con los valores que ves.">Cambiar</button></div>`;
   const avanzados = `<details class="avanzados"><summary>Ajustes avanzados de la bodega</summary><div class="av-b">
