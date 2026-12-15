@@ -141,18 +141,24 @@ export function articuloView(id) {
   // Tocar un día abre ese día en el calendario de la bodega
   const disp = calendario(it, X, { semanas: 4, celda: d => ({ etiqueta: 'a', attrs: `href="${href('calendario', null, { vista: 'dia', fecha: isoDia(d) })}"` }) });
   const unidades = (it.units || []);
+  const AHORA = { libre: 'En la bodega', prestada: 'Prestada', mant: 'En mantenimiento', danada: 'Dañada' };
+  const ahoraDe = u => u.state !== 'ok' ? u.state : ocu.get(u.code) && ['curso', 'vencida'].includes(ocu.get(u.code).state) ? 'prestada' : 'libre';
+  const aqui = v => unidades.length ? href('articulo', id, v ? { u_ahora: v } : {}) : '';
   const dU = { id: 'art-unidades', pref: 'u_', titulo: `Unidades de ${it.name}`, archivo: `unidades-${id}`, filas: unidades, clave: u => u.code, tam: 10, orden: 'codigo', placeholder: 'Buscar una unidad', buscar: u => `${u.code} ${u.serial || ''}`,
     cols: [{ k: 'codigo', t: 'Código', fija: true, v: u => `<span class="mono"><b>${esc(u.code)}</b></span>`, s: u => u.code },
       { k: 'estado', t: 'Estado', v: u => `<select data-adm-change="ustate" data-id="${esc(it.id)}" data-code="${esc(u.code)}" aria-label="Estado de ${esc(u.code)}">${Object.entries(ESTADO_U).map(([k, v]) => `<option value="${k}" ${u.state === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`, s: u => u.state, x: u => ESTADO_U[u.state] },
       { k: 'donde', t: 'Dónde está', v: u => { const r = ocu.get(u.code); return r ? `<a href="${href('reserva', r.id)}">${esc(X.user(r.userId).name)}</a> <small>${r.code} · vuelve ${X.when(r.to)}</small>` : 'En la bodega'; }, s: u => (ocu.get(u.code) ? 1 : 0), x: u => { const r = ocu.get(u.code); return r ? `${X.user(r.userId).name} (${r.code})` : 'En la bodega'; } },
       { k: 'serie', t: 'N.º de serie', v: u => (u.serial ? `<span class="mono">${esc(u.serial)}</span>` : '—'), s: u => u.serial || '' }],
-    facets: [{ k: 'estado', t: 'Estado', f: u => u.state, opts: () => Object.entries(ESTADO_U).map(([v, t]) => ({ v, t })) }] };
+    // «Ahora» une el estado de la unidad y dónde está: las cifras de arriba filtran esta tabla aquí mismo (u_ahora=…)
+    facets: [{ k: 'ahora', t: 'Ahora', f: ahoraDe, opts: () => Object.entries(AHORA).map(([v, t]) => ({ v, t })) }, { k: 'estado', t: 'Estado', f: u => u.state, opts: () => Object.entries(ESTADO_U).map(([v, t]) => ({ v, t })) }],
+    vacioFiltro: 'Ninguna unidad así', vacio: 'Este artículo no tiene unidades con código.' };
   const dR = { id: 'art-reservas', pref: 'r_', titulo: `Reservas de ${it.name}`, archivo: `reservas-${id}`, filas: mias, clave: r => r.id, href: r => href('reserva', r.id), tam: 8, orden: '-retiro', placeholder: 'Buscar una reserva', vacio: 'Nadie lo ha reservado todavía.', buscar: r => `${r.code} ${X.user(r.userId).name}`,
     cols: [{ k: 'codigo', t: 'Reserva', fija: true, v: r => `<a class="mono" href="${href('reserva', r.id)}">${r.code}</a>`, s: r => r.code }, { k: 'estado', t: 'Estado', v: r => X.tag(r.state), s: r => r.state, x: r => X.STATES[r.state][0] },
       { k: 'persona', t: 'Persona', v: r => `<a href="${href('cuenta', r.userId)}">${esc(X.user(r.userId).name)}</a>`, s: r => X.user(r.userId).name }, { k: 'retiro', t: 'Retiro', v: r => X.when(r.from), s: r => r.from, x: r => `${isoDia(new Date(r.from))} ${X.hm(r.from)}` },
       { k: 'devolucion', t: 'Devolución', v: r => X.when(r.to), s: r => r.to, x: r => `${isoDia(new Date(r.to))} ${X.hm(r.to)}` }, { k: 'cant', t: 'Cantidad', num: true, v: r => (r.lines.find(l => l.itemId === id)?.qty || 1), s: r => r.lines.find(l => l.itemId === id)?.qty || 1 }],
     facets: [{ k: 'estado', t: 'Estado', f: r => r.state, opts: () => Object.entries(X.STATES).map(([v, t]) => ({ v, t: t[0] })) }] };
-  const total = c.total, kp = `<div class="mini-kpis">${mk(it.type === 'espacio' ? 'Cupos' : 'Unidades', total, '')}${it.type === 'espacio' ? '' : mk('Libres ahora', c.libres ?? 0, '')}${mk('Prestadas ahora', c.calle, href('unidades', null, { articulo: id, estado: 'prestada' }))}${mk('En mantenimiento', c.mant, href('unidades', null, { articulo: id, estado: 'mant' }), c.mant ? 'alert' : '')}${mk('Dañadas', c.dan, href('unidades', null, { articulo: id, estado: 'danada' }))}${mk('Reservas', mias.length, href('reservas', null, { articulo: id }))}</div>`;
+  // Cada cifra filtra la tabla de unidades de esta misma página; «Reservas» lleva a sus reservas
+  const total = c.total, kp = `<div class="mini-kpis">${mk(it.type === 'espacio' ? 'Cupos' : 'Unidades', total, aqui(''))}${it.type === 'espacio' ? '' : mk('En la bodega', unidades.length ? unidades.filter(u => ahoraDe(u) === 'libre').length : c.libres ?? 0, aqui('libre'))}${mk('Prestadas ahora', c.calle, aqui('prestada'))}${mk('En mantenimiento', c.mant, aqui('mant'), c.mant ? 'alert' : '')}${mk('Dañadas', c.dan, aqui('danada'))}${mk('Reservas', mias.length, href('reservas', null, { articulo: id }))}</div>`;
   const cats = CAT.categorias, estaEdit = true;
   const qty = it.type === 'cantidad' ? `<div class="stepper"><button data-adm="qty" data-id="${esc(it.id)}" data-d="-1" aria-label="Uno menos" ${it.qty <= 0 ? 'disabled' : ''}>−</button><b>${it.qty}</b><button data-adm="qty" data-id="${esc(it.id)}" data-d="1" aria-label="Uno más">+</button><span>en total</span></div>` : '';
   const form = `<form class="fm" data-adm-form="inv-edit" data-id="${esc(it.id)}"><label>Nombre<input name="name" value="${esc(it.name)}" required></label><label>Área<input name="area" value="${esc(it.area)}"></label>
@@ -254,3 +260,7 @@ export function avisosView(propios) {
   const nota = X.isN() ? 'Con cuentas reales estos avisos todavía no salen solos: aquí ves lo que cada persona recibiría y puedes mandarlo por WhatsApp con un clic.' : 'Es una demostración: los correos no salen de verdad. Aquí ves exactamente lo que recibiría cada persona, y puedes mandarlo por WhatsApp con un clic.';
   return cabeza(propios ? 'Mis avisos' : 'Avisos', nota, !propios && !X.isN() ? `<button class="btn-2" data-adm="sim-recordar">Simular: recordatorios del día</button><button class="btn-2" data-adm="sim-vence">Simular: una devolución vence</button>` : '') + `<div class="${sel ? 'mail-pv' : ''}"><div class="dt-main">${tabla(d)}</div>${vista}</div>`;
 }
+
+// Una cifra del artículo filtra su tabla de unidades, más abajo: se lleva la tabla a la vista
+document.addEventListener('click', e => { const a = e.target.closest('.mk[href*="u_ahora"], .mk[href^="#/articulo/"]'); if (!a) return;
+  setTimeout(() => document.querySelector('[data-tabla="art-unidades"], #art-unidades')?.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.motion === 'reducir' ? 'auto' : 'smooth' }), 60); });

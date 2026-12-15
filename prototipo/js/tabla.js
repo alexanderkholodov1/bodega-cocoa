@@ -97,7 +97,7 @@ export function tabla(d) {
     <label class="t-size">Filas por página<select data-t="tam" data-id="${d.id}">${[10, 25, 50, 100, 250].map(v => `<option ${v === n ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>`;
 
   const bulk = sel.size ? `<div class="t-bulk" role="status"><b>${plural(sel.size, 'seleccionada', 'seleccionadas')}</b>${(d.bulk || []).map((b, i) => `<button class="t-btn${b.peligro ? ' danger' : ''}" data-t="bulk" data-id="${d.id}" data-i="${i}">${esc(b.t)}</button>`).join('')}<button class="t-lnk" data-t="selclear" data-id="${d.id}">Quitar la selección</button></div>` : '';
-  return `<section class="t-box" aria-label="${esc(d.titulo)}">
+  return `<section class="t-box" data-tabla="${d.id}" aria-label="${esc(d.titulo)}">
     <div class="t-bar"><label class="t-search"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg><input type="search" name="tq-${d.id}" data-t="q" data-id="${d.id}" value="${esc(q || '')}" placeholder="${esc(d.placeholder || 'Buscar')}" autocomplete="off" aria-label="${esc(d.placeholder || 'Buscar')}"></label>
       ${filtros}${colsMenu}${exporta}<span class="t-grow"></span>${d.extra || ''}${d.primaria || ''}</div>
     ${chips.length ? `<div class="t-chips" aria-label="Filtros activos">${chips.join('')}<button class="t-lnk" data-t="limpiar" data-id="${d.id}">Quitar todos</button></div>` : ''}${bulk}

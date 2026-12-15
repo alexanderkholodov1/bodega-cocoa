@@ -31,7 +31,17 @@ En la demo se guarda con el resto del estado en `localStorage`. Con cuentas real
 - `nube.guardarInventario(inv, { v })` va en una transacción: si otra persona de la bodega guardó antes, avisa («ya ves lo último: repite tu cambio») y vuelve a lo que hay en Firebase. Las fotos ya subidas no se reescriben.
 - Reglas probadas con `npm run probar-reglas` (33 casos); falta desplegarlas al proyecto real.
 
+- **Página de un artículo** (`#/articulo/ID`): arriba, las cifras Unidades, En la bodega, Prestadas ahora, En
+  mantenimiento, Dañadas y Reservas. Las cinco primeras filtran ahí mismo la tabla de unidades (`u_ahora=libre|prestada|mant|danada`),
+  se marcan al elegirlas y llevan la tabla a la vista; «Reservas» abre la lista de sus reservas. La tabla tiene el
+  filtro «Ahora» (el estado de la unidad y dónde está). Si no queda ninguna, dice «Ninguna unidad así» y qué se filtró.
+  Debajo, la disponibilidad de cuatro semanas (el calendario compartido con la ficha del catálogo).
+- **Columna fija de las tablas:** su encabezado es opaco y queda encima al desplazar, en todas las tablas.
+
 ## Verificación
+
+- En un Oculus, tocar «Prestadas ahora» deja la dirección con `u_ahora=prestada`, marca la cifra y filtra la tabla;
+  «Dañadas» sin unidades dañadas dice «Ninguna unidad así · Ahora: Dañada».
 
 - Abrir «Sony FX3», marcar FX3-01 en mantenimiento: aparece el aviso con BC-2603 y «Reasignar» la pasa a FX3-02.
 - Agregar una unidad con un código que ya existe: el error lo dice y no se duplica.
