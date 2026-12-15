@@ -7,9 +7,15 @@
 
 ## Comportamiento
 
-- Arriba, «Volver», la fecha y hora de retiro y de devolución (horas de 08:30 a 17:20) y el buscador; debajo, la misma
-  elección escrita en palabras («Retiro jueves 3 de diciembre de 2026, 09:00 · devolución…»), en formato de 24 horas
-  (en el teléfono se omite: los campos ya lo dicen).
+- Arriba, «Volver», un solo control **«Retiro y devolución»** que muestra las dos fechas con su hora («mañana · 09:00 |
+  jue 17 dic · 17:00») y el buscador. El control abre el **calendario de rango** (`abrirFechas()` y `mesRango()` en
+  `disponibilidad.js`): un mes de lunes a domingo; el primer toque elige el día de retiro y el segundo el de devolución
+  (el mismo día vale; un día anterior al retiro empieza de nuevo), y los días entre ambos se marcan. Solo se pueden
+  elegir los días de lunes a viernes desde 2 horas después de ahora, hasta 30 días y hasta el fin del semestre; los
+  demás quedan apagados y dicen por qué. Con algo en «Mi reserva», un día en que algo no está libre lleva una barra roja
+  (y lo dice su etiqueta). Las horas se eligen de 08:30 a 17:20 cada 10 minutos (la devolución, a cualquier hora si la
+  reserva solo lleva computadoras de laboratorio). La ventana dice el error de las fechas, o lo que no alcanza en ellas,
+  antes de «Usar estas fechas»; nada cambia hasta pulsarlo. Con el teclado: flechas, Inicio, Fin, RePág y AvPág.
 - **Dos pestañas: Equipos y Espacios**, cada una con su total. Los espacios ya no son una categoría más.
 - **Filtros a la izquierda**, con el número de artículos de cada opción según la búsqueda y la casilla de abajo:
   - en Equipos, las categorías del catálogo de la bodega («Todas» primero; la categoría interna «Default» se muestra

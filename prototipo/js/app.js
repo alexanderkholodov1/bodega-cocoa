@@ -18,6 +18,7 @@ import * as EV from './eventos.js';
 import * as G from './graficas.js';
 import * as RP from './reportes.js';
 import { historial } from './historial-demo.js';
+import { mesRango, isoDia } from './disponibilidad.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -282,7 +283,7 @@ function receipt(r, compact = false) {
     + r.spaces.map(s => { const it = item(s.itemId); return `<tr><td>${esc(it.name)}</td><td class="code">${s.pcs.length ? s.pcs.join(', ') : 'Espacio'}</td></tr>`; }).join('');
   return `<article class="receipt${compact ? ' compact' : ''}" aria-label="Comprobante ${r.code}">
     <header><span>${B.receiptLogo ? `<img class="rlogo" src="${B.receiptLogo}" alt="USFQ" width="76" height="24"> Bodega COCOA` : esc(B.receiptHead)}</span><b class="code rc">${r.code}</b></header>
-    <dl><div><dt>Quién</dt><dd>${esc(u.name)}</dd></div><div><dt>Para qué</dt><dd>${esc(r.motivo)}</dd></div>
+    <dl><div><dt>Quién</dt><dd>${esc(u.name)}</dd></div>${r.motivo ? `<div><dt>Para qué</dt><dd>${esc(r.motivo)}</dd></div>` : ''}
     <div><dt>Retiro</dt><dd>${dayLong(r.from)}, ${hm(r.from)}</dd></div><div><dt>Devolución</dt><dd>${dayLong(r.to)}, ${hm(r.to)}</dd></div></dl>
     <table><thead><tr><th>Artículo</th><th>Unidades</th></tr></thead><tbody>${rows}</tbody></table>
     <footer><div class="sign"><span>Sello de la bodega</span></div><div class="sign"><span>Firma de ${esc(u.name.split(' ')[0])}</span></div>
@@ -290,9 +291,11 @@ function receipt(r, compact = false) {
 }
 
 // ---------- demo: estudiante ----------
-const TIMES = (() => { const out = []; for (let m = 8 * 60 + 30; m <= 17 * 60 + 20; m += 10) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`); return out; })();
+// Las horas que se pueden elegir: el horario de la bodega cada 10 minutos; las computadoras de laboratorio se devuelven
+// a cualquier hora (TODO_EL_DIA)
+const horas = (desde, hasta) => { const out = []; for (let m = desde; m <= hasta; m += 10) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`); return out; };
+const TIMES = horas(8 * 60 + 30, 17 * 60 + 20), TODO_EL_DIA = horas(0, 23 * 60 + 50);
 const dateIn = t => iso(new Date(t));
-const timeSel = (name, t) => `<select name="${name}" aria-label="Hora">${TIMES.map(x => `<option ${x === hm(t) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 // enviada: la reserva recién creada en Firebase, hasta que el listener la traiga a S.res
 let sent = null, enviada = null, errors = {};
 // ---------- catálogo: pestañas Equipos y Espacios, filtros con conteos, 24 a la vez ----------
@@ -339,7 +342,8 @@ function studentView() {
   if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
-      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div></div></div>`; }
+      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div>
+      ${qrAprobar(r)}</div></div>`; }
   const d = catalogoDatos(), { f } = d, list = d.lista.slice(0, f.n);
   const inCart = id => c.lines.find(l => l.itemId === id);
   const cards = list.map(it => {
@@ -350,8 +354,8 @@ function studentView() {
       const pcsT = it.pcs ? pcsTaken(it, c.from, c.to) : null;
       const freePcs = it.pcs ? it.pcs.length - pcsT.size : 0;
       return `<article class="card${it.who === 'profesores' ? ' prof' : ''}">${photo(it)}<div class="card-b">${it.who === 'profesores' ? '<span class="solo-prof">Solo profesores</span>' : ''}<h4>${esc(it.name)}</h4>
-        <p class="who">${it.who === 'profesores' ? 'Lo reservan los profesores' : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
-        <p class="avail">${it.pcs ? `${squares(freePcs, 16)}<span>${freePcs} de 16 computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
+        <p class="who">${it.who === 'profesores' ? 'Lo reservan los profesores' : it.pcs && who.role !== 'profesor' ? esc(topePcsTxt(it)) : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
+        <p class="avail">${it.pcs ? `${squares(freePcs, it.pcs.length)}<span>${freePcs} de ${it.pcs.length} computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
         ${prof ? `<p class="hint">Lo reservan los profesores. Si lo necesitas para una clase, pídeselo a tu profesor.</p>`
           : line ? `<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
           : taken ? `<button class="btn-2" data-act="later">Ver otras fechas</button>`
@@ -360,7 +364,7 @@ function studentView() {
     const total = usable(it), free = freeCount(it, c.from, c.to);
     return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4><p class="who">${esc(it.area)}${it.type === 'kit' ? ' · kit' : ''}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
       <p class="avail">${free ? `${squares(free, total)}<span>${free} de ${total} libres</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
-      ${line ? `<div class="stepper"><button data-act="dec" data-id="${it.id}" aria-label="Uno menos">−</button><b>${line.qty}</b><button data-act="inc" data-id="${it.id}" aria-label="Uno más" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
+      ${line ? `<div class="stepper"><button name="dec-c-${esc(it.id)}" data-act="dec" data-id="${it.id}" aria-label="Uno menos de ${esc(it.name)}">−</button><b>${line.qty}</b><button name="inc-c-${esc(it.id)}" data-act="inc" data-id="${it.id}" aria-label="Uno más de ${esc(it.name)}" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
       ${!N && it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
   }).join('');
@@ -372,56 +376,95 @@ function studentView() {
   const pie = d.lista.length ? `<div class="cat-pie"><p class="small">Mostrando ${list.length.toLocaleString('es-EC')} de ${d.lista.length.toLocaleString('es-EC')}</p>${quedan ? `<button class="btn-3" data-act="mas">Ver ${Math.min(quedan, POR_PAGINA)} más</button>` : ''}</div>` : '';
   const nActivos = (f.cat || f.quien ? 1 : 0) + (f.libres ? 1 : 0);
   return `<div class="shop"><div class="cat">
-    <div class="when"><label>Retiro<span><input type="date" name="fromD" value="${dateIn(c.from)}">${timeSel('fromT', c.from)}</span></label>
-      <label>Devolución<span><input type="date" name="toD" value="${dateIn(c.to)}">${timeSel('toT', c.to)}</span></label>
+    <div class="when"><div class="rango-c"><span class="rango-l" id="rango-l">Retiro y devolución</span>
+      <button type="button" class="rango-b" name="fechas" data-act="fechas" aria-haspopup="dialog" aria-labelledby="rango-l rango-t"><span id="rango-t" class="sr">Retiro ${dayLong(c.from)}, ${hm(c.from)}; devolución ${dayLong(c.to)}, ${hm(c.to)}. Cambiar las fechas</span>
+        <span class="rango-p" aria-hidden="true"><small>Retiro</small><b>${day(c.from)} · ${hm(c.from)}</b></span><span class="rango-p" aria-hidden="true"><small>Devolución</small><b>${day(c.to)} · ${hm(c.to)}</b></span></button></div>
       <label class="search">Buscar<input type="search" name="q" value="${esc(f.texto)}" placeholder="${f.vista === 'espacios' ? 'Estudio, laboratorio, aula…' : 'Cámara, micrófono, lente…'}"></label></div>
-    <p class="small when-read">Retiro ${dayLong(c.from)}, ${hm(c.from)} · devolución ${dayLong(c.to)}, ${hm(c.to)}</p>
     ${errors.dates ? `<p class="err" role="alert">${errors.dates}</p>` : ''}
     <nav class="cat-tabs" aria-label="Qué buscas"><a href="${Rt.href('catalogo')}" ${f.vista === 'equipos' ? 'aria-current="page"' : ''}>Equipos <span>${d.totales.equipos.toLocaleString('es-EC')}</span></a><a href="${Rt.href('catalogo', null, { vista: 'espacios' })}" ${f.vista === 'espacios' ? 'aria-current="page"' : ''}>Espacios <span>${d.totales.espacios}</span></a></nav>
     <div class="cat-cuerpo"><aside class="filtros" aria-label="Filtros del catálogo">${filtrosView(d)}</aside>
     <div class="cat-lista"><div class="cat-barra"><button class="btn-3 sm f-abrir" data-act="filtros" aria-haspopup="dialog">Filtros${nActivos ? ` (${nActivos})` : ''}</button>
       ${f.vista === 'espacios' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
-    ${cards ? `<div class="grid">${cards}</div>${pie}` : vacio}</div></div></div>
+    ${cards ? `<div class="grid">${cards}</div>${pie}` : vacio}</div></div>${barraEnvio()}</div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
 
-function cartView() {
-  const c = S.cart;
-  if (!c.lines.length) return `<h3>Mi reserva</h3><p class="empty-s">Todavía no añadiste nada. Elige del catálogo; todo va en una sola reserva.</p>`;
-  const lines = c.lines.map(l => { const it = item(l.itemId);
-    if (it.type === 'espacio') {
-      const taken = it.pcs ? pcsTaken(it, c.from, c.to) : null;
-      return `<li><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
-        ${it.pcs ? `<p class="small">Elige las computadoras exactas:</p><div class="pcs">${it.pcs.map(p => `<button class="code" data-act="pc" data-id="${p}" aria-pressed="${l.pcs.includes(p)}" ${taken.has(p) ? 'disabled title="Ocupada"' : ''}>${p.slice(3)}</button>`).join('')}</div>
-        ${errors.pcs ? `<p class="err">${errors.pcs}</p>` : ''}` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}</li>`; }
-    const free = freeCount(it, c.from, c.to), short = l.qty > free;
-    return `<li class="${short ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><span class="code">× ${l.qty}</span><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
-      ${short ? `<p class="err" role="alert">${free ? `Solo quedan ${free} para estas fechas.` : 'Mientras armabas tu reserva, otra persona apartó la última unidad para estas fechas.'} Quítala o cambia las fechas; lo demás sigue guardado.</p>` : ''}</li>`;
-  }).join('');
-  return `<h3>Mi reserva</h3><p class="small">Retiro ${when(c.from)} · devolución ${when(c.to)}</p><ul class="lines">${lines}</ul>
-    <label>Motivo<input name="motivo" value="${esc(c.motivo)}" placeholder="Para qué la usas: clase, tesis, producción" ${errors.motivo ? 'aria-invalid="true"' : ''}></label>
-    ${errors.motivo ? `<p class="err">${errors.motivo}</p>` : ''}
-    <label>Nota <small>opcional</small><textarea name="nota" rows="2" placeholder="Quién retira, para qué producción…">${esc(c.nota)}</textarea></label>
-    <button class="btn wide" data-act="send" ${busy ? 'disabled' : ''}>${busy ? 'Enviando…' : 'Enviar reserva'}</button>
-    <p class="small">La bodega la revisa. Puedes cancelarla hasta una hora antes del retiro.</p>`;
+// Cuántas computadoras de un espacio elige esta cuenta: el profesor, las que quiera o el espacio completo; el estudiante,
+// las que diga el espacio (maxPcsEstudiante, 1 si no lo dice)
+const topePcs = (it, u = me()) => u.role === 'profesor' ? Infinity : Math.max(1, it.maxPcsEstudiante ?? 1);
+const topePcsTxt = it => { const n = topePcs(it, { role: 'estudiante' }); return n === 1 ? 'Una computadora por estudiante' : `Hasta ${n} computadoras por estudiante`; };
+const soloProf = it => it.who === 'profesores' && me().role !== 'profesor';
+
+// El QR del comprobante: la bodega lo escanea y aprueba la reserva ahí mismo. Llega en la versión completa (candado).
+// Lo usa también paginas.js (Mis reservas y la página de la reserva) por X.qrAprobar.
+const qrAprobar = r => `<figure class="qr-recibo"><div class="candado qr-c"><img class="qr-futuro" src="img/qr-autor.svg" alt="Código QR de la reserva ${esc(r.code)}" width="140" height="140"></div>
+  <figcaption><b>¿Vas en persona?</b><span>Muestra este código en la bodega: lo escanean y aprueban tu reserva ahí mismo.</span><button type="button" class="btn-3 sm" data-completa="Aprobar con el QR del comprobante">Cómo se usa</button></figcaption></figure>`;
+
+// Quitar de «Mi reserva» (con × o bajando a 0) se deshace desde el aviso: la línea vuelve a su lugar, con su cantidad
+function quitarLinea(l) {
+  const c = S.cart, i = c.lines.indexOf(l); c.lines.splice(i, 1); delete errors.envio; save(); update();
+  BA.aviso(`Quitaste ${item(l.itemId).name} de tu reserva.`, () => { S.cart.lines.splice(Math.min(i, S.cart.lines.length), 0, l); save(); update(); });
+}
+// La barra de enviar en el celular: va al final del catálogo y se queda abajo mientras se recorre
+function barraEnvio() {
+  const n = S.cart.lines.length; if (!n) return '';
+  return `<div class="envio-barra">${errors.envio ? `<p class="err" role="alert">${esc(errors.envio)}</p>` : ''}<a href="#mi-reserva" data-act="ver-reserva">Mi reserva · ${n} ${n === 1 ? 'artículo' : 'artículos'}</a><button class="btn" data-act="send" ${busy ? 'disabled' : ''}>${busy ? 'Enviando…' : 'Enviar reserva'}</button></div>`;
 }
 
+function cartView() {
+  const c = S.cart, u = me();
+  if (!c.lines.length) return `<h3>Mi reserva</h3><p class="empty-s">Todavía no añadiste nada. Elige del catálogo; todo va en una sola reserva.</p>`;
+  const lines = c.lines.map(l => { const it = item(l.itemId), errE = errors.esp?.[it.id];
+    if (it.type === 'espacio') {
+      const taken = it.pcs ? pcsTaken(it, c.from, c.to) : null, tope = it.pcs ? topePcs(it, u) : 0;
+      const libres = it.pcs ? it.pcs.filter(p => !taken.has(p)) : [], todas = it.pcs && libres.length && libres.every(p => l.pcs.includes(p));
+      return `<li class="${errE ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
+        ${soloProf(it) ? '' : it.pcs ? `<p class="small">${tope === Infinity ? 'Elige las computadoras, o todo el espacio:' : tope === 1 ? 'Elige la computadora que vas a usar (una por estudiante):' : `Elige hasta ${tope} computadoras:`}</p>
+          <div class="pcs" role="group" aria-label="Computadoras de ${esc(it.name)}">${it.pcs.map(p => `<button class="code" name="pc-${esc(it.id)}-${p}" data-act="pc" data-sp="${it.id}" data-id="${p}" aria-pressed="${l.pcs.includes(p)}" aria-label="Computadora ${p}${taken.has(p) ? ', ocupada' : ''}" ${taken.has(p) ? 'disabled title="Ocupada"' : ''}>${p.slice(3)}</button>`).join('')}</div>
+          ${tope === Infinity && libres.length ? `<div class="grupo"><button class="btn-3 sm" name="pcs-todas-${esc(it.id)}" data-act="pcs-todas" data-sp="${it.id}">${todas ? 'Quitar todas' : 'Todo el espacio'}</button></div>` : ''}` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}
+        ${errE ? `<p class="err" role="alert">${esc(errE)}</p>` : ''}</li>`; }
+    const free = freeCount(it, c.from, c.to), short = l.qty > free;
+    return `<li class="${short ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
+      <div class="l-q"><span class="stepper sm"><button name="dec-r-${esc(it.id)}" data-act="dec" data-id="${it.id}" aria-label="Uno menos de ${esc(it.name)}">−</button><b aria-label="${l.qty} en tu reserva">${l.qty}</b><button name="inc-r-${esc(it.id)}" data-act="inc" data-id="${it.id}" aria-label="Uno más de ${esc(it.name)}" ${l.qty >= free ? 'disabled' : ''}>+</button></span>
+        <span class="small">${short ? '' : l.qty >= free ? `Son ${free === 1 ? 'la única libre' : `las ${free} libres`} en tus fechas` : `de ${free} libres en tus fechas`}</span></div>
+      ${short ? `<p class="err" role="alert">${free ? `Solo quedan ${free} para estas fechas.` : 'Mientras armabas tu reserva, otra persona apartó la última unidad para estas fechas.'} Baja la cantidad, quítala o cambia las fechas; lo demás sigue guardado.</p>` : ''}</li>`;
+  }).join('');
+  return `<h3 id="mi-reserva" tabindex="-1">Mi reserva</h3><p class="small">Retiro ${when(c.from)} · devolución ${when(c.to)} <button type="button" class="link" data-act="fechas">Cambiar</button></p><ul class="lines">${lines}</ul>
+    <label>Motivo <small>opcional</small><input name="motivo" value="${esc(c.motivo)}" placeholder="Para qué la usas: clase, tesis, producción"></label>
+    <label>Nota <small>opcional</small><textarea name="nota" rows="2" placeholder="Quién retira, para qué producción…">${esc(c.nota)}</textarea></label>
+    <div class="cart-pie">${errors.envio ? `<p class="err" role="alert">${esc(errors.envio)}</p>` : ''}<button class="btn wide" data-act="send" ${busy ? 'disabled' : ''}>${busy ? 'Enviando…' : 'Enviar reserva'}</button>
+    <p class="small">La bodega la revisa. Puedes cancelarla hasta una hora antes del retiro.</p></div>`;
+}
+
+// Lo que impide unas fechas (o '' si sirven): lo usan validate() y el calendario de rango
+const habil = d => d.getDay() !== 0 && d.getDay() !== 6;
+const soloLab = (lines = S.cart.lines) => lines.length > 0 && lines.every(l => item(l.itemId).anyReturn);
+function errorFechas(from, to, lines = S.cart.lines) {
+  const now = Date.now(), d1 = new Date(from), d2 = new Date(to), lab = soloLab(lines);
+  const enHorario = d => { const m = d.getHours() * 60 + d.getMinutes(); return m >= 8 * 60 + 30 && m <= 17 * 60 + 20; };
+  if (from < now + 2 * 36e5) return 'El retiro debe ser al menos 2 horas después de enviar la reserva, para que la bodega la apruebe y la prepare.';
+  if (from > now + 30 * 864e5) return 'Puedes reservar hasta 30 días antes del retiro.';
+  if (to <= from) return 'La devolución debe ser después del retiro.';
+  if (!habil(d1) || !enHorario(d1) || (!lab && (!habil(d2) || !enHorario(d2)))) return 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
+  const e = EV.cierreEn(from) || (!lab && EV.cierreEn(to));
+  if (e) return `La bodega está cerrada ${day(e.desde)} de ${hm(e.desde)} a ${hm(e.hasta)} (${e.titulo}). Elige otra hora de retiro o devolución.`;
+  if (dateIn(to) > FIN_SEMESTRE) return `El préstamo puede durar como máximo hasta el último día del semestre, el ${dayLong(new Date(`${FIN_SEMESTRE}T12:00`)).replace(/^\S+ /, '').replace(/ de \d{4}$/, '')}.`;
+  return '';
+}
+
+// El motivo es opcional (decisión del cliente del 15 de diciembre). Todo lo que impide enviar se dice junto a su campo y,
+// resumido, junto al botón de enviar: nunca un envío que no hace nada.
 function validate() {
-  const c = S.cart; errors = {};
-  const now = Date.now(), d1 = new Date(c.from), d2 = new Date(c.to);
-  const wk = d => d.getDay() !== 0 && d.getDay() !== 6;
-  const onlyLab = c.lines.length && c.lines.every(l => item(l.itemId).anyReturn);
-  if (c.from < now + 2 * 36e5) errors.dates = 'El retiro debe ser al menos 2 horas después de enviar la reserva, para que la bodega la apruebe y la prepare.';
-  else if (c.from > now + 30 * 864e5) errors.dates = 'Puedes reservar hasta 30 días antes del retiro.';
-  else if (c.to <= c.from) errors.dates = 'La devolución debe ser después del retiro.';
-  else if (!wk(d1) || (!wk(d2) && !onlyLab)) errors.dates = 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
-  else if (EV.cierreEn(c.from) || EV.cierreEn(c.to)) { const e = EV.cierreEn(c.from) || EV.cierreEn(c.to); errors.dates = `La bodega está cerrada ${day(e.desde)} de ${hm(e.desde)} a ${hm(e.hasta)} (${e.titulo}). Elige otra hora de retiro o devolución.`; }
-  else if (dateIn(c.to) > FIN_SEMESTRE) errors.dates = 'El préstamo puede durar como máximo hasta el último día del semestre, el 18 de diciembre.';
-  if (!c.motivo.trim()) errors.motivo = 'Cuéntale a la bodega para qué la usas; ayuda a aprobarla rápido.';
-  const lab = c.lines.find(l => item(l.itemId).pcs);
-  if (lab && !lab.pcs.length) errors.pcs = 'Elige al menos una computadora: el laboratorio se reserva con la computadora exacta.';
-  const short = c.lines.some(l => item(l.itemId).type !== 'espacio' && l.qty > freeCount(item(l.itemId), c.from, c.to));
-  return !Object.keys(errors).length && !short;
+  const c = S.cart, u = me(); errors = { esp: {} };
+  const fechas = errorFechas(c.from, c.to); if (fechas) errors.dates = fechas;
+  for (const l of c.lines) { const it = item(l.itemId); if (it.type !== 'espacio') continue;
+    if (soloProf(it)) errors.esp[it.id] = `${it.name} lo reservan los profesores. Quítalo para enviar; si lo necesitas para una clase, pídeselo a tu profesor.`;
+    else if (it.pcs && !l.pcs.length) errors.esp[it.id] = topePcs(it, u) === 1 ? 'Elige la computadora que vas a usar: el espacio se reserva con la computadora exacta.' : 'Elige al menos una computadora: el espacio se reserva con la computadora exacta.';
+    else if (it.pcs && l.pcs.length > topePcs(it, u)) errors.esp[it.id] = `Como estudiante reservas ${topePcsTxt(it).toLowerCase().replace(' por estudiante', '')} en ${it.name}. Deja ${topePcs(it, u) === 1 ? 'solo una' : `hasta ${topePcs(it, u)}`}.`; }
+  const short = c.lines.find(l => item(l.itemId).type !== 'espacio' && l.qty > freeCount(item(l.itemId), c.from, c.to));
+  const primero = errors.dates || Object.values(errors.esp)[0] || (short && `No quedan suficientes de ${item(short.itemId).name} para tus fechas.`);
+  if (primero) errors.envio = `No se envió: ${primero}`;
+  return !primero;
 }
 
 function send(checked) {
@@ -437,6 +480,92 @@ function send(checked) {
   }
   S.res.unshift(r); S.cart = { ...c, lines: [], motivo: '', nota: '' }; S.rival = false; sent = id; A.avisos.nueva(r); save();
 }
+
+// ---------- fechas: el calendario de rango ----------
+// Se abre desde la barra de fechas del catálogo. Primer toque: el día de retiro; segundo: el de devolución (el mismo día
+// vale). Las horas van de 08:30 a 17:20 cada 10 minutos (la devolución, a cualquier hora si solo llevas computadoras de
+// laboratorio). Con algo en «Mi reserva», cada día dice si todo está libre. Nada cambia hasta «Usar estas fechas».
+let RG = null;
+const medianoche = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
+const conHora = (dia, h) => { const d = new Date(dia), [hh, mm] = h.split(':').map(Number); d.setHours(hh, mm, 0, 0); return +d; };
+function abrirFechas() {
+  const c = S.cart;
+  RG = { a: medianoche(c.from), b: medianoche(c.to), ta: hm(c.from), tb: hm(c.to), paso: 'retiro', foco: medianoche(c.from) };
+  RG.mes = new Date(new Date(RG.a).getFullYear(), new Date(RG.a).getMonth(), 1);
+  let d = $('#fechas'); if (!d) { d = document.createElement('dialog'); d.id = 'fechas'; d.className = 'ventana'; d.setAttribute('aria-labelledby', 'fechas-t'); d.innerHTML = '<div class="modal-in rango"></div>'; document.body.append(d); }
+  dibujarFechas(); BA.abrir(d); d.querySelector('.rg-d[tabindex="0"]')?.focus();
+}
+// Lo que se sabe de un día: si se puede elegir y, con algo en la reserva, si todo está libre
+function diaRango(d) {
+  const t = +d, hoy = medianoche(Date.now()), lab = soloLab(), fin = new Date(`${FIN_SEMESTRE}T00:00`).getTime();
+  const retiroOk = t >= hoy && habil(d) && conHora(t, '17:20') >= Date.now() + 2 * 36e5 && t <= Date.now() + 30 * 864e5 && t <= fin;
+  const devOk = RG.paso === 'devolucion' && t >= RG.a && t <= fin && (lab || habil(d));
+  if (!retiroOk && !devOk) return { ok: false, txt: t < hoy ? 'ya pasó' : !habil(d) ? 'la bodega no atiende' : t > fin ? 'después del fin del semestre' : 'fuera de plazo' };
+  const lines = S.cart.lines; if (!lines.length) return { ok: true, txt: 'se puede elegir' };
+  const f = conHora(t, '08:30'), h = conHora(t, '17:20');
+  const falta = lines.some(l => { const it = item(l.itemId);
+    if (it.type !== 'espacio') return freeCount(it, f, h) < l.qty;
+    return it.pcs ? l.pcs.some(p => pcsTaken(it, f, h).has(p)) || pcsTaken(it, f, h).size >= it.pcs.length : spaceTaken(it, f, h); });
+  return { ok: true, falta, txt: falta ? 'algo de tu reserva no está libre' : 'todo lo de tu reserva está libre' };
+}
+function dibujarFechas() {
+  const d = $('#fechas'); if (!d || !RG) return;
+  const desde = conHora(RG.a, RG.ta), hasta = conHora(RG.b, RG.tb), err = errorFechas(desde, hasta);
+  const horasDev = soloLab() ? TODO_EL_DIA : TIMES;
+  const sel = (name, lista, v, etiqueta) => `<label>${etiqueta}<select name="${name}">${lista.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
+  // lo que no alcanza en esas fechas, para decirlo antes de usarlas
+  const faltan = err ? [] : S.cart.lines.filter(l => item(l.itemId).type !== 'espacio' && freeCount(item(l.itemId), desde, hasta) < l.qty).map(l => `${item(l.itemId).name} (quedan ${freeCount(item(l.itemId), desde, hasta)})`);
+  const hoyMes = new Date(); hoyMes.setDate(1); hoyMes.setHours(0, 0, 0, 0);
+  // solo cambia el contenido: la ventana no vuelve a entrar con su movimiento en cada toque
+  d.firstElementChild.innerHTML = `
+    <header><h3 id="fechas-t">Fechas de tu reserva</h3><p class="small" aria-live="polite">${RG.paso === 'retiro' ? 'Toca el día de retiro.' : 'Ahora toca el día de devolución (o el mismo día).'}</p></header>
+    <div class="rg-nav"><button type="button" class="icon-btn" data-rg="ant" aria-label="Mes anterior" ${+RG.mes <= +hoyMes ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+      <b>${MESES_L[RG.mes.getMonth()].replace(/^./, x => x.toUpperCase())} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+    ${mesRango({ mes: RG.mes, desde: RG.a, hasta: RG.b, foco: RG.foco, dia: diaRango })}
+    <p class="leyenda rg-ley"><span><i class="rg-i-sel"></i>tus fechas</span>${S.cart.lines.length ? '<span><i class="rg-i-falta"></i>algo de tu reserva no está libre</span>' : ''}<span>De lunes a viernes, hasta el ${new Date(`${FIN_SEMESTRE}T12:00`).getDate()} de ${MESES_L[new Date(`${FIN_SEMESTRE}T12:00`).getMonth()]}, fin del semestre</span></p>
+    <div class="rg-horas">${sel('rg-ta', TIMES, RG.ta, `<span>Hora de retiro <small>${day(desde)}</small></span>`)}${sel('rg-tb', horasDev, RG.tb, `<span>Hora de devolución <small>${day(hasta)}</small></span>`)}</div>
+    ${err ? `<p class="err" role="alert">${esc(err)}</p>` : faltan.length ? `<p class="warn" role="status">En esas fechas no alcanza: ${esc(faltan.join(', '))}. Puedes usarlas y bajar la cantidad.</p>` : `<p class="small" role="status">Retiro ${when(desde)} · devolución ${when(hasta)}</p>`}
+    <div class="row grupo"><button type="button" class="btn" data-rg="ok" ${err ? 'disabled' : ''}>Usar estas fechas</button><button type="button" class="btn-3" data-rg="no">Cancelar</button></div>`;
+}
+function elegirDiaRango(t) {
+  if (RG.paso === 'retiro' || t < RG.a) { RG.a = RG.b = t; RG.paso = 'devolucion'; }
+  else { RG.b = t; RG.paso = 'retiro'; }
+  RG.foco = t;
+}
+function moverFoco(dias, mes = 0) {
+  const d = new Date(RG.foco); if (mes) d.setMonth(d.getMonth() + mes); else d.setDate(d.getDate() + dias);
+  RG.foco = +d; RG.mes = new Date(d.getFullYear(), d.getMonth(), 1); dibujarFechas();
+  $('#fechas .rg-d[tabindex="0"]')?.focus();
+}
+document.addEventListener('click', e => {
+  const dlg = e.target.closest('#fechas'); if (!dlg || !RG) return;
+  const dia = e.target.closest('[data-rg-dia]'), b = e.target.closest('[data-rg]');
+  if (dia) { if (dia.getAttribute('aria-disabled') === 'true') return; const [y, m, dd] = dia.dataset.rgDia.split('-').map(Number);
+    elegirDiaRango(+new Date(y, m - 1, dd)); dibujarFechas(); $(`#fechas [data-rg-dia="${dia.dataset.rgDia}"]`)?.focus(); return; }
+  if (!b) return;
+  const k = b.dataset.rg;
+  if (k === 'ant' || k === 'sig') { RG.mes = new Date(RG.mes.getFullYear(), RG.mes.getMonth() + (k === 'sig' ? 1 : -1), 1);
+    const enMes = [RG.a, RG.b].find(t => new Date(t).getMonth() === RG.mes.getMonth() && new Date(t).getFullYear() === RG.mes.getFullYear());
+    RG.foco = enMes ?? +RG.mes; dibujarFechas(); $(`#fechas [data-rg="${k}"]`)?.focus(); return; }
+  if (k === 'no') { BA.cerrar(dlg); RG = null; return; }
+  if (k === 'ok') { const desde = conHora(RG.a, RG.ta), hasta = conHora(RG.b, RG.tb); if (errorFechas(desde, hasta)) return;
+    S.cart.from = desde; S.cart.to = hasta; errors = {}; RG = null; BA.cerrar(dlg); save(); update();
+    toast(`Tus fechas: retiro ${when(desde)}, devolución ${when(hasta)}. La disponibilidad ya está recalculada.`);
+    requestAnimationFrame(() => $('.rango-b')?.focus()); }
+});
+document.addEventListener('keydown', e => {
+  const dia = e.target.closest?.('#fechas [data-rg-dia]'); if (!dia || !RG) return;
+  const [y, m, dd] = dia.dataset.rgDia.split('-').map(Number); RG.foco = +new Date(y, m - 1, dd);
+  const mov = { ArrowLeft: [-1], ArrowRight: [1], ArrowUp: [-7], ArrowDown: [7], PageUp: [0, -1], PageDown: [0, 1],
+    Home: [-((new Date(RG.foco).getDay() + 6) % 7)], End: [6 - ((new Date(RG.foco).getDay() + 6) % 7)] }[e.key];
+  if (!mov) return; e.preventDefault(); moverFoco(...mov);
+});
+document.addEventListener('change', e => {
+  if (!RG || !e.target.closest('#fechas')) return;
+  if (e.target.name === 'rg-ta') RG.ta = e.target.value; else if (e.target.name === 'rg-tb') RG.tb = e.target.value; else return;
+  const n = e.target.name; dibujarFechas(); $(`#fechas [name="${n}"]`)?.focus();
+});
+addEventListener('close', e => { if (e.target.id === 'fechas') RG = null; }, true);
 
 // ---------- demo: bodega ----------
 let open = null, rejecting = null, scanning = {};
@@ -574,6 +703,17 @@ function ajustarUno(c) {
 }
 addEventListener('resize', () => { clearTimeout(ajustarCalendario.t); ajustarCalendario.t = setTimeout(ajustarCalendario, 80); });
 addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCalendario));
+// «Mi reserva» se queda a la vista mientras se recorre el catálogo. Si es más alta que la pantalla (el laboratorio con
+// sus computadoras y varios artículos), deja de quedarse fija para poder recorrerla entera, y su pie con «Enviar
+// reserva» es el que se queda abajo (reserva.css). Nunca una caja con su propia barra de desplazamiento.
+function ajustarCarrito() {
+  const c = $('.shop > .cart'); if (!c) return;
+  c.classList.remove('alta');
+  const top = parseFloat(getComputedStyle(c).top) || 0;
+  c.classList.toggle('alta', c.offsetHeight > innerHeight - top - 8);
+}
+addEventListener('resize', () => { clearTimeout(ajustarCarrito.t); ajustarCarrito.t = setTimeout(ajustarCarrito, 80); });
+addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCarrito));
 const PLIEGUES = ['sin-salir', 'sin-quien', 'sin-texto'];
 function ajustarNav() {
   const w = $('.pnav .wrap'); if (!w) return;
@@ -621,7 +761,7 @@ function render() {
   const fechas = root.querySelector('.cat > .when');
   if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild); else if (fechas && top.firstElementChild) fechas.prepend(top.firstElementChild);
   if (!top.children.length) top.remove();
-  ajustarNav(); ajustarCalendario(); animarEntrada(root);
+  ajustarNav(); ajustarCalendario(); ajustarCarrito(); animarEntrada(root);
   const res = root.querySelector('.ev.resaltado'); if (res && entrandoResaltado !== location.hash) { entrandoResaltado = location.hash; requestAnimationFrame(() => res.scrollIntoView({ block: 'center' })); }
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
@@ -651,9 +791,6 @@ function nubeAct(a, id, b) {
   switch (a) {
     case 'cancel': enNube(nube.cambiar(id, r => ({ state: 'cancelada', history: hist(r, 'Cancelada por ' + yo) }), opt),
       () => toast('Cancelada. Las unidades quedan libres para otra persona.')); return true;
-    case 'mdec': case 'minc': enNube(nube.cambiar(id, r => {
-      const lines = r.lines.map(l => l.itemId === b.dataset.item ? { ...l, qty: l.qty + (a === 'minc' ? 1 : -1) } : l).filter(l => l.qty > 0);
-      return { lines, modified: true }; }, opt)); return true;
     case 'approve': enNube(nube.cambiar(id, r => ({ state: 'aprobada', approvedBy: yo, history: hist(r, 'Aprobada por ' + yo) }), { ...opt, asignar: true }), r => {
       open = id; modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe en Mis reservas${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`); }); return true;
     case 'reject-ok': { const v = $('[name=rej]').value.trim(); if (!v) { errors.rej = 'Escribe el motivo: es lo que recibe la persona.'; update(); return true; }
@@ -692,15 +829,25 @@ document.addEventListener('click', e => {
       dl.innerHTML = `<div class="cajon-in"><header><b>Filtros</b><button class="icon-btn" type="button" data-cerrar-filtros aria-label="Cerrar los filtros"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2"/></svg></button></header><div class="filtros en-cajon">${filtrosView(catalogoDatos())}</div></div>`;
       BA.abrir(dl); return; }
     case 'add': { const it = item(id); c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 }); break; }
-    case 'inc': line.qty++; break;
-    case 'dec': line.qty--; if (!line.qty) c.lines = c.lines.filter(l => l !== line); break;
-    case 'rm': c.lines = c.lines.filter(l => l.itemId !== id); break;
-    case 'pc': { const lab = c.lines.find(l => item(l.itemId).pcs); lab.pcs = lab.pcs.includes(id) ? lab.pcs.filter(p => p !== id) : [...lab.pcs, id]; errors.pcs = ''; break; }
-    case 'later': toast('Cambia las fechas de retiro y devolución arriba: la disponibilidad se recalcula al instante.'); $('[name=fromD]')?.focus(); return;
+    case 'inc': if (!line) return; line.qty = Math.min(line.qty + 1, Math.max(line.qty, freeCount(item(id), c.from, c.to))); delete errors.envio; break;
+    case 'dec': if (!line) return; if (line.qty > 1) { line.qty--; delete errors.envio; break; } quitarLinea(line); return;
+    case 'rm': if (!line) return; quitarLinea(line); return;
+    case 'pc': { const lab = c.lines.find(l => l.itemId === b.dataset.sp), it = item(b.dataset.sp), tope = topePcs(it);
+      errors.esp = { ...errors.esp, [it.id]: '' }; delete errors.envio;
+      if (lab.pcs.includes(id)) lab.pcs = lab.pcs.filter(p => p !== id);
+      else if (tope === 1) lab.pcs = [id]; // el estudiante cambia de computadora con un toque
+      else if (lab.pcs.length >= tope) errors.esp[it.id] = `Como estudiante eliges hasta ${tope} computadoras en ${it.name}. Quita una para elegir otra.`;
+      else lab.pcs = [...lab.pcs, id];
+      break; }
+    case 'pcs-todas': { const lab = c.lines.find(l => l.itemId === b.dataset.sp), it = item(b.dataset.sp), taken = pcsTaken(it, c.from, c.to);
+      const libres = it.pcs.filter(p => !taken.has(p)); lab.pcs = libres.every(p => lab.pcs.includes(p)) ? [] : libres; errors.esp = { ...errors.esp, [it.id]: '' }; delete errors.envio; break; }
+    case 'fechas': abrirFechas(); return;
+    case 'ver-reserva': e.preventDefault(); $('#mi-reserva')?.scrollIntoView({ block: 'start', behavior: BA.quieto() ? 'instant' : 'smooth' }); $('#mi-reserva')?.focus({ preventScroll: true }); return;
+    case 'later': abrirFechas(); return;
     case 'rival': S.res.push({ id: 'r-rival', code: `${B.prefix}-${S.seq++}`, userId: 'u-val', state: 'revision', created: Date.now(), from: c.from, to: c.to, motivo: 'Entrevista urgente', nota: '',
         lines: [{ itemId: CAT.cast.audio, qty: 1, units: [] }], spaces: [], history: [] }); S.rival = true;
       toast(`Valentina acaba de reservar la última unidad de ${item(CAT.cast.audio).name} para las mismas fechas. Mira tu reserva: nadie se queda con la misma unidad.`); break;
-    case 'send': if (!validate()) { update('small'); requestAnimationFrame(() => $('#portal .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
+    case 'send': if (!validate()) { update('small'); requestAnimationFrame(() => $('#portal .err:not(.cart-pie .err):not(.envio-barra .err)')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
       send(true); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'again': sent = null; break;
     case 'to-bodega': { const r = sent; signIn('bodega'); history.replaceState(null, '', location.pathname + location.search + Rt.href('reserva', r)); aplicarRuta(); save(); update('big'); setTimeout(() => flashRow(r), 450); return; }
@@ -711,8 +858,6 @@ document.addEventListener('click', e => {
         if (!ok) return; const antes = foto(); r.state = 'cancelada'; r.history.push({ t: Date.now(), text: 'Cancelada por ' + me().name });
         save(); update(); toast(`Cancelaste ${r.code}. Las unidades quedan libres para otra persona.`, antes); });
       return; }
-    case 'mdec': case 'minc': { const r = S.res.find(x => x.id === id), l = r.lines.find(x => x.itemId === b.dataset.item);
-      l.qty += a === 'minc' ? 1 : -1; if (!l.qty) r.lines = r.lines.filter(x => x !== l); r.modified = true; break; }
     case 'approve': { const r = S.res.find(x => x.id === id), antes = foto(); assign(r); r.state = 'aprobada'; r.approvedBy = me().name;
       r.history.push({ t: Date.now(), text: 'Aprobada por ' + me().name }); A.avisos.aprobada(r); open = id; save(); update();
       modal(`<h3>Aprobada. Este es el comprobante</h3><p class="small">${esc(user(r.userId).name)} lo recibe por correo${r.modified ? ', con los cambios que hiciste' : ''}. La bodega lo imprime, lo sella y ${esc(user(r.userId).name.split(' ')[0])} lo firma al retirar.</p>${receipt(r)}`);
@@ -770,17 +915,10 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.name === 'motivo') { S.cart.motivo = t.value; save(); if (errors.motivo) { errors.motivo = ''; } return; }
+  if (t.name === 'motivo') { S.cart.motivo = t.value; save(); return; }
   if (t.name === 'nota') { S.cart.nota = t.value; save(); return; }
   if (t.name === 'q' && S.page === 'catalogo') { Rt.poner({ q: t.value, n: '' }, { reemplazar: true }); render(); return; }
   if (t.name === 'scan') { scanning[t.dataset.id + t.dataset.code] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(render, 450); return; }
-});
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (!['fromD', 'fromT', 'toD', 'toT'].includes(t.name)) return;
-  const v = n => $(`[name=${n}]`).value;
-  S.cart.from = new Date(`${v('fromD')}T${v('fromT')}`).getTime(); S.cart.to = new Date(`${v('toD')}T${v('toT')}`).getTime();
-  validate(); errors.motivo = ''; errors.pcs = ''; save(); update();
 });
 
 // el menú ☰: en el portal, las páginas de la cuenta; en la portada, sus secciones y entrar (base.js lo dibuja)
@@ -800,7 +938,7 @@ const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.
 A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 const CX = { A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
-  rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
+  rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, qrAprobar, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
 P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX); G.init(CX); RP.init(CX);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();

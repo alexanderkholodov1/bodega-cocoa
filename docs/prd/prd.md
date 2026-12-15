@@ -125,8 +125,8 @@ mejora el uso diario, pero cuya falta no detiene una reserva. El estado detallad
 | # | Regla | Fuente |
 | --- | --- | --- |
 | 5 | Hay tres tipos de artículo: **equipo con unidades** (cada unidad tiene su código; por ejemplo, 17 Oculus Quest 2 son un artículo con 17 unidades), **ítem por cantidad** (cables, apple box: se reserva una cantidad, sin códigos) y **kit** (un conjunto fijo con su lista de accesorios). | A, I |
-| 6 | Un **espacio** es un artículo con un solo cupo por franja horaria. Cada espacio dice quién puede reservarlo: estudiantes, profesores o ambos. | A |
-| 7 | Un laboratorio se reserva junto con la computadora exacta que se va a usar; no se reserva el laboratorio sin elegirla. | A |
+| 6 | Un **espacio** es un artículo con un solo cupo por franja horaria. Cada espacio dice quién puede reservarlo: estudiantes, profesores o ambos; el administrador lo configura (el H104 es solo para profesores). | A, D29 |
+| 7 | Un laboratorio se reserva junto con la computadora exacta que se va a usar; no se reserva el laboratorio sin elegirla. Un estudiante reserva una sola computadora por espacio (el administrador puede cambiar ese tope en cada espacio); un profesor elige varias o el espacio completo. | A, D28 |
 | 8 | Una unidad en estado **en mantenimiento** o **dañada** no se puede reservar. Mantenimiento se quita a mano; dañada saca la unidad del catálogo. | A |
 | 9 | Si una unidad pasa a mantenimiento o dañada y tenía reservas futuras, el sistema avisa al administrador para reasignarlas. | S2 |
 | 10 | La disponibilidad que ve el usuario descuenta las unidades de las reservas en revisión, aprobadas y en curso. Dos personas nunca pueden quedarse con la misma última unidad. | A, propuesta |
@@ -145,7 +145,7 @@ mejora el uso diario, pero cuya falta no detiene una reserva. El estado detallad
 
 | # | Regla | Fuente |
 | --- | --- | --- |
-| 16 | Una reserva reúne varios artículos y cantidades. Lleva un **motivo** obligatorio (para qué se usa) y una **nota** opcional (por ejemplo, quién retira o para qué producción). | A |
+| 16 | Una reserva reúne varios artículos y cantidades. Lleva un **motivo** opcional (para qué se usa) y una **nota** opcional (por ejemplo, quién retira o para qué producción). | A, D27 |
 | 17 | Al enviarla queda **en revisión**. El usuario ve en pantalla que fue recibida y que debe ser aprobada; todavía no recibe un correo de confirmación. | A |
 | 18 | Una reserva en revisión que llega a su hora de retiro sin respuesta se cancela sola y libera sus unidades. | Propuesta |
 | 19 | El administrador puede aprobar, rechazar o modificar cualquier parte de la reserva (artículos, cantidades, unidades, fechas). Rechazar exige un motivo, que el usuario recibe. Si la modifica, el usuario recibe el cambio en el aviso. | A, R1 |
@@ -192,7 +192,7 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 ## 6. Decisiones del cliente
 
 D1 a D20 son de la visita del cliente en clase, el 11 de noviembre de 2026 (A). D21 a D26 son de la presentación del
-prototipo, el 2 de diciembre de 2026 (V).
+prototipo, el 2 de diciembre de 2026 (V). D27 a D29 son de la segunda reunión con el cliente, el 15 de diciembre de 2026.
 
 | # | Fecha | Decisión | Cambió o confirmó |
 | --- | --- | --- | --- |
@@ -222,6 +222,9 @@ prototipo, el 2 de diciembre de 2026 (V).
 | D24 | 2 dic 2026 | Cada semestre entran unos 45 usuarios nuevos, que permanecen unos 4 años (unas 360 cuentas activas) | Nuevo; dimensiona el sistema |
 | D25 | 2 dic 2026 | Hay que ver cuánto tiempo lleva cada persona; al graduarse sale del sistema, pero como muchos se demoran más semestres, la automatización solo aconseja: la decisión es siempre del administrador | Nuevo; reglas 34 y 35 |
 | D26 | 2 dic 2026 | Aprobó también lo explicado de palabra y aún no implementado en el panel del administrador: inventario, unidades en mantenimiento, cuentas, bloqueos y puntaje | Confirma §3.2, §3.12 y §3.13 |
+| D27 | 15 dic 2026 | El motivo de la reserva es opcional | Cambia la regla 16 |
+| D28 | 15 dic 2026 | El estudiante reserva una sola computadora por espacio; solo los profesores eligen varias o el espacio completo | Precisa la regla 7 |
+| D29 | 15 dic 2026 | Hay espacios solo para profesores, como el H104, y el administrador decide cuáles | Precisa la regla 6 |
 
 ### Decisiones del autor
 
