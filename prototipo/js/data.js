@@ -72,22 +72,49 @@ export function seedItems() {
   ];
 }
 
+// Cuentas de la demostración: las seis de las historias y 52 más, inventadas, para ver la lista como se verá con la
+// bodega real. Cada cuenta trae sus calificaciones (a mano, por un administrador, con su reserva) y su puntaje es el
+// promedio. Toda cuenta bloqueada o suspendida dice quién, cuándo y por qué. Los estudiantes con posible egreso (más de 8
+// semestres) siguen activos: el sistema solo lo sugiere.
+const DIA = 864e5;
+const cal = (n, dias, por, res, nota = '') => ({ id: `c-${res}-${dias}`, t: Date.now() - dias * DIA, n, por, res, nota });
+const prom = cs => cs.length ? Math.round(cs.reduce((a, c) => a + c.n, 0) / cs.length * 10) / 10 : 5;
+const NOMBRES = ['Sofía', 'Martín', 'Ana Lucía', 'Sebastián', 'Isabella', 'Nicolás', 'Daniela', 'Joaquín', 'Paula', 'Emilio', 'Renata', 'Tomás', 'Gabriela', 'Felipe', 'Mariana', 'Santiago', 'Carla', 'Andrés', 'Valeria', 'Julián', 'Antonella', 'Esteban', 'Micaela', 'Bruno', 'Florencia', 'Rafael', 'Josefina', 'Lucas', 'Elena', 'Matías', 'Victoria', 'Alejandro', 'Fernanda', 'Gonzalo', 'Paz', 'Ignacio', 'Amanda', 'Cristóbal', 'Rocío', 'Diego', 'Abril', 'Manuel', 'Catalina', 'Pedro', 'Bianca', 'Francisco', 'Luciana', 'Hugo', 'Martina', 'Raúl', 'Inés', 'Simón'];
+const APELLIDOS = ['Andrade', 'Benítez', 'Cabrera', 'Dávila', 'Espinosa', 'Flores', 'Guerrero', 'Herrera', 'Iturralde', 'Jaramillo', 'Larrea', 'Montalvo', 'Navarrete', 'Ordóñez', 'Pazmiño', 'Quiroga', 'Rosales', 'Serrano', 'Torres', 'Ubidia', 'Vásconez', 'Zambrano', 'Aguirre', 'Bustamante', 'Córdova', 'Egas'];
+const ADMINS = ['Paula Andrade', 'Jorge Cevallos'];
+const sinTilde = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+function generadas() {
+  const out = [];
+  for (let k = 0; k < 52; k++) {
+    const nom = NOMBRES[k], ape = APELLIDOS[(k * 7) % APELLIDOS.length], ape2 = APELLIDOS[(k * 11 + 3) % APELLIDOS.length];
+    const prof = k % 7 === 6, anio = prof ? 2015 + (k % 8) : [2020, 2021, 2022, 2023, 2023, 2024, 2024, 2025, 2025, 2026][k % 10], mes = k % 2 ? '08-18' : '01-12';
+    const n = (k * 5) % 4, cs = Array.from({ length: n }, (_, i) => cal([5, 4, 5, 3, 5, 4, 2, 5][(k + i) % 8], 8 + i * 23 + k % 9, ADMINS[(k + i) % 2], `BC-${2200 + k * 4 + i}`, (k + i) % 8 === 6 ? 'Devolvió el trípode sin la zapata.' : ''));
+    out.push({ id: `u-g${k}`, since: `${anio}-${mes}`, name: `${nom} ${ape} ${ape2}`, role: prof ? 'profesor' : 'estudiante',
+      email: prof ? `${sinTilde(nom)[0]}${sinTilde(ape)}@usfq.edu.ec` : `${sinTilde(nom)}.${sinTilde(ape)}${k}@estud.usfq.edu.ec`, wa: `+593 99 ${String(100 + k).padStart(3, '0')} ${String(2000 + k * 37).slice(-4)}`,
+      state: 'activo', stars: prom(cs), calificaciones: cs, incidents: [] });
+  }
+  return out;
+}
 export function seedUsers() {
+  const matCal = [cal(4, 40, 'Paula Andrade', 'BC-2511', 'Devolvió el kit de entrevista sin el receptor doble.'), cal(5, 90, 'Jorge Cevallos', 'BC-2402')];
+  const dieCal = [cal(1, 12, 'Jorge Cevallos', 'BC-2588', 'Pantalla rota en la BMP-02.'), cal(3, 20, 'Paula Andrade', 'BC-2560', 'No retiró el Ronin SC.'), cal(3, 50, 'Paula Andrade', 'BC-2490', 'Devolvió con 2 horas de retraso.')];
+  const valCal = [cal(4, 60, 'Paula Andrade', 'BC-2450', 'No retiró a tiempo una Canon EOS R6.'), cal(5, 30, 'Jorge Cevallos', 'BC-2530'), cal(5, 10, 'Paula Andrade', 'BC-2590')];
   return [
-    { id: 'u-cam', since: '2024-01-15', name: 'Camila Ortega', role: 'estudiante', email: 'camila.ortega@estud.usfq.edu.ec', wa: '+593 99 000 0101', state: 'activo', stars: 5, incidents: [] },
-    { id: 'u-mat', since: '2022-08-20', name: 'Mateo Salazar', role: 'estudiante', email: 'mateo.salazar@estud.usfq.edu.ec', wa: '+593 99 000 0102', state: 'bloqueado', stars: 3.5,
-      incidents: [{ d: -40, type: 'faltante', text: 'Devolvió el kit de entrevista sin el receptor doble', delta: -1 },
-                  { d: 0, type: 'vencida', text: 'Devolución vencida de hoy', delta: -0.5 }] },
-    { id: 'u-val', since: '2023-08-14', name: 'Valentina Ruiz', role: 'estudiante', email: 'valentina.ruiz@estud.usfq.edu.ec', wa: '+593 99 000 0103', state: 'activo', stars: 4.6,
-      incidents: [{ d: -60, type: 'noretiro', text: 'No retiró a tiempo una Canon EOS R6', delta: -0.5 }] },
-    { id: 'u-die', since: '2021-08-16', name: 'Diego Paredes', role: 'estudiante', email: 'diego.paredes@estud.usfq.edu.ec', wa: '+593 99 000 0104', state: 'suspendido', stars: 2.5,
+    { id: 'u-cam', since: '2024-01-15', name: 'Camila Ortega', role: 'estudiante', email: 'camila.ortega@estud.usfq.edu.ec', wa: '+593 99 000 0101', state: 'activo', stars: 5, calificaciones: [cal(5, 21, 'Paula Andrade', 'BC-2540')], incidents: [] },
+    { id: 'u-mat', since: '2024-08-19', name: 'Mateo Salazar', role: 'estudiante', email: 'mateo.salazar@estud.usfq.edu.ec', wa: '+593 99 000 0102', state: 'bloqueado', stars: prom(matCal), calificaciones: matCal,
+      estadoPor: 'Bloqueo automático de la bodega', estadoCuando: Date.now() - 35 * 60e3, estadoMotivo: 'Su devolución de hoy venció: se desbloquea al devolver.',
+      incidents: [{ d: -40, type: 'faltante', text: 'Devolvió el kit de entrevista sin el receptor doble' }, { d: 0, type: 'vencida', text: 'Devolución vencida de hoy' }] },
+    { id: 'u-val', since: '2023-08-14', name: 'Valentina Ruiz', role: 'estudiante', email: 'valentina.ruiz@estud.usfq.edu.ec', wa: '+593 99 000 0103', state: 'activo', stars: prom(valCal), calificaciones: valCal,
+      incidents: [{ d: -60, type: 'noretiro', text: 'No retiró a tiempo una Canon EOS R6' }] },
+    { id: 'u-die', since: '2023-01-16', name: 'Diego Paredes', role: 'estudiante', email: 'diego.paredes@estud.usfq.edu.ec', wa: '+593 99 000 0104', state: 'suspendido', stars: prom(dieCal), calificaciones: dieCal,
       suspension: 'Devolvió la Blackmagic BMP-02 con la pantalla rota. Suspendido hasta hablar con la bodega.',
-      incidents: [{ d: -12, type: 'dano', text: 'Pantalla rota en BMP-02', delta: -1.5 }, { d: -20, type: 'noretiro', text: 'No retiró un Estabilizador DJI Ronin SC', delta: -0.5 },
-                  { d: -50, type: 'vencida', text: 'Devolvió con 2 horas de retraso', delta: -0.5 }] },
-    { id: 'u-and', since: '2019-08-12', name: 'Andrés Vela', role: 'profesor', email: 'avela@usfq.edu.ec', wa: '+593 99 000 0201', state: 'activo', stars: 5, incidents: [] },
-    { id: 'u-luc', since: '2018-01-22', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, incidents: [] },
+      estadoPor: 'Jorge Cevallos', estadoCuando: Date.now() - 12 * DIA, estadoMotivo: 'Devolvió la Blackmagic BMP-02 con la pantalla rota. Suspendido hasta hablar con la bodega.',
+      incidents: [{ d: -12, type: 'dano', text: 'Pantalla rota en BMP-02' }, { d: -20, type: 'noretiro', text: 'No retiró un Estabilizador DJI Ronin SC' }, { d: -50, type: 'vencida', text: 'Devolvió con 2 horas de retraso' }] },
+    { id: 'u-and', since: '2019-08-12', name: 'Andrés Vela', role: 'profesor', email: 'avela@usfq.edu.ec', wa: '+593 99 000 0201', state: 'activo', stars: 5, calificaciones: [], incidents: [] },
+    { id: 'u-luc', since: '2018-01-22', name: 'Lucía Mena', role: 'profesor', email: 'lmena@usfq.edu.ec', wa: '+593 99 000 0202', state: 'activo', stars: 5, calificaciones: [], incidents: [] },
     { id: 'u-adm1', since: '2020-02-03', name: 'Paula Andrade', role: 'admin', email: 'pandrade@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
     { id: 'u-adm2', since: '2022-08-01', name: 'Jorge Cevallos', role: 'admin', email: 'jcevallos@usfq.edu.ec', wa: '', state: 'activo', stars: null, incidents: [] },
+    ...generadas(),
   ];
 }
 

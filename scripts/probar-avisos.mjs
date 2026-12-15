@@ -84,7 +84,8 @@ const disp = (await traer('disponibilidad/cam')).holds.map(h => h.res).sort();
 ok(disp.join() === 'recr,venc', `se liberó lo apartado de las canceladas y no retiradas (quedan: ${disp.join(', ')})`);
 const cta = await traer(`cuentas/${ANA}`);
 ok(cta.state === 'bloqueado', 'la cuenta con una devolución vencida queda bloqueada');
-ok(cta.stars === 4 && cta.incidents.length === 2, `puntaje 5 → 4 con dos incidencias (${cta.stars}, ${cta.incidents.length})`);
+ok(cta.stars === 5 && cta.incidents.length === 2, `dos incidencias anotadas sin tocar el puntaje, que es el promedio de las calificaciones a mano (${cta.stars}, ${cta.incidents.length})`);
+ok(cta.estadoPor === 'Bloqueo automático de la bodega' && cta.estadoCuando === AHORA && /venció/.test(cta.estadoMotivo || ''), 'el bloqueo dice quién, cuándo y por qué');
 
 const r2 = await asincrono(vuelta(io, { ahora: AHORA, base: SITIO }));
 ok(r2.enviados.length === 0 && r2.cambios.length === 0 && r2.errores.length === 0, 'una segunda vuelta no repite nada');

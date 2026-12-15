@@ -320,3 +320,17 @@ dialog#ev-ventana { max-width: min(640px, 94vw); }
 @keyframes latido { 50% { outline-offset: 5px; } }
 a.cal-lnk, a.q-when { color: inherit; text-decoration: none; } a.cal-lnk:hover, a.q-when:hover b { text-decoration: underline; text-decoration-color: var(--red); }
 @media (max-width: 560px) { .dv-u { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- calificaciones y ajustes avanzados (docs/trabajo/cuentas-y-calificaciones.md) ---------- */
+.cal-h { list-style: none; margin: .4rem 0 .8rem; padding: 0; display: grid; gap: 0; }
+.cal-h > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: start; padding: .55rem 0; border-top: 1px solid var(--rule); }
+.cal-h > li > div { display: grid; gap: 2px; } .cal-h small { color: var(--ink-soft); } .cal-cif { font-size: .75rem; }
+.cal-n { display: grid; place-items: center; width: 36px; height: 36px; background: var(--ink); color: var(--white); font: 800 1rem/1 var(--f-display); }
+.cal-t { font-size: 1rem; margin: .4rem 0 .3rem; }
+.cal-f { display: grid; gap: .5rem; } .cal-h .cal-f { grid-column: 1 / -1; }
+.avanzados { margin-top: 1rem; border: 1px solid var(--rule); background: var(--sheet); }
+.avanzados > summary { cursor: pointer; padding: .7rem 1rem; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.av-b { padding: 0 1rem 1rem; display: grid; gap: 0; }
+.av-r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--rule); }
+.av-r > div { display: grid; gap: 2px; } .av-r small { color: var(--ink-soft); } .av-v { font-weight: 700; white-space: nowrap; }
+@media (max-width: 560px) { .av-r { grid-template-columns: minmax(0, 1fr) auto; } .av-r > div { grid-column: 1 / -1; } }

@@ -123,3 +123,19 @@ evento de la bodega (mantenimiento, cierre, clase, nota) **para** organizar el t
 | 2 | una hora libre | la toco y elijo persona y artículo | queda una reserva aprobada, con sus unidades, que puedo deshacer |
 | 3 | una hora libre | agrego un cierre de la bodega | aparece en la agenda, el catálogo no deja pedir en ese horario y la cola marca lo que choca |
 | 4 | un evento en la agenda | lo toco | veo quién lo agregó, con qué choca, y puedo borrarlo |
+
+## Calificar a mano
+
+**Como** administrador, **quiero** calificar de 1 a 5 a quien devuelve, con una sugerencia que explique sus cifras, y
+ver, cambiar o borrar las calificaciones de cada cuenta **para** que el puntaje refleje lo que yo juzgo y no una fórmula.
+
+- Origen: revisión del autor del 15 de diciembre (F11, F12, F27) · Spec [`cuentas.md`](../specs/cuentas.md) · PRD regla 32 ·
+  **Estado:** hecha en la demo
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | una reserva en curso | registro su devolución | elijo la calificación; la sugerencia muestra retraso, faltantes, daños y el promedio |
+| 2 | una cuenta con calificaciones | la abro | veo cada una con quién, cuándo, qué reserva y la nota; el puntaje es su promedio |
+| 3 | una calificación | la cambio o la borro | el promedio se recalcula y puedo deshacerlo |
+| 4 | una cuenta bloqueada o suspendida | la abro | veo quién lo hizo, cuándo y por qué |
+| 5 | los ajustes avanzados del panel | toco «Cambiar» | me dice que llega en la versión completa |

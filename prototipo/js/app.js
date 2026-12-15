@@ -23,7 +23,7 @@ let N = null;
 const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = `bodega-cocoa-prototipo-v4:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
+const KEY = `bodega-cocoa-prototipo-v5:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -190,8 +190,8 @@ function showcase() {
       <p id="try-msg" class="warn" role="status">FX3-03 no es la unidad asignada. Entrega FX3-02 o cambia la asignación antes de continuar.</p></div>`;
     if (k === 'comprobante') el.innerHTML = receipt(S.res.find(r => r.id === 'r-luc'), true);
     if (k === 'puntaje') { const us = ['u-cam', 'u-val', 'u-mat', 'u-die'].map(user);
-      el.innerHTML = us.map(u => `<li><button class="urow" data-x="user" aria-expanded="false"><span><b>${esc(u.name)}</b><small>${u.incidents.length ? u.incidents.length + (u.incidents.length > 1 ? ' incidencias' : ' incidencia') : 'Sin incidencias'}${u.state !== 'activo' ? ` · <em class="ustate ${u.state}">${u.state}</em>` : ''}</small></span>${stars(u.stars)}</button>
-        <div class="uinc" hidden>${u.incidents.length ? `<ul>${u.incidents.map(i => `<li>${esc(i.text)} <span class="code">${String(i.delta).replace('.', ',')}</span></li>`).join('')}</ul>` : '<p>Devuelve todo completo y a tiempo. Su puntaje sube con cada préstamo así.</p>'}
+      el.innerHTML = us.map(u => `<li><button class="urow" data-x="user" aria-expanded="false"><span><b>${esc(u.name)}</b><small>${(u.calificaciones || []).length ? `${u.calificaciones.length} ${u.calificaciones.length > 1 ? 'calificaciones' : 'calificación'}` : 'Sin calificaciones'}${u.state !== 'activo' ? ` · <em class="ustate ${u.state}">${u.state}</em>` : ''}</small></span>${stars(u.stars)}</button>
+        <div class="uinc" hidden>${(u.calificaciones || []).length ? `<ul>${u.calificaciones.map(c => `<li><b>${c.n}</b> · ${esc(c.por)}${c.nota ? `: ${esc(c.nota)}` : ''}</li>`).join('')}</ul><p>El puntaje es el promedio de estas calificaciones, que la bodega pone a mano al recibir cada devolución.</p>` : '<p>Sin calificaciones todavía: empieza en 5.</p>'}
         ${u.state !== 'activo' || u.incidents.length ? `<a class="wa" href="${wa(u)}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}</div></li>`).join(''); }
     if (k === 'carrito') el.innerHTML = miniCart();
     if (k === 'real') el.innerHTML = `<div class="race"><div class="race-a"><small class="code">10:41:07 · Valentina</small><b>Grabadora Zoom H6</b><div class="avail">${squares(1, 3)}<span>1 de 3 libres</span></div><em class="ok">Reserva enviada: la unidad queda apartada</em></div>

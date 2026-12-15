@@ -154,7 +154,7 @@ mejora el uso diario, pero cuya falta no detiene una reserva. El estado detallad
 | 22 | **Retiro:** el administrador confirma el código de cada unidad entregada. Si un código no coincide con el asignado, el sistema lo advierte antes de entregar. El usuario firma el comprobante en persona y la reserva pasa a **en curso**. | A |
 | 23 | Si el usuario no retira dentro de los 30 minutos siguientes a la hora de retiro, la reserva pasa a **no retirada** y libera sus unidades. | S4 |
 | 24 | **Devolución:** el administrador revisa cada unidad y cada accesorio del kit. La reserva pasa a **devuelta**; si falta algo o llega dañado, queda registrado como incidencia. | A |
-| 25 | **Tolerancia:** si la devolución no se registra dentro de los 15 minutos siguientes a la hora acordada, la reserva pasa a **vencida**. El administrador puede ajustar la tolerancia hasta 30 minutos. | A |
+| 25 | **Tolerancia:** si la devolución no se registra dentro de los 15 minutos siguientes a la hora acordada, la reserva pasa a **vencida**. El administrador puede ajustar la tolerancia hasta 30 minutos. Bloquear la cuenta al vencer es un **ajuste avanzado** de la bodega, encendido por omisión (decisión del autor del 15 de diciembre); la demostración muestra los valores y cambiarlos llega en la versión completa. | A |
 
 **Estados de una reserva:** en revisión → aprobada → en curso → devuelta. Rechazada, cancelada y no retirada son
 finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelta cuando se registra.
@@ -174,7 +174,7 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 | --- | --- | --- |
 | 30 | Un usuario con una reserva vencida queda **bloqueado**: no puede hacer reservas nuevas hasta que devuelva. El bloqueo se quita solo al registrar la devolución. | A |
 | 31 | El administrador puede **suspender** a un usuario por devolver algo dañado o por otro motivo que anota; la suspensión dura hasta que un administrador la quite. | A |
-| 32 | Cada usuario tiene un **puntaje de 1 a 5 estrellas**, visible solo para los administradores, junto con su lista de incidencias. Empieza en 5 y baja con cada incidencia: no retirada −0,5; devolución vencida −0,5; accesorio faltante −1; daño −1,5. Sube 0,1 por cada reserva devuelta a tiempo y sin incidencias, hasta 5. | A, S6 |
+| 32 | Cada usuario tiene un **puntaje de 1 a 5**, visible solo para los administradores: el **promedio de sus calificaciones**. Cada calificación la pone a mano un administrador, al registrar una devolución (con una sugerencia que muestra sus cifras: retraso, faltantes, daños y el promedio de la persona) o desde la cuenta; guarda quién, cuándo, qué reserva y una nota privada, y se puede cambiar o borrar, con «Deshacer». Sin calificaciones, el puntaje es 5. Las incidencias quedan anotadas para decidir, sin cambiar el puntaje solas. *Decisión del autor del 15 de diciembre de 2026: reemplaza la fórmula fija (−0,5, −1, −1,5 y +0,1).* | A, S6, revisión del autor del 15 dic |
 | 33 | El administrador agrega en cualquier momento un artículo, kit o espacio que no está en el catálogo, con sus unidades y sus códigos. Queda disponible para reservar en cuanto lo guarda. | V |
 | 34 | Cada cuenta guarda su fecha de ingreso y su semestre de ingreso. El sistema calcula cuánto tiempo lleva y, cuando un estudiante pasa de 8 semestres (4 años), muestra al administrador una **sugerencia de egreso** con su razón. La sugerencia es solo un consejo: nunca da de baja, archiva ni bloquea a nadie por sí sola. | V |
 | 35 | Dar de baja o archivar una cuenta es siempre una acción del administrador, que se puede deshacer. Archivar conserva el historial (regla 4). Un estudiante que se demora más semestres sigue activo mientras el administrador no decida otra cosa. | V |
@@ -245,7 +245,7 @@ Decisiones técnicas o de entrega, tomadas por mí; no cambian lo que pidió el 
 | S3 | ¿La bodega atiende retiros y devoluciones los sábados o en feriados? | No: solo de lunes a viernes laborables |
 | S4 | ¿Cuánto se espera a quien no llega a retirar? | 30 minutos, igual que el máximo de tolerancia de la devolución |
 | S5 | ¿Qué avisos quiere recibir el cliente además de los de aprobación? Los apuntes dicen «inicios de reserva, finalización del plazo y más» | Recordatorio el día antes del retiro, 2 horas antes del fin del plazo y al vencer |
-| S6 | ¿Cómo se calcula el puntaje de 5 estrellas? | La fórmula de la regla 32, que el administrador podrá ajustar |
+| S6 | ¿Cómo se calcula el puntaje de 5 estrellas? | Es el promedio de las calificaciones que pone a mano el administrador (regla 32, desde el 15 de diciembre) |
 | S7 | ¿Se cobra por algún préstamo? | No; la tarifa diaria del inventario no se usa |
 | S8 | ¿Con cuánta anticipación se puede reservar? El cliente no respondió | Propuesta de la regla 14: desde 2 horas y hasta 30 días antes del retiro. Las 2 horas dan tiempo de aprobar y preparar; 30 días permiten planificar una producción sin bloquear equipo meses antes |
 | S9 | ¿Una reserva en revisión aparta las unidades? | Sí (regla 10): es la única forma de que dos personas no vean disponible la misma última unidad |

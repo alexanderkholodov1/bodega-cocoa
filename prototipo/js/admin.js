@@ -23,13 +23,11 @@ export function init(ctx) {
 const TIPOS = { unidades: 'Equipo con unidades', cantidad: 'Por cantidad', kit: 'Kit', espacio: 'Espacio' };
 const TIPOS_C = { unidades: 'Equipo', cantidad: 'Cantidad', kit: 'Kit', espacio: 'Espacio' };
 const ESTADO_UNIDAD = { ok: 'En servicio', mant: 'En mantenimiento', danada: 'Dañada' };
-export const INCIDENCIAS = { noretiro: ['No retirada', -0.5], vencida: ['Devolución vencida', -0.5], faltante: ['Accesorio faltante', -1], dano: ['Daño', -1.5] };
 const ESTADO_CUENTA = { activo: 'Activa', bloqueado: 'Bloqueada', suspendido: 'Suspendida', baja: 'Archivada' };
 const ROLES = { estudiante: 'Estudiante', profesor: 'Profesor', admin: 'Administrador' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const pad = n => String(n).padStart(2, '0');
 const r1 = n => Math.round(n * 10) / 10;
-const clamp = n => Math.max(1, Math.min(5, r1(n)));
 const coma = n => String(n).replace('.', ',');
 
 // El estado de pantalla de esta parte del panel (qué está abierto, qué filtro hay); no se guarda
@@ -167,10 +165,9 @@ function simVence() {
   const s = st(), r = s.res.find(x => x.state === 'curso');
   if (!r) return toast('No hay ninguna reserva en curso que pueda vencer.');
   const u = user(r.userId);
-  r.state = 'vencida'; r.history = [...(r.history || []), { t: Date.now(), text: 'Vencida: pasó la tolerancia de 15 min' }];
-  u.incidents = [...(u.incidents || []), { d: 0, type: 'vencida', text: `Devolución vencida (${r.code})`, delta: -0.5 }];
-  if (u.stars != null) u.stars = clamp(u.stars - 0.5);
-  if (u.state === 'activo') u.state = 'bloqueado';
+  r.state = 'vencida'; r.history = [...(r.history || []), { t: Date.now(), text: 'Vencida: no volvió en los 15 minutos de margen' }];
+  u.incidents = [...(u.incidents || []), { d: 0, type: 'vencida', text: `Devolución vencida (${r.code})` }];
+  if (u.state === 'activo') Object.assign(u, { state: 'bloqueado', estadoPor: 'Bloqueo automático de la bodega', estadoCuando: Date.now(), estadoMotivo: `Su devolución ${r.code} venció: se desbloquea al devolver.` });
   avisos.vencida(r); save(); update(); hecho(`${r.code} venció: la cuenta de ${u.name} queda bloqueada hasta que devuelva, y ${u.name.split(' ')[0]} y los administradores reciben un correo.`);
 }
 
@@ -258,7 +255,6 @@ function applyRes(r, patch, text, avisar = '') {
   Object.assign(r, patch, { history }); return Promise.resolve(r);
 }
 
-// ---------- devolver: la lista del kit se revisa antes de cerrar (H4.3) y el puntaje se actualiza (regla 32) ----------
 // ---------- devolver: qué vuelve, en qué estado, y la calificación a mano ----------
 // La ventana lista cada unidad (o la cantidad, en lo que se presta por cantidad) y lo que trae cada kit. Lo que no vuelve
 // deja la reserva en curso; lo que vuelve dañado o para mantenimiento se marca en el inventario. La calificación (1 a 5)
@@ -304,28 +300,31 @@ function reconsejar(f) {
 }
 document.addEventListener('change', e => { const f = e.target.closest('form.dv'); if (!f || !X) return; if (e.target.name === 'nota') f.dataset.tocada = 1; else reconsejar(f); });
 function registrarDevolucion(r, fd) {
-  const s = st(), u = user(r.userId), yo = me().name, eraVencida = r.state === 'vencida';
+  const s = st(), u = user(r.userId), yo = me().name;
   const vuelven = new Set(fd.getAll('vuelve')), marcados = new Set(fd.getAll('chk'));
   const todos = r.lines.flatMap(l => l.units).filter(c => !(r.devueltas || []).includes(c));
   const faltanU = todos.filter(c => !vuelven.has(c)), faltanKit = [...$('#modal').querySelectorAll('input[name=chk]')].map(c => c.value).filter(v => !marcados.has(v));
-  r.devCant ||= {}; const faltanC = [];
-  for (const l of r.lines.filter(l => !l.units.length)) { const pend = l.qty - (r.devCant[l.itemId] || 0), n = Math.min(pend, Math.max(0, +fd.get(`cant:${l.itemId}`) || 0)); r.devCant[l.itemId] = (r.devCant[l.itemId] || 0) + n; if (n < pend) faltanC.push(`${item(l.itemId).name} × ${pend - n}`); }
+  const devCant = { ...(r.devCant || {}) }, faltanC = [];
+  for (const l of r.lines.filter(l => !l.units.length)) { const pend = l.qty - (devCant[l.itemId] || 0), n = Math.min(pend, Math.max(0, +fd.get(`cant:${l.itemId}`) || 0)); devCant[l.itemId] = (devCant[l.itemId] || 0) + n; if (n < pend) faltanC.push(`${item(l.itemId).name} × ${pend - n}`); }
   // las unidades que vuelven mal se marcan en el inventario
-  s.inv ||= emptyInv(); const marcadas = [];
-  for (const c of vuelven) { const v = fd.get(`estado:${c}`); if (v && v !== 'ok') { s.inv.ustate = { ...s.inv.ustate, [c]: v }; marcadas.push(`${c} (${ESTADO_VUELVE[v].toLowerCase()})`); } }
-  r.devueltas = [...(r.devueltas || []), ...vuelven];
+  const ustate = {}, marcadas = [];
+  for (const c of vuelven) { const v = fd.get(`estado:${c}`); if (v && v !== 'ok') { ustate[c] = v; marcadas.push(`${c} (${ESTADO_VUELVE[v].toLowerCase()})`); } }
   const pendiente = faltanU.length || faltanC.length;
   const nota = +fd.get('nota'), comentario = String(fd.get('comentario') || '').trim();
-  u.calificaciones = [...(u.calificaciones || []), { id: 'c-' + Date.now(), t: Date.now(), n: nota, por: yo, res: r.code, nota: comentario, cifras: consejo(r, faltanU.length + faltanKit.length + faltanC.length, marcadas.length).cifras }];
-  u.stars = promedio(u);
-  if (faltanKit.length) { u.incidents = [...(u.incidents || []), { d: 0, type: 'faltante', text: `Faltó: ${faltanKit.join('; ')} (${r.code})` }]; avisos.faltante(r, faltanKit); }
-  const partes = [`${pendiente ? 'Devolución parcial' : 'Devuelta'}`, vuelven.size ? `vuelve ${[...vuelven].join(', ')}` : '', faltanU.length ? `falta ${faltanU.join(', ')}` : '', faltanC.length ? `falta ${faltanC.join(', ')}` : '', marcadas.length ? `marcadas: ${marcadas.join(', ')}` : '', faltanKit.length ? `faltó del kit: ${faltanKit.join('; ')}` : '', `calificación ${nota} de 5, por ${yo}`].filter(Boolean);
-  r.history = [...(r.history || []), { t: Date.now(), text: partes.join(' · ') }];
-  if (!pendiente) r.state = 'devuelta';
-  const otra = s.res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida'), desbloquea = !pendiente && u.state === 'bloqueado' && !otra && (eraVencida || true);
-  if (desbloquea) u.state = 'activo';
+  const calificaciones = [...(u.calificaciones || []), { id: 'c-' + Date.now(), t: Date.now(), n: nota, por: yo, res: r.code, nota: comentario, cifras: consejo(r, faltanU.length + faltanKit.length + faltanC.length, marcadas.length).cifras }];
+  const patchU = { calificaciones, stars: promedio({ calificaciones }) };
+  if (faltanKit.length) patchU.incidents = [...(u.incidents || []), { d: 0, type: 'faltante', text: `Faltó: ${faltanKit.join('; ')} (${r.code})` }];
+  if (marcadas.length) patchU.incidents = [...(patchU.incidents || u.incidents || []), { d: 0, type: 'dano', text: `Volvió ${marcadas.join(', ')} (${r.code})` }];
+  const otra = s.res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida'), desbloquea = !pendiente && u.state === 'bloqueado' && !otra;
+  if (desbloquea) Object.assign(patchU, { state: 'activo', estadoPor: yo, estadoCuando: Date.now(), estadoMotivo: `Devolvió ${r.code}` });
+  const texto = [pendiente ? 'Devolución parcial' : 'Devuelta', vuelven.size ? `vuelve ${[...vuelven].join(', ')}` : '', faltanU.length || faltanC.length ? `falta ${[...faltanU, ...faltanC].join(', ')}` : '', marcadas.length ? `marcadas: ${marcadas.join(', ')}` : '', faltanKit.length ? `faltó del kit: ${faltanKit.join('; ')}` : '', `calificación ${nota} de 5, por ${yo}`].filter(Boolean).join(' · ');
+  const patchR = { devueltas: [...(r.devueltas || []), ...vuelven], devCant, ...(pendiente ? {} : { state: 'devuelta' }) };
+  const msg = `${pendiente ? `Devolución parcial: ${r.code} sigue en curso; falta devolver ${[...faltanU, ...faltanC].join(', ')}.` : `Devolución de ${r.code} registrada.`}${marcadas.length ? ` Marcadas en el inventario: ${marcadas.join(', ')}.` : ''}${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''} Calificación: ${nota} de 5.`;
+  if (faltanKit.length) avisos.faltante(r, faltanKit);
   BA_cerrar();
-  persistirInv(`${pendiente ? `Devolución parcial: ${r.code} sigue en curso con ${[...faltanU, ...faltanC].join(', ')} pendiente.` : `Devolución de ${r.code} registrada.`}${marcadas.length ? ` Marcadas en el inventario: ${marcadas.join(', ')}.` : ''}${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''} Calificación: ${nota} de 5.`);
+  s.inv ||= emptyInv(); if (marcadas.length) s.inv.ustate = { ...s.inv.ustate, ...ustate };
+  if (X.isN()) { if (marcadas.length) persistirInv(); return X.enNube(Promise.all([applyRes(r, patchR, texto), nube.guardarCuenta({ email: u.id, ...patchU })]), () => toast(msg)); }
+  applyRes(r, patchR, texto); Object.assign(u, patchU); persistirInv(msg);
 }
 const BA_cerrar = () => { const d = $('#modal'); if (d?.open) d.close(); };
 
@@ -371,6 +370,12 @@ function act(a, id, b) {
     case 'acct-form': ui.acctForm = !ui.acctForm; ui.acctErr = ''; ui.acctDraft = null; return update();
     case 'acct-f': ui.acctF = id; return update();
     case 'acct-open': ui.acctOpen = ui.acctOpen === id ? null : id; ui.acctErr = ''; ui.confirmar = null; return update();
+    case 'cal-editar': ui.calEdit = b.dataset.c; return update();
+    case 'cal-cancelar': ui.calEdit = null; ui.calErr = ''; return update();
+    case 'cal-borrar': { const u = user(id), cid = b.dataset.c, c = (u.calificaciones || []).find(x => x.id === cid); if (!c) return;
+      return pregunta({ titulo: `¿Borrar la calificación de ${c.n} de 5?`, detalle: `<p>${esc(c.por)}, ${new Date(c.t).toLocaleDateString('es-EC')}${c.res ? ` · ${esc(c.res)}` : ''}${c.nota ? `: ${esc(c.nota)}` : ''}</p><p>El promedio se recalcula sin ella.</p>`, si: 'Sí, borrar' })
+        .then(ok => { if (!ok) return; const cs = u.calificaciones.filter(x => x.id !== cid); patchUser(u, { calificaciones: cs, stars: cs.length ? promedio({ calificaciones: cs }) : 5 }, `Calificación borrada. Promedio de ${u.name.split(' ')[0]}: ${coma(cs.length ? promedio({ calificaciones: cs }) : 5)}.`); }); }
+    case 'avanzado': return toast('Cambiar las reglas de la bodega llega en la versión completa. La demostración usa los valores predeterminados.');
     case 'acct-keep': ui.acctErr = ''; return patchUser(user(id), { keepEgreso: iso(new Date()) }, `La cuenta de ${user(id).name} sigue activa: no se le vuelve a sugerir hasta el próximo semestre.`);
     case 'acct-archive': { const u = user(id); ui.acctErr = ''; if (!puedeQuitarAdmin(u)) return;
       const abiertas = s.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length;
@@ -488,10 +493,13 @@ function form(kind, id, f, el) {
       return persistirInv(`${code} agregada: ya cuenta como libre.`); }
     case 'inv-new': return articuloNuevo(f);
     case 'acct-new': return cuentaNueva(f);
-    case 'inc-add': { const u = user(id), [nombre, delta] = INCIDENCIAS[f.get('type')], texto = String(f.get('text') || '').trim();
-      const patch = { incidents: [...(u.incidents || []), { d: 0, type: f.get('type'), text: texto ? `${nombre}: ${texto}` : nombre, delta }] };
-      if (u.stars != null) patch.stars = clamp(u.stars + delta);
-      return patchUser(u, patch, `Incidencia registrada: ${nombre} (${coma(delta)}). Puntaje de ${u.name.split(' ')[0]}: ${coma(patch.stars)}.`); }
+    case 'cal-add': case 'cal-edit': { const u = user(id), n = +f.get('nota'), cid = f.get('cid');
+      if (!(n >= 1 && n <= 5)) { ui.calErr = 'Elige una calificación de 1 a 5.'; return update(); } ui.calErr = ''; ui.calEdit = null;
+      const datos = { n, res: String(f.get('res') || '').trim().toUpperCase(), nota: String(f.get('comentario') || '').trim() };
+      const cs = cid ? (u.calificaciones || []).map(c => c.id === cid ? { ...c, ...datos, editada: Date.now(), editadaPor: me().name } : c)
+        : [...(u.calificaciones || []), { id: 'c-' + Date.now(), t: Date.now(), por: me().name, ...datos }];
+      const prom = promedio({ calificaciones: cs });
+      return patchUser(u, { calificaciones: cs, stars: prom }, `${cid ? 'Calificación cambiada' : 'Calificación guardada'}: ${n} de 5. Promedio de ${u.name.split(' ')[0]}: ${coma(prom)}.`); }
     case 'acct-susp': { const u = user(id), motivo = String(f.get('motivo') || '').trim(); ui.acctErr = '';
       if (!puedeQuitarAdmin(u)) return;
       if (!motivo) { ui.acctErr = 'Escribe el motivo: la persona lo ve al entrar.'; ui.acctOpen = id; return update(); }

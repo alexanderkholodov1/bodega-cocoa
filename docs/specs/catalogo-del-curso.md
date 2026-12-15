@@ -31,7 +31,7 @@ conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules`, `scrip
   `data.js`. Con cuentas reales, el administrador los crea desde «Inventario».
 - **Reservas de ejemplo:** las mismas historias de la demo (una vencida, una por revisar, una lista para retirar…), con
   artículos reales: `elenco()` elige para cada papel un producto con unidades suficientes.
-- Cada fuente guarda sus reservas aparte (`bodega-cocoa-prototipo-v4:firebase` y `…:demo`; la v4 empezó con el catálogo completo), y los artículos no se
+- Cada fuente guarda sus reservas aparte (`bodega-cocoa-prototipo-v5:firebase` y `…:demo`; la v5 (16 dic 2026) trajo las calificaciones a mano y 58 cuentas; la v4 empezó con el catálogo completo), y los artículos no se
   guardan en `localStorage`: una carga nueva del catálogo se ve al recargar.
 
 ## Datos

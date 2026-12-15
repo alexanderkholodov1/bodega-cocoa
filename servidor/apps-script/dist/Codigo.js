@@ -54,8 +54,8 @@ function transiciones(reservas, ahora, { tolerancia = TOLERANCIA_DEVOLUCION } = 
   const out = [];
   for (const r of reservas) {
     if (r.state === 'revision' && ahora >= r.from) out.push({ id: r.id, desde: r.state, a: 'cancelada', regla: 18, texto: 'Cancelada sola: nadie la respondió antes de la hora de retiro' });
-    else if (r.state === 'aprobada' && ahora >= r.from + ESPERA_RETIRO) out.push({ id: r.id, desde: r.state, a: 'noretiro', regla: 23, texto: 'No retirada: pasaron 30 minutos de la hora de retiro y las unidades se liberaron', incidencia: { type: 'noretiro', delta: -0.5, nombre: 'No retirada' } });
-    else if (r.state === 'curso' && ahora >= r.to + tolerancia) out.push({ id: r.id, desde: r.state, a: 'vencida', regla: 25, texto: `Vencida: pasó la tolerancia de ${Math.round(tolerancia / 60e3)} min`, incidencia: { type: 'vencida', delta: -0.5, nombre: 'Devolución vencida' }, bloquea: true });
+    else if (r.state === 'aprobada' && ahora >= r.from + ESPERA_RETIRO) out.push({ id: r.id, desde: r.state, a: 'noretiro', regla: 23, texto: 'No retirada: pasaron 30 minutos de la hora de retiro y las unidades se liberaron', incidencia: { type: 'noretiro', nombre: 'No retirada' } });
+    else if (r.state === 'curso' && ahora >= r.to + tolerancia) out.push({ id: r.id, desde: r.state, a: 'vencida', regla: 25, texto: `Vencida: no volvió en los ${Math.round(tolerancia / 60e3)} minutos de margen`, incidencia: { type: 'vencida', nombre: 'Devolución vencida' }, bloquea: true });
   }
   return out;
 }
@@ -70,8 +70,7 @@ function recordatorios(reservas, ahora) {
   return out;
 }
 
-// Regla 32: el puntaje baja con cada incidencia, entre 1 y 5, con un decimal
-const puntaje = (actual, delta) => Math.max(1, Math.min(5, Math.round((actual + delta) * 10) / 10));
+// Regla 32: el puntaje es el promedio de las calificaciones a mano (admin.js, promedio); ninguna regla por reloj lo cambia
 
 
 // ===== servidor/nucleo.js =====
@@ -167,9 +166,9 @@ function* vuelta(io, { ahora = Date.now(), base = '', tolerancia } = {}) {
     }
     const u = yield* cuenta(r);
     if (t.incidencia) {
-      const parche = { incidents: [...(u.incidents || []), { d: 0, type: t.incidencia.type, text: `${t.incidencia.nombre} (${r.code})`, delta: t.incidencia.delta }] };
-      if (u.stars != null) parche.stars = puntaje(u.stars, t.incidencia.delta);
-      if (t.bloquea && u.state === 'activo') parche.state = 'bloqueado';
+      // la incidencia queda anotada; el puntaje es el promedio de las calificaciones a mano (regla 32), no cambia aquí
+      const parche = { incidents: [...(u.incidents || []), { d: 0, type: t.incidencia.type, text: `${t.incidencia.nombre} (${r.code})` }] };
+      if (t.bloquea && u.state === 'activo') Object.assign(parche, { state: 'bloqueado', estadoPor: 'Bloqueo automático de la bodega', estadoCuando: ahora, estadoMotivo: `Su devolución ${r.code} venció: se desbloquea al devolver.` });
       yield* parchar(io, `cuentas/${u.id}`, parche);
     }
     if (t.a === 'vencida') yield* mandar('vencida', { ...r, state: 'vencida' }, u);

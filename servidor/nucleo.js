@@ -8,7 +8,7 @@
 // emulador (scripts/probar-avisos.mjs). El texto de los correos es prototipo/js/correos.js y las reglas son
 // prototipo/js/reloj.js: no se duplican, el constructor (scripts/construir-avisos.mjs) las une en un solo archivo.
 import { redactar } from '../prototipo/js/correos.js';
-import { transiciones, recordatorios, puntaje } from '../prototipo/js/reloj.js';
+import { transiciones, recordatorios } from '../prototipo/js/reloj.js';
 
 // ---- Firestore REST: valores tipados <-> objetos ----
 export const aFs = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v }
@@ -91,9 +91,9 @@ export function* vuelta(io, { ahora = Date.now(), base = '', tolerancia } = {}) 
     }
     const u = yield* cuenta(r);
     if (t.incidencia) {
-      const parche = { incidents: [...(u.incidents || []), { d: 0, type: t.incidencia.type, text: `${t.incidencia.nombre} (${r.code})`, delta: t.incidencia.delta }] };
-      if (u.stars != null) parche.stars = puntaje(u.stars, t.incidencia.delta);
-      if (t.bloquea && u.state === 'activo') parche.state = 'bloqueado';
+      // la incidencia queda anotada; el puntaje es el promedio de las calificaciones a mano (regla 32), no cambia aquí
+      const parche = { incidents: [...(u.incidents || []), { d: 0, type: t.incidencia.type, text: `${t.incidencia.nombre} (${r.code})` }] };
+      if (t.bloquea && u.state === 'activo') Object.assign(parche, { state: 'bloqueado', estadoPor: 'Bloqueo automático de la bodega', estadoCuando: ahora, estadoMotivo: `Su devolución ${r.code} venció: se desbloquea al devolver.` });
       yield* parchar(io, `cuentas/${u.id}`, parche);
     }
     if (t.a === 'vencida') yield* mandar('vencida', { ...r, state: 'vencida' }, u);

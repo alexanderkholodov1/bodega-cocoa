@@ -129,5 +129,13 @@ export function panelView() {
   const lateral = `<div class="db-side">${estado}${pedido}${carga}</div>`;
   const cabeza = `<header class="pg compact"><h1>Panel del día</h1><p>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]} · ${plural(items.length, 'artículo', 'artículos')}, <a href="${href('unidades', null, { estado: 'prestada' })}">${plural(calle, 'unidad prestada', 'unidades prestadas')} ahora</a>${sug ? ` · <a href="${href('cuentas', null, { egreso: 'si' })}">${plural(sug, 'cuenta', 'cuentas')} con posible egreso</a>` : ''}</p>
     <span class="pg-act">${!isN() ? `<button class="btn-2 sm" data-act="arrive">Simular: llega una reserva</button>` : ''}</span></header>`;
-  return `<div class="db">${cabeza}${kpis}<div class="db-grid">${ag}${q}${lateral}</div></div>`;
+  // Ajustes avanzados: las reglas de la bodega. La demostración muestra los valores predeterminados; cambiarlos llega en la versión completa
+  const regla = (t, v, ayuda) => `<div class="av-r"><div><b>${t}</b><small>${ayuda}</small></div><span class="av-v">${v}</span><button class="btn-3 sm" data-adm="avanzado">Cambiar</button></div>`;
+  const avanzados = `<details class="avanzados"><summary>Ajustes avanzados de la bodega</summary><div class="av-b">
+    ${regla('Bloquear la cuenta cuando una devolución vence', 'Sí', 'La persona puede entrar y ver el catálogo, pero no reservar, hasta que devuelve. Si se apaga, solo se avisa por correo.')}
+    ${regla('Margen antes de marcar una devolución vencida', '15 minutos', 'Desde la hora de devolución. Se puede ajustar hasta 30.')}
+    ${regla('Liberar una reserva que no se retira', 'A los 30 minutos', 'Desde la hora de retiro: sus unidades vuelven a quedar libres.')}
+    ${regla('Aviso mínimo para reservar', '2 horas', 'Entre el envío de la reserva y la hora de retiro.')}
+    <p class="small">Son los valores con que trabaja la demostración. Cambiarlos llega en la versión completa.</p></div></details>`;
+  return `<div class="db">${cabeza}${kpis}<div class="db-grid">${ag}${q}${lateral}</div>${avanzados}</div>`;
 }
