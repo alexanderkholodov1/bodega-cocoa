@@ -1,5 +1,5 @@
 ---
-estado: pendiente
+estado: hecha
 necesita: [bloqueadas-con-candado, buscador-comun]
 origen: ../visitas/2026-12-15-reunion-2-con-el-cliente.md
 ---

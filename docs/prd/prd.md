@@ -192,7 +192,7 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 ## 6. Decisiones del cliente
 
 D1 a D20 son de la visita del cliente en clase, el 11 de noviembre de 2026 (A). D21 a D26 son de la presentación del
-prototipo, el 2 de diciembre de 2026 (V). D27 a D29 son de la segunda reunión con el cliente, el 15 de diciembre de 2026.
+prototipo, el 2 de diciembre de 2026 (V). D27 a D33 son de la segunda reunión con el cliente, el 15 de diciembre de 2026.
 
 | # | Fecha | Decisión | Cambió o confirmó |
 | --- | --- | --- | --- |
@@ -225,6 +225,10 @@ prototipo, el 2 de diciembre de 2026 (V). D27 a D29 son de la segunda reunión c
 | D27 | 15 dic 2026 | El motivo de la reserva es opcional | Cambia la regla 16 |
 | D28 | 15 dic 2026 | El estudiante reserva una sola computadora por espacio; solo los profesores eligen varias o el espacio completo | Precisa la regla 7 |
 | D29 | 15 dic 2026 | Hay espacios solo para profesores, como el H104, y el administrador decide cuáles | Precisa la regla 6 |
+| D30 | 15 dic 2026 | En el calendario, los retiros, las devoluciones, lo que espera aprobación y lo vencido tienen cada uno su color; fuera del calendario rige el manual de marca | Pedido del cliente |
+| D31 | 15 dic 2026 | Los periodos son los de la USFQ: primer semestre (agosto a diciembre), segundo semestre (enero a mayo) y verano | Calendario académico oficial de la USFQ |
+| D32 | 15 dic 2026 | «Por revisar» pasa a llamarse «Por aprobar», y una reserva se edita solo con «Guardar cambios», que avisa a la persona | Pedido del cliente |
+| D33 | 15 dic 2026 | Lo que no entra en esta versión aparece completo con un candado rojo, que invita a seguir trabajando con el autor; nunca «no funciona» ni «en construcción» | Decisión del autor |
 
 ### Decisiones del autor
 
