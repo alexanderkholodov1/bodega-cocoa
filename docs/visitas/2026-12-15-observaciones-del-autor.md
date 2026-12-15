@@ -18,14 +18,16 @@ Cada criterio vale para todas las pantallas, de todas las cuentas, en todos los 
 | C5 | **Lo vacío lo dice.** Una lista sin filas dice qué está vacío y qué se puede hacer. | Ningún contenedor vacío sin texto. |
 | C6 | **Equivocarse no cuesta.** Toda acción con consecuencias pregunta antes, con el detalle de lo que va a pasar, y después ofrece «Deshacer». | Devolver, rechazar, aprobar en lote, archivar, suspender, bloquear, retirar del catálogo y marcar unidades. |
 | C7 | **El 80 % se ve al llegar.** Cada página cabe en la pantalla completa a la primera; desplazarse es para ver más detalle. Nunca una caja con su propia barra de desplazamiento dentro de la página. | Medido a 1463 × 746 y a 390 × 844. |
-| C8 | **Botones como familia.** Los botones de un grupo tienen el mismo tamaño, la misma altura y están alineados; se distinguen por color de relleno (todos con texto blanco), no por ser uno relleno y otro de contorno. | Un solo componente de botón y de grupo de botones. |
-| C9 | **Todo se descarga, a elección.** Cada lista y cada gráfica se descarga en varios formatos (Excel, CSV, PDF, imagen), con el intervalo y lo que se incluye. | Ninguna descarga de un solo formato. |
+| C8 | **Botones como familia.** Los botones de un grupo tienen el mismo tamaño, la misma altura y están alineados; se distinguen por color de relleno (todos con texto blanco), no por ser uno relleno y otro de contorno. Un botón que ya tiene texto no lleva ícono; el ícono es solo para los botones sin texto. | Un solo componente de botón y de grupo de botones. |
+| C9 | **Todo se descarga, a elección.** Cada lista y cada gráfica se descarga en varios formatos (Excel, CSV, PDF, imagen), con el intervalo (7, 14 o 30 días, personalizado o todo el tiempo) y lo que se incluye. | Ninguna descarga de un solo formato ni de un solo intervalo. |
 | C10 | **Movimiento que acompaña.** Cambiar de pantalla, abrir y cerrar una ventana o un menú se anima con suavidad, en todos los navegadores (y se apaga con «reducir movimiento»). | Probado en Chromium, Firefox y WebKit. |
 | C11 | **Filtros que escalan.** Ninguna lista de opciones como muro de etiquetas: filtros agrupados que funcionan igual con 5 que con 500 opciones. | Catálogo con el inventario completo. |
 | C12 | **Una sola clase de imagen.** O fotos reales o íconos dibujados por categoría; nunca fotos de stock mezcladas con las reales, nunca un recuadro gris. | Ningún `.ph-none` gris en el portal. |
 | C13 | **El administrador decide.** El sistema aconseja; nunca suspende, archiva ni bloquea por su cuenta, y cuando algo cambia se ve quién lo hizo y por qué. | Cada estado de cuenta muestra su autor y su motivo. |
 | C14 | **Ajustable y accesible.** Menú con ajustes: tema, tamaño de letra, contraste, movimiento, idioma (el inglés llega en la versión completa) y perfil. | Probado con letra grande y alto contraste. |
-| C15 | **Cualquier pantalla, cualquier navegador.** Teléfono, tableta, portátil y pantallas grandes, en Chromium, Firefox y WebKit. | Capturas en cada tamaño y motor. |
+| C15 | **Cualquier pantalla, cualquier navegador.** Teléfono, tableta, portátil y pantallas grandes, en Chromium, Firefox y WebKit. También se vende como beneficio en la portada de funciones y en la presentación. | Capturas en cada tamaño y motor. |
+| C16 | **La pantalla habla como la bodega.** Nunca muestra jerga interna: ni números de regla, ni nombres del código, ni «automático por la regla N». Dice lo que pasa y qué puede hacer la persona. | Buscar «regla», «automátic» y nombres internos en los textos del portal. |
+| C17 | **Todo se configura.** Lo que el sistema hace por su cuenta (bloquear por vencido y después de cuánto tiempo, tolerancias, avisos) es un ajuste del administrador en los ajustes avanzados del panel. En la demo muestra sus valores predeterminados; poder cambiarlos, y muchos más controles de ese tipo, llega en la versión completa. | Cada comportamiento automático tiene su ajuste visible. |
 
 ## Fallas concretas
 
@@ -60,9 +62,42 @@ Cada criterio vale para todas las pantallas, de todas las cuentas, en todos los 
 | F27 | Cuentas | La demo tiene 8 cuentas; no muestra cómo se ve con 360 | Datos de ejemplo mínimos | Encontrada por el agente |
 | F28 | Presentación y funciones | La compatibilidad con cualquier dispositivo y navegador no se vende como beneficio | No estaba | Pedido del autor |
 
-## Pregunta abierta para el autor
+## Decisiones del autor (15 de diciembre)
 
-- **Bloqueo por devolución vencida (regla 30, decisión D9 del cliente).** Hoy el sistema bloquea solo a quien no
-  devuelve a tiempo, y lo desbloquea al devolver. Es lo que pidió el cliente el 11 de noviembre, pero choca con «el
-  sistema nunca decide». Queda como está, escrito como «Bloqueo automático por la regla 30» y con «Desbloquear» a mano,
-  hasta que el autor decida.
+| # | Tema | Decisión |
+| --- | --- | --- |
+| A7 | Bloqueo por devolución vencida | Se queda: el sistema bloquea a quien no devuelve a tiempo, como pidió el cliente (D9). Es un ajuste del administrador en los ajustes avanzados del panel, que dice si se bloquea y después de cuánto tiempo; en la demo se ve con su valor predeterminado y cambiarlo llega en la versión completa (C17). La pantalla nunca lo explica con jerga como «automático por la regla 30» (C16). |
+| A8 | Calificación | La pone el administrador, a mano, cuando le entregan todo y la reserva termina (y en el perfil cuando quiera). El sistema solo aconseja: muestra las cifras de esa reserva (cuánto se atrasó, qué faltó, qué volvió dañado) y su historial. El puntaje es el promedio de las calificaciones, con historial y notas privadas, editables. Reemplaza la fórmula fija de la regla 32 del PRD. |
+| A9 | Íconos en botones | Solo en los botones sin texto (C8). |
+| A10 | Intervalos de descarga | 7, 14 y 30 días, personalizado y todo el tiempo (C9). |
+| A11 | Reglas para los agentes | Aprobó la línea de «Experiencia» de `AGENTS.md` (C1 a C15). |
+| — | Lo demás | Aprobó el plan de abajo tal como está. |
+
+## Plan por partes
+
+Aprobado el 15 de diciembre. Cada parte se cierra con su commit (y su spec, si toca una funcionalidad), se marca aquí
+como hecha y se prueba según la parte 9. El orden es el del recorrido de la demo; la parte 1 va primero porque las
+demás la usan.
+
+| Parte | Qué | Fallas y criterios | Estado |
+| --- | --- | --- | --- |
+| 1 | **Base común.** Cabecera sin «Prototipo» ni «Oscuro» (tampoco en `<title>`), menú ☰ con la navegación y Ajustes (tema claro, oscuro, alto contraste o del sistema; tamaño de letra; reducir movimiento; subrayar enlaces; idioma, el inglés dice «Llega en la versión completa»; mi perfil), guardados en el navegador. «Volver» en toda página (regresa al lugar exacto, con filtros y posición; si no hay antes, a la página madre). Botones como familia (rojo la acción principal, negro la alternativa, gris «Ver»; mismo tamaño, alineados, texto blanco). Lo elegido marcado en toda fila de opciones. Animaciones de pantalla, ventana y menú en todos los motores, sin capturar la página entera (lo que traba el inventario). Confirmar y «Deshacer» como pieza común. Listas vacías con texto. Tablas como tarjetas en el teléfono y pestañas que no se parten. Peso de los títulos en WebKit. | F5, F15, F16, F17, F19, F20, F22, F24, F25 · C1, C2, C5, C6, C8, C10, C14, C16 | Pendiente |
+| 2 | **Portada.** La portada actual pasa intacta a `funcionalidades.html` (Funciones de la plataforma), completada con lo que falta, la compatibilidad incluida; portada pública nueva (qué es, para quién, cómo se reserva en tres pasos, qué hay en la bodega, horarios, «Entrar» siempre a la vista). La compatibilidad también entra a la presentación. Revisar enlaces a `index.html#features` en la presentación y el README. | F14, F28 · C15 | Pendiente |
+| 3 | **Catálogo.** Pestaña propia de Espacios (lo «solo profesores» destacado); filtros por categoría en lista lateral con conteos (panel desplegable en el teléfono); 24 artículos a la vez con «Ver más»; fotos reales donde existen y, donde no, ícono dibujado por categoría con la identidad USFQ (sin categoría: según el nombre: cable, batería, lente, micrófono, luz…); fuera las fotos de stock del portal (espacios, pantalla de entrada). Disponibilidad como calendario real de lunes a viernes, componente compartido con la página del artículo. | F1, F2, F3, F4, F10, F26 · C3, C7, C11, C12 | Pendiente |
+| 4 | **Reservas, entrega y devolución.** «Registrar devolución» abre una ventana con cada artículo y unidad (todo, o parte y cuántas), en qué estado vuelve, la calificación de 1 a 5 con las cifras que aconsejan (A8) y una nota; si vuelve una parte, la reserva sigue en curso; después, «Deshacer». Aprobar y rechazar desde la lista con «Deshacer». «Escanear con la cámara» junto al código (dice que llega en la versión completa), usable en el teléfono. Todo retiro, devolución, fecha y hora lleva al calendario en ese día y hora, con el evento resaltado. | F13, F20, F21, F23 · C3, C4, C6 | Pendiente |
+| 5 | **Calendario.** Cabe en la pantalla (la altura de cada hora se calcula con el espacio disponible; nada de `.cv-scroll`). Tocar un hueco crea una reserva a nombre de alguien o un evento manual (mantenimiento, cierre, clase, nota) en un registro común de eventos que leen la agenda del panel y la cola. | F6, F7 · C4, C7 | Pendiente |
+| 6 | **Inventario y artículo.** En el artículo, cada cifra (libres, prestadas, mantenimiento, dañadas) filtra ahí mismo su tabla de unidades (parámetro `u_estado`); arreglo del encabezado transparente de la columna fija (`.t th.fija`), que afecta a todas las tablas. | F5, F8, F9 · C3, C5 | Pendiente |
+| 7 | **Cuentas y calificaciones.** Calificar a mano (A8) en la devolución y en el perfil, con historial (quién, cuándo, qué reserva), notas privadas, editar, borrar y deshacer; el puntaje es el promedio. Ajustes avanzados del panel con el bloqueo por vencido y su tiempo (A7, C17). Datos de la demo: estudiantes con posible egreso que siguen activos, solo con la sugerencia; las cuentas suspendidas o bloqueadas dicen quién, cuándo y por qué; unas 60 cuentas de ejemplo. PRD (A7, A8, regla 32), spec `cuentas.md` y backlog en el mismo commit. | F11, F12, F27 · C4, C13, C16, C17 | Pendiente |
+| 8 | **Descargas.** Las gráficas del panel con el mismo menú que las tablas (PNG, SVG, CSV, Excel), intervalo (A10) y qué se incluye; arreglo de «Próximos 7 días». | F18 · C9 | Pendiente |
+| 9 | **Cierre.** Pruebas en Chromium, Firefox y WebKit; teléfono, teléfono de lado, tableta, portátil bajo (1463 × 746), Full HD, 2560 × 1440 y 4K; claro, oscuro y alto contraste; letra grande (se dice qué fue emulado). Spec, backlog, PRD, deuda técnica, este registro con su estado, capturas de `img/presentacion/` y la diapositiva de compatibilidad. `npm run verificar` antes de cada subida; vista previa publicada con `export CATALOGO=…`; limpieza de servidores, navegadores y temporales. | C7, C15 | Pendiente |
+
+## Para quien retome
+
+- **Rama** `v0.2.1/toward-v0.3.0` (sin PR, por decisión del autor; nunca a `main`). Trabaja en tu propio worktree.
+- **Hechos medidos el 15 de diciembre:** dibujar cada página del panel tarda 60 a 200 ms; lo que traba es la transición
+  de pantalla. En local no hay fotos del catálogo (`prototipo/fotos-catalogo/` solo se copia al publicar, con
+  `CATALOGO` apuntando a `Proyecto final/catalogo_completo/`); en la vista previa hay 246 reales y 307 artículos sin foto.
+- **Probar en tres motores:** los navegadores de Playwright instalados en esta máquina (chromium 1248, firefox 1555,
+  webkit 2370) corresponden a `playwright-core@1.64.0`; se instala fuera del repositorio (no es dependencia del proyecto).
+- **Las cuentas reales siguen apagadas** (`CUENTAS_REALES = false`) y el dominio oficial no se publica: decisiones del
+  autor.

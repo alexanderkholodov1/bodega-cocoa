@@ -62,6 +62,7 @@ para retirar», abre la reserva de Lucía Mena y escribe el número de activo de
 | [`AGENTS.md`](AGENTS.md) | Las reglas del proyecto para el agente |
 | [`docs/deuda-tecnica.md`](docs/deuda-tecnica.md) | Los atajos y lo que falta, al día |
 | [`docs/visitas/2026-12-02.md`](docs/visitas/2026-12-02.md) | La presentación al cliente y cómo se resolvió cada pedido |
+| [`docs/visitas/2026-12-15-observaciones-del-autor.md`](docs/visitas/2026-12-15-observaciones-del-autor.md) | La revisión del autor del 15 de diciembre: criterios de experiencia para todo el portal y el plan por partes, en curso |
 | [`docs/activacion.md`](docs/activacion.md) | Qué falta para usarla con cuentas reales y avisos por correo |
 | [`CHANGELOG.md`](CHANGELOG.md) | Los cambios de cada versión |
 
