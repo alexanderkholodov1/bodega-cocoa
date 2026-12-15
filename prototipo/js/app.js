@@ -16,6 +16,8 @@ import * as BA from './base.js';
 import { icono, tipoDe, dibujo } from './iconos.js';
 import * as EV from './eventos.js';
 import * as G from './graficas.js';
+import * as RP from './reportes.js';
+import { historial } from './historial-demo.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
 let N = null;
@@ -24,7 +26,7 @@ let N = null;
 const CAT = document.getElementById('portal') ? await cargarCatalogo() : { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
 
 const B = { name: 'Bodega COCOA', prefix: 'BC', receiptHead: 'USFQ · Bodega COCOA', receiptLogo: 'img/usfq-dark.svg' };
-const KEY = `bodega-cocoa-prototipo-v5:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
+const KEY = `bodega-cocoa-prototipo-v6:${CAT.fuente}`; // cada catálogo guarda sus propias reservas
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOLDING = ['revision', 'aprobada', 'curso', 'vencida'];
@@ -38,7 +40,7 @@ const STATES = {
 // ---------- estado ----------
 function fresh() {
   const t1 = workday(1), inv = A.emptyInv();
-  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: seedReservations(B.prefix, CAT.items, CAT.cast), seq: 2700, eventos: EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }),
+  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: [...seedReservations(B.prefix, CAT.items, CAT.cast), ...historial({ prefix: B.prefix, items: CAT.items, users: seedUsers() })], seq: 2700, eventos: EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }),
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
@@ -442,7 +444,7 @@ function adminView() {
   switch (S.page) {
     case 'reservas': return PG.reservasView(); case 'reserva': return PG.reservaView(Rt.R.id); case 'calendario': return PG.calendarioView();
     case 'inventario': return GE.inventarioView(); case 'unidades': return GE.unidadesView(); case 'articulo': return GE.articuloView(Rt.R.id);
-    case 'cuentas': return GE.cuentasView(); case 'cuenta': return GE.cuentaView(Rt.R.id); case 'avisos': return GE.avisosView(false);
+    case 'cuentas': return GE.cuentasView(); case 'cuenta': return GE.cuentaView(Rt.R.id); case 'avisos': return GE.avisosView(false); case 'reportes': return RP.reportesView(PG.cabeza);
     default: return P.panelView();
   }
 }
@@ -475,7 +477,7 @@ const DEMO = {
 // nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
 const CUENTAS_REALES = false;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
-const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos', 'perfil']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos', 'perfil']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
+const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos', 'reportes', 'perfil']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos', 'perfil']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
 // La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
 function aplicarRuta() {
   Rt.sync(); const ok = (S.view === 'bodega' ? PAGINAS_ADMIN : PAGINAS_USUARIO).has(Rt.R.page) && !(CON_ID.has(Rt.R.page) && !Rt.R.id);
@@ -523,7 +525,7 @@ function loginView() {
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();
-const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length, 'por aprobar'], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['avisos', 'Avisos']]
+const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length, 'por aprobar'], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['reportes', 'Reportes'], ['avisos', 'Avisos']]
   : [['catalogo', 'Catálogo'], ['mis', 'Mis reservas', S.res.filter(r => r.userId === u.id && HOLDING.includes(r.state)).length, 'activas'], ['avisos', 'Mis avisos']];
 const grupoDe = p => ({ reserva: S.view === 'bodega' ? 'reservas' : 'mis', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas' }[p] || p);
 function portalNav() {
@@ -589,7 +591,7 @@ function animarEntrada(root) {
 // La página madre de cada página: adonde lleva «Volver» cuando se llegó por un enlace directo
 function madre() {
   const adm = S.view === 'bodega', p = S.page;
-  const m = adm ? { reserva: 'reservas', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas', reservas: 'panel', calendario: 'panel', inventario: 'panel', cuentas: 'panel', avisos: 'panel', perfil: 'panel', ajustes: 'panel' }[p]
+  const m = adm ? { reserva: 'reservas', articulo: 'inventario', unidades: 'inventario', cuenta: 'cuentas', reservas: 'panel', calendario: 'panel', inventario: 'panel', cuentas: 'panel', reportes: 'panel', avisos: 'panel', perfil: 'panel', ajustes: 'panel' }[p]
     : { reserva: 'mis', mis: 'catalogo', avisos: 'catalogo', perfil: 'catalogo' }[p];
   return m ? Rt.href(m) : './';
 }
@@ -799,7 +801,7 @@ A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => 
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 const CX = { A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
-P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX); G.init(CX);
+P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX); G.init(CX); RP.init(CX);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));

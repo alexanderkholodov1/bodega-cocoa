@@ -406,3 +406,10 @@ small.blk { display: block; color: var(--ink-soft); font-size: .75rem; }
 .et figcaption { display: grid; gap: 2px; min-width: 0; } .et figcaption span { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .et figcaption small { font-size: .62rem; color: #4F555B; }
 .et em { position: absolute; left: 6px; bottom: 4px; font-style: normal; font-size: .58rem; font-weight: 700; text-transform: uppercase; color: #4F555B; }
 .et-grid.candado::before, .et-grid.candado::after { position: absolute; }
+
+/* ---------- reportes (reportes.js) ---------- */
+.rep-p { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 0 0 var(--g2); } .rep-p label { display: grid; gap: 4px; font-weight: 700; font-size: .85rem; }
+.rep-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: var(--g2); }
+.rep-t { width: 100%; table-layout: auto; border-collapse: collapse; font-size: .88rem; } .rep-t th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); padding: 6px 8px; border-bottom: 2px solid var(--ink); }
+.rep-t td { padding: 6px 8px; border-bottom: 1px solid var(--rule); } .rep-t .num { display: table-cell; color: inherit; font-size: inherit; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .rep-t small { color: var(--ink-soft); }
+.rep header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

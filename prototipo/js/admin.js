@@ -328,7 +328,7 @@ function registrarDevolucion(r, fd) {
   const otra = s.res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida'), desbloquea = !pendiente && u.state === 'bloqueado' && !otra;
   if (desbloquea) Object.assign(patchU, { state: 'activo', estadoPor: yo, estadoCuando: Date.now(), estadoMotivo: `Devolvió ${r.code}` });
   const texto = [pendiente ? 'Devolución parcial' : 'Devuelta', vuelven.size ? `vuelve ${[...vuelven].join(', ')}` : '', faltanU.length || faltanC.length ? `falta ${[...faltanU, ...faltanC].join(', ')}` : '', marcadas.length ? `marcadas: ${marcadas.join(', ')}` : '', faltanKit.length ? `faltó del kit: ${faltanKit.join('; ')}` : '', `calificación ${nota} de 5, por ${yo}`].filter(Boolean).join(' · ');
-  const patchR = { devueltas: [...(r.devueltas || []), ...vuelven], devCant, ...(pendiente ? {} : { state: 'devuelta' }) };
+  const patchR = { devueltas: [...(r.devueltas || []), ...vuelven], devCant, danadas: [...(r.danadas || []), ...Object.keys(ustate)], ...(pendiente ? {} : { state: 'devuelta', devueltaEn: Date.now() }) };
   const msg = `${pendiente ? `Devolución parcial: ${r.code} sigue en curso; falta devolver ${[...faltanU, ...faltanC].join(', ')}.` : `Devolución de ${r.code} registrada.`}${marcadas.length ? ` Marcadas en el inventario: ${marcadas.join(', ')}.` : ''}${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''} Calificación: ${nota} de 5.`;
   if (faltanKit.length) avisos.faltante(r, faltanKit);
   BA_cerrar();
