@@ -791,3 +791,34 @@ dialog.cajon.izq[open] { animation-name: cajon-izq; } dialog.cajon.izq.cerrando 
 /* Las ventanas (#confirma, #ajustes-v, #completa) nunca se salen de la pantalla: con la letra grande, se recorren */
 dialog.ventana { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92dvh; overflow: auto; overscroll-behavior: contain; }
 dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }
+
+/* ---------- portada pública (index.html) y funciones (funcionalidades.html) ---------- */
+.portada .top { position: sticky; top: 0; z-index: 20; }
+.hero-iconos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; background: var(--black); }
+.hero-iconos span { display: grid; place-items: center; background: var(--band, #111); color: var(--white); padding: 12%; }
+.hero-iconos svg { width: 100%; max-width: 120px; height: auto; } .hero-iconos .ac { fill: currentColor; } .hero-iconos .al { stroke: var(--red); }
+.hero-iconos span:nth-child(3n+2) { background: var(--red); } .hero-iconos span:nth-child(3n+2) .al { stroke: var(--white); }
+.pz { padding: clamp(40px, 7vw, 88px) 0; } .pz h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-bottom: 1.4rem; }
+.pz-tinta { background: var(--tint); }
+.pz-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g2, 16px); }
+.pz-3 article { background: var(--sheet); border: 1px solid var(--rule); border-top: 4px solid var(--ink); padding: 1.2rem; display: grid; gap: .5rem; align-content: start; }
+.pz-ico, .que-hay span { display: block; width: 56px; height: 56px; color: var(--ink); } .pz-ico svg, .que-hay svg { width: 100%; height: 100%; } .pz-ico .al, .que-hay .al { stroke: var(--red); }
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g2, 16px); }
+.pasos li { background: var(--sheet); padding: 1.2rem; border: 1px solid var(--rule); display: grid; gap: .5rem; align-content: start; }
+.pasos b { display: grid; place-items: center; width: 44px; height: 44px; background: var(--red); color: var(--white); font: 900 1.3rem/1 var(--f-display); }
+.que-hay { list-style: none; margin: 0 0 1.4rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px; background: var(--rule); border: 1px solid var(--rule); }
+.que-hay li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--sheet); font-weight: 700; }
+.que-hay li span { width: 44px; height: 44px; flex: none; }
+.horario { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g2, 16px); margin: 0; }
+.horario div { background: var(--sheet); border-left: 4px solid var(--red); padding: 1rem 1.2rem; } .horario dt { font-weight: 700; } .horario dd { margin: .3rem 0 0; color: var(--ink-soft); }
+.saltar { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--white); color: var(--black); padding: 10px 14px; font-weight: 700; } .saltar:focus { top: 8px; }
+.compat-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--g2, 16px); padding-bottom: clamp(32px, 5vw, 64px); }
+.compat-i { background: var(--sheet); border: 1px solid var(--rule); border-top: 4px solid var(--red); padding: 1.1rem; } .compat-i h3 { font-size: 1.05rem; margin-bottom: .4rem; } .compat-i p { margin: 0; color: var(--ink-soft); }
+.mc-ico { display: grid; place-items: center; width: 64px; height: 48px; background: var(--tint); color: var(--ink); } .mc-ico svg { width: 36px; height: 36px; } .mc-ico .al { stroke: var(--red); }
+@media (max-width: 760px) { .pz-3, .pasos { grid-template-columns: minmax(0, 1fr); } .hero { grid-template-columns: minmax(0, 1fr); } .hero-iconos { min-height: 220px; } .portada .top nav { display: none; } }
+/* la portada y las funciones: las cuentas demo en una fila; «Qué hay» de 3 en 3; «Entrar» también en el teléfono */
+.hero .accts { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .hero .accts > div { display: flex; flex-direction: row; flex-wrap: wrap; gap: .5rem; }
+.que-hay { grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (max-width: 760px) { .que-hay { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .portada .top .enter { display: inline-flex; padding: 0 .8rem; } .portada .brand > span > span { display: none; } }
+@media (max-width: 480px) { .portada .brand-sep { display: none; } .portada .top img.imago { height: 24px; width: auto; } .portada .brand b { font-size: .82rem; white-space: nowrap; } .portada .brand { gap: .5rem; min-width: 0; } }
+@media (max-width: 760px) { .hero-iconos { order: 2; } }

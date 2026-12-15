@@ -70,14 +70,16 @@ para retirar», abre la reserva de Lucía Mena y escribe el número de activo de
 
 ```text
 prototipo/            lo que se publica, tal cual
-  index.html          portada: lo que la plataforma propone, desde las decisiones del cliente
+  index.html          portada pública: qué es, para quién, cómo se reserva, qué hay, horario y «Entrar»
+  funcionalidades.html  las funciones de la plataforma, cada una con una pieza que se toca, y la compatibilidad
   app.html            entrar, el portal de cada cuenta y el panel del administrador
   presentacion.html   la presentación final
   css/                tokens.css (la identidad USFQ en variables), estilos.css y admin.css (componentes)
   js/                 app.js (portal), admin.js, paginas.js, panel.js, tabla.js, gestion.js (panel del administrador),
                       nube.js (Firestore y Auth), catalogo.js (el catálogo del curso), correos.js y reloj.js (avisos y
                       reglas por hora), exportar.js (Excel, CSV, PDF, .ics, PNG), ruta.js, data.js (solo la demo)
-  img/                imagotipo USFQ y fotos de los espacios y la portada (Wikimedia Commons, con créditos)
+  img/                imagotipo USFQ y las imágenes de la presentación (sin fotos de stock: lo que no tiene foto
+                      del catálogo lleva su dibujo, iconos.js)
 servidor/             el servidor de avisos (Apps Script), con su lógica en nucleo.js
 scripts/              servir, verificar, importar, crear cuentas, probar reglas y avisos, publicar
 docs/                 PRD, backlog, specs, diseño, deuda, visitas y activación

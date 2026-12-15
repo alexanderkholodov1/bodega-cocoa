@@ -137,7 +137,7 @@ const FEATURES = [
   { id: 'estados', title: 'Cada reserva <em>dice en qué va</em>', text: 'Ocho estados con nombre y forma propia.', show: 'estados' },
   { id: 'espacios', title: 'Espacios con <em>su computadora</em>', text: 'Laboratorio con la computadora exacta; algunos espacios, solo profesores.', show: 'pcs' },
   { id: 'comprobante', title: 'El <em>comprobante</em>', text: 'Sale al aprobar: se imprime, se sella y se firma.', show: 'comprobante' },
-  { id: 'responsable', title: 'Cada préstamo <em>tiene responsable</em>', text: 'Cinco estrellas, bloqueo hasta devolver y WhatsApp a un toque.', show: 'puntaje' },
+  { id: 'responsable', title: 'Cada préstamo <em>tiene responsable</em>', text: 'Calificación a mano en cada devolución, bloqueo hasta devolver y WhatsApp a un toque.', show: 'puntaje' },
   { id: 'reglas', title: 'Las reglas de la bodega, <em>en el sistema</em>', text: '', show: 'reglas' },
 ];
 const ROADMAP = [
@@ -150,7 +150,18 @@ const ROADMAP = [
   ['Avisos por WhatsApp o Teams', 'Además del correo.'],
   ['En inglés', 'Los textos ya están reunidos para traducirlos.'],
 ];
+// Compatibilidad: lo que se probó y cómo (docs/specs/portada.md)
+const COMPAT = [
+  ['Navegadores', 'Chrome, Edge, Safari y Firefox recientes. Se prueba en los motores de Chrome y Edge (Chromium) y de Safari (WebKit).'],
+  ['Pantallas', 'Del teléfono (360 px) a la pantalla grande: la barra se pliega, las tablas pasan a tarjetas y el calendario se mide para caber.'],
+  ['Teclado', 'Todo se alcanza con Tab y se activa con Enter; Escape cierra ventanas y menús; Ctrl K busca en todo.'],
+  ['Lectores de pantalla', 'Cada botón dice qué hace, las gráficas dicen sus cifras y los avisos se leen solos.'],
+  ['Ajustes de cada persona', 'Tema claro, oscuro o de alto contraste; letra de 80 % a 200 %; menos movimiento; enlaces subrayados.'],
+  ['Conexión', 'Sin instalar nada: es una página web. Lo que se escribe se guarda aunque se recargue.'],
+];
 function landing() {
+  const ic = $('[data-iconos]'); if (ic) ic.innerHTML = ['camara', 'microfono', 'tripode', 'luz', 'visor', 'computadora', 'lente', 'mezcladora', 'estudio'].map(t => `<span>${dibujo(t)}</span>`).join('');
+  const cp = $('[data-compat]'); if (cp) cp.innerHTML = COMPAT.map(([t, d]) => `<article class="compat-i"><h3>${t}</h3><p>${d}</p></article>`).join('');
   const host = $('#features'); if (!host) return;
   host.innerHTML = FEATURES.map((f, i) => `<article class="tile t-${f.id}" id="f-${f.id}">
     <div class="tile-t"><span class="num"><b class="code">${String(i + 1).padStart(2, '0')}</b></span><h3>${f.title}</h3>${f.text ? `<p>${f.text}</p>` : ''}</div>
@@ -172,8 +183,8 @@ function unitInfo(code) {
 function miniCart() {
   const ids = ['fx3', 'sm7', 'tripode'], total = ids.reduce((a, id) => a + LS.cart[id], 0) + 1;
   return `<div class="mini-cart"><h4>Mi reserva <span class="small">· ${total} ${total === 1 ? 'artículo' : 'artículos'}, un solo envío</span></h4><ul>${ids.map(id => { const it = item(id);
-    return `<li><img src="img/${it.img}" alt="" width="64" height="48"><b>${it.name}</b><span class="stepper sm"><button data-x="cdec" data-id="${id}" aria-label="Uno menos de ${it.name}" ${LS.cart[id] <= 0 ? 'disabled' : ''}>−</button><b>${LS.cart[id]}</b><button data-x="cinc" data-id="${id}" aria-label="Uno más de ${it.name}" ${LS.cart[id] >= 4 ? 'disabled' : ''}>+</button></span></li>`; }).join('')}
-    <li><img src="img/podcast.jpg" alt="" width="64" height="48"><b>Estudio Podcast</b><span class="code">10:00–12:00</span></li></ul>
+    return `<li><span class="mc-ico">${dibujo(tipoDe(it))}</span><b>${it.name}</b><span class="stepper sm"><button data-x="cdec" data-id="${id}" aria-label="Uno menos de ${it.name}" ${LS.cart[id] <= 0 ? 'disabled' : ''}>−</button><b>${LS.cart[id]}</b><button data-x="cinc" data-id="${id}" aria-label="Uno más de ${it.name}" ${LS.cart[id] >= 4 ? 'disabled' : ''}>+</button></span></li>`; }).join('')}
+    <li><span class="mc-ico">${dibujo('microfono')}</span><b>Estudio Podcast</b><span class="code">10:00–12:00</span></li></ul>
     <p class="small">Motivo: episodio piloto de Podcast II</p><a class="btn" href="app.html?cuenta=estudiante">Armar mi reserva</a></div>`;
 }
 function showcase() {

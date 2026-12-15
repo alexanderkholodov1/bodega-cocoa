@@ -13,7 +13,7 @@ conversión), `scripts/importar-catalogo.mjs` (carga), `firestore.rules`, `scrip
   qué pasó («No pudimos leer el catálogo de la bodega…» o «El catálogo de la bodega todavía no está cargado») y ofrece
   «Reintentar». Solo `?catalogo=demo` muestra a propósito los artículos inventados; `?firebase=emulador` usa los
   emuladores locales.
-- La portada (`index.html`) siempre usa la demo: sus piezas cuentan historias de artículos concretos (los 17 visores).
+- Las funciones (`funcionalidades.html`) siempre usan la demo: sus piezas cuentan historias de artículos concretos (los 17 visores).
 - Las fichas de categoría son las categorías del catálogo que tienen productos, en orden alfabético, más «Sin
   categoría» (los 289 productos que no estaban publicados en la tienda web), «Kits» y «Espacios».
 - **Productos:** uno por fila de `products`. Si tiene unidades en `assets`, es un artículo por unidades (sin las que
