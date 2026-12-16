@@ -10,9 +10,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'prototipo');
 const port = Number(process.env.PORT) || 5190;
+// HOST=<ip de Tailscale> lo sirve solo en esa interfaz, para verlo desde otra máquina de la tailnet
+const host = process.env.HOST || '127.0.0.1';
 const fotos = join(process.env.CATALOGO || join(root, '..', '..', 'Avance 3', 'catalogo_demo'), 'fotos');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 
 createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -22,4 +24,4 @@ createServer((req, res) => {
   if (!f.startsWith(base) || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); return res.end('No encontrado'); }
   res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
   createReadStream(f).pipe(res);
-}).listen(port, '127.0.0.1', () => console.log(`Prototipo en http://127.0.0.1:${port}/  (portal: /app.html)`));
+}).listen(port, host, () => console.log(`Prototipo en http://${host}:${port}/  (portal: /app.html)`));

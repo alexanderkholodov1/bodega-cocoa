@@ -24,7 +24,7 @@ const ERRORES = {
   'auth/wrong-password': 'El correo o la contraseña no coinciden.',
   'auth/user-not-found': 'Esa cuenta aún no está activada. Actívala con «Activar mi cuenta».',
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o crea una contraseña nueva.',
-  'auth/email-already-in-use': 'Esa cuenta ya está activada: entra con tu contraseña.',
+  'auth/email-already-in-use': 'Ese correo ya tiene acceso a la plataforma.',
   'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
   'auth/network-request-failed': 'No hay conexión. Revisa tu internet e inténtalo otra vez.',
   'auth/configuration-not-found': 'La bodega todavía no activó el inicio de sesión. Usa una cuenta demo por ahora.',
@@ -40,11 +40,7 @@ export async function entrar(email, pass) {
   return cuentaDe(user, { auth, au, fs, db });
 }
 async function cuentaDe(user, { auth, au, fs, db }) {
-  if (!user.emailVerified) {
-    await auth.sendEmailVerification(user).catch(() => {});
-    await auth.signOut(au);
-    throw new Aviso('Falta verificar tu correo: te enviamos otra vez el enlace. Ábrelo y vuelve a entrar.');
-  }
+  // sin verificar el correo: los correos de confirmación no entran en esta versión (candado); la cuenta la creó la bodega
   const snap = await fs.getDoc(fs.doc(db, 'cuentas', correo(user.email))).catch(() => null);
   if (!snap?.exists()) { await auth.signOut(au); throw new Aviso('La bodega aún no creó tu cuenta. Escríbele para que te dé de alta.'); }
   const c = { id: snap.id, ...snap.data() };
@@ -59,7 +55,17 @@ export async function activar(email, pass) {
   await auth.sendEmailVerification(user);
   await auth.signOut(au);
 }
+// La bodega da de alta a alguien con una contraseña inicial que le entrega en persona: su usuario se crea en ese momento
+// (nadie más puede reclamar ese correo) en una segunda instancia de Firebase, para no cerrar la sesión de la bodega.
+// Sin correos: la confirmación por correo no entra en esta versión (candado).
+export async function crearAcceso(email, clave) {
+  const { auth, app } = await firebase();
+  const otra = app.initializeApp(app.getApp().options, 'alta-' + Date.now()), au2 = auth.getAuth(otra);
+  try { await auth.createUserWithEmailAndPassword(au2, correo(email), clave); }
+  finally { await auth.signOut(au2).catch(() => {}); await app.deleteApp(otra).catch(() => {}); }
+}
 export async function recuperar(email) { const { auth, au } = await firebase(); await auth.sendPasswordResetEmail(au, correo(email)); }
+export async function cambiarClave(pass) { const { auth, au } = await firebase(); await auth.updatePassword(au.currentUser, pass); }
 export async function salir() { const { auth, au } = await firebase(); await auth.signOut(au); }
 
 // Si ya había una sesión abierta en este navegador, la retoma
@@ -122,7 +128,9 @@ export async function enviar(r, item) {
       if (it.pcs ? hs.some(h => (h.pcs || []).some(p => s.pcs.includes(p))) : hs.length) throw new Aviso(`${it.name} ya está ocupado en ese horario. Elige otro.`);
     }
     const n = cont.data()?.n || 2700;
-    const nueva = { ...r, id: ref.id, code: `${PREFIJO}-${n}` };
+    // el nombre de cada artículo viaja en la reserva: el servidor de avisos redacta el correo sin consultar el catálogo
+    const nueva = { ...r, id: ref.id, code: `${PREFIJO}-${n}`, avisar: 'nueva',
+      lines: r.lines.map(l => ({ ...l, name: item(l.itemId)?.name || l.itemId })), spaces: r.spaces.map(s => ({ ...s, name: item(s.itemId)?.name || s.itemId })) };
     tx.set(ref, nueva);
     tx.set(fs.doc(db, 'contadores', 'reservas'), { n: n + 1 });
     for (const id of ids) {
@@ -136,29 +144,33 @@ export async function enviar(r, item) {
 
 // Cambia una reserva. cambio(r) devuelve los campos nuevos; si el estado llega a uno final, se libera lo apartado.
 // Con asignar, elige las unidades exactas libres (al aprobar). Con cantidades, ajusta lo apartado (al modificar).
-export async function cambiar(id, cambio, { item, asignar = false } = {}) {
+export async function cambiar(id, cambio, { item, asignar = false, avisar = '' } = {}) {
   const { fs, db } = await firebase();
   const ref = fs.doc(db, 'reservas', id);
   return fs.runTransaction(db, async tx => {
     const r = (await tx.get(ref)).data();
-    const ids = [...new Set([...r.lines.map(l => l.itemId), ...r.spaces.map(s => s.itemId)])];
-    const disp = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await tx.get(fs.doc(db, 'disponibilidad', i))).data()?.holds || []])));
     const nuevo = { ...r, ...cambio(r) };
+    // Lo que el servidor de avisos debe mandar. Solo lo marca la bodega: la persona que cancela no puede tocar más campos (reglas).
+    const aviso = avisar || (nuevo.state !== r.state && ['aprobada', 'rechazada'].includes(nuevo.state) ? nuevo.state : '');
+    if (aviso) nuevo.avisar = aviso;
+    // los artículos de antes y de después: si la bodega añade o quita uno, su apartado también cambia
+    const ids = [...new Set([...r.lines, ...nuevo.lines].map(l => l.itemId).concat([...r.spaces, ...nuevo.spaces].map(s => s.itemId)))];
+    const disp = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await tx.get(fs.doc(db, 'disponibilidad', i))).data()?.holds || []])));
     if (asignar) for (const l of nuevo.lines) {
       const it = item(l.itemId); if (it.type === 'cantidad') continue;
-      const ocupadas = new Set(disp[l.itemId].filter(h => h.res !== id && cruza(h, r.from, r.to)).flatMap(h => h.units || []));
+      const ocupadas = new Set(disp[l.itemId].filter(h => h.res !== id && cruza(h, nuevo.from, nuevo.to)).flatMap(h => h.units || []));
       l.units = it.units.filter(u => u.state === 'ok' && !ocupadas.has(u.code)).slice(0, l.qty).map(u => u.code);
     }
     const final = FINALES.includes(nuevo.state);
     if (!final) for (const l of nuevo.lines) {
       const it = item?.(l.itemId);
-      if (it && l.qty > libres(it, disp[l.itemId], r.from, r.to, id)) throw new Aviso(`No quedan tantas unidades de ${it.name} para esas fechas.`);
+      if (it && l.qty > libres(it, disp[l.itemId], nuevo.from, nuevo.to, id)) throw new Aviso(`No quedan tantas unidades de ${it.name} para esas fechas.`);
     }
     tx.set(ref, nuevo);
     for (const i of ids) {
       const otros = disp[i].filter(h => h.res !== id);
-      const mios = final ? [] : [...nuevo.lines.filter(l => l.itemId === i).map(l => ({ res: id, from: r.from, to: r.to, qty: l.qty, units: l.units }))
-        , ...nuevo.spaces.filter(s => s.itemId === i).map(s => ({ res: id, from: r.from, to: r.to, qty: 0, units: [], pcs: s.pcs }))];
+      const mios = final ? [] : [...nuevo.lines.filter(l => l.itemId === i).map(l => ({ res: id, from: nuevo.from, to: nuevo.to, qty: l.qty, units: l.units }))
+        , ...nuevo.spaces.filter(s => s.itemId === i).map(s => ({ res: id, from: nuevo.from, to: nuevo.to, qty: 0, units: [], pcs: s.pcs }))];
       tx.set(fs.doc(db, 'disponibilidad', i), { holds: [...otros, ...mios] });
     }
     return nuevo;
@@ -169,4 +181,33 @@ export async function cambiar(id, cambio, { item, asignar = false } = {}) {
 export async function escucharDisponibilidad(alCambiar) {
   const { fs, db } = await firebase();
   return fs.onSnapshot(fs.collection(db, 'disponibilidad'), s => alCambiar(new Map(s.docs.map(d => [d.id, d.data().holds || []]))));
+}
+
+// El inventario que la bodega cambia (artículos nuevos, unidades en mantenimiento, retirados) vive aparte del catálogo del
+// curso, que no se toca: inventario/actual (un documento, sin datos de personas, con un número de versión) e
+// inventario-fotos/{artículo} (una foto reducida por documento, para no pasar el límite de 1 MiB de cada uno).
+let fotosEnNube = new Set();
+export async function escucharInventario(alCambiar) {
+  const { fs, db } = await firebase();
+  let inv = null, v = 0, fotos = {};
+  const listo = () => alCambiar({ v, inv: inv && { ...inv, extra: (inv.extra || []).map(it => fotos[it.id] ? { ...it, src: fotos[it.id] } : it) } });
+  const a = fs.onSnapshot(fs.doc(db, 'inventario', 'actual'), d => {
+    if (d.exists()) { try { inv = JSON.parse(d.data().inv); } catch { inv = null; } v = d.data().v || 0; }
+    listo();
+  });
+  const b = fs.onSnapshot(fs.collection(db, 'inventario-fotos'), s => { fotos = Object.fromEntries(s.docs.map(d => [d.id, d.data().src])); fotosEnNube = new Set(Object.keys(fotos)); listo(); });
+  return () => { a(); b(); };
+}
+// Guarda el inventario entero si nadie lo cambió desde la versión que esta persona está viendo (v); si no, avisa y no pisa nada
+export async function guardarInventario(inv, { v = 0, por = '' } = {}) {
+  const { fs, db } = await firebase();
+  const fotos = {};
+  const limpio = { ...inv, extra: (inv.extra || []).map(({ src, ...it }) => { if (src && String(src).startsWith('data:')) fotos[it.id] = src; return it; }) };
+  const ref = fs.doc(db, 'inventario', 'actual');
+  await fs.runTransaction(db, async tx => {
+    const cur = await tx.get(ref), actual = cur.exists() ? cur.data().v || 0 : 0;
+    if (actual !== v) throw new Aviso('Otra persona de la bodega cambió el inventario hace un momento. Ya ves lo último: repite tu cambio.');
+    tx.set(ref, { v: actual + 1, inv: JSON.stringify(limpio), por, t: Date.now() });
+    for (const [id, src] of Object.entries(fotos)) if (!fotosEnNube.has(id)) tx.set(fs.doc(db, 'inventario-fotos', id), { src });
+  });
 }

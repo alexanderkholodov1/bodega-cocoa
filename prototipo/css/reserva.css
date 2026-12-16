@@ -1,0 +1,97 @@
+/* La reserva del estudiante: barra de fechas, calendario de rango, «Mi reserva» con su pie y el QR del comprobante.
+   Solo variables de tokens.css; cuadrado, borde de 1 px, sin sombras (DESIGN.md §6). */
+
+/* ---------- la barra de fechas: un solo control que abre el calendario de rango ---------- */
+.rango-c { display: grid; gap: .35rem; min-width: 0; }
+.rango-l { font-weight: 700; font-size: var(--t-small); color: var(--ink); }
+.rango-b { display: flex; align-items: stretch; min-height: 46px; padding: 0; border: 1.5px solid var(--field-border); border-radius: var(--r-field);
+  background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; text-align: left; max-width: 100%; }
+.rango-b:hover { box-shadow: inset 0 -3px 0 var(--red); }
+.rango-p { display: grid; align-content: center; gap: .05rem; padding: .3rem .8rem; min-width: 0; }
+.rango-p + .rango-p { border-left: 1px solid var(--rule); }
+.rango-p small { font-size: .72rem; color: var(--ink-soft); font-weight: 400; }
+.rango-p b { font-size: .95rem; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .rango-b { width: 100%; max-width: 100%; } .rango-p { flex: 1 1 50%; min-width: 0; } }
+
+/* ---------- el calendario de rango (ventana #fechas) ---------- */
+dialog#fechas { width: min(30rem, 94vw); }
+.rango { border-top: 5px solid var(--red); gap: .55rem; padding-block: 1rem; }
+.rango header { display: grid; gap: .2rem; }
+.rango h3 { font-size: 1.2rem; line-height: 1.2; }
+.rg-nav { display: flex; align-items: center; justify-content: space-between; }
+.rg-nav .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.rg-mes { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rg-mes th { font-size: .75rem; font-weight: 700; color: var(--ink-soft); padding: 0 0 .3rem; text-align: center; }
+.rg-mes abbr { text-decoration: none; }
+.rg-mes td { padding: 1px; }
+.rg-d { position: relative; display: grid; place-items: center; width: 100%; height: 36px; border: 1px solid var(--rule); border-radius: 0; background: var(--sheet);
+  color: var(--ink); font: 700 .95rem/1 var(--f-body); cursor: pointer; }
+.rg-d:hover:not([aria-disabled="true"]) { box-shadow: inset 0 -3px 0 var(--red); }
+.rg-d[aria-disabled="true"] { color: var(--ink-soft); background: var(--sunk); border-color: transparent; font-weight: 400; cursor: not-allowed; }
+.rg-d.hoy { outline: 2px solid var(--red); outline-offset: -2px; }
+.rg-d.dentro { background: var(--tint); border-color: var(--tint); }
+.rg-d.ini, .rg-d.fin { background: var(--red); border-color: var(--red); color: var(--white); }
+/* algo de la reserva no está libre ese día: una barra roja abajo (y dicho en su etiqueta) */
+.rg-d.falta::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; background: var(--red); }
+.rg-d.ini.falta::after, .rg-d.fin.falta::after { background: var(--white); }
+.rg-ley i { width: 14px; height: 14px; }
+.rg-ley .rg-i-sel { background: var(--red); border-color: var(--red); }
+.rg-ley .rg-i-falta { background: var(--sheet); box-shadow: inset 0 -3px 0 var(--red); }
+.rg-horas { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.rg-horas label > span { display: block; } .rg-horas small { color: var(--ink-soft); }
+.rango > * { margin: 0; } .rango .rg-nav .icon-btn { width: 40px; height: 40px; }
+.rango .warn, .rango .err { margin: 0; }
+
+/* ---------- «Mi reserva»: cantidades con − / + y el pie con «Enviar reserva» siempre a la vista ---------- */
+.l-q { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.l-q .stepper b { min-width: 2ch; text-align: center; }
+.cart .pcs + .grupo { margin-top: .4rem; }
+.cart-pie { display: grid; gap: .5rem; background: var(--sheet); }
+.cart-pie .err { margin: 0; }
+/* «Mi reserva» se queda quieta al recorrer el catálogo (revisión del autor del 16 de diciembre, H4): mide lo que queda de
+   pantalla; arriba el título y las fechas, en medio la lista (que se recorre dentro si es larga) y abajo, siempre a la
+   vista, «Enviar reserva». En el teléfono va después del catálogo, entera, con su barra de enviar. */
+.cart h3 small { font: 400 var(--t-small)/1 var(--f-body); color: var(--ink-soft); margin-left: .4rem; }
+@media (min-width: 961px) {
+  .shop > .cart { display: flex; flex-direction: column; gap: .8rem; max-height: calc(100svh - 148px - 16px); }
+  .shop > .cart > * { flex: none; }
+  .shop > .cart > .cart-cuerpo { flex: 1 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: .8rem; align-content: start; margin-inline: -1.2rem; padding: 2px 1.2rem; }
+  .shop > .cart > .cart-pie { border-top: 1px solid var(--rule); padding-top: .8rem; }
+}
+.cart-cuerpo { display: grid; gap: .8rem; }
+/* las computadoras se eligen en la tarjeta del espacio */
+.elige-pc { display: grid; gap: .45rem; margin-bottom: .6rem; }
+.elige-pc .pcs { grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); margin: 0; }
+.elige-pc .pcs > * { min-height: 40px; }
+.card.eligiendo { outline: 2px solid var(--red); outline-offset: -2px; }
+/* cada línea, compacta: nombre y ×; debajo − / + con cuántas quedan libres, en una sola fila */
+.cart .lines { gap: .35rem; } .cart .lines li { padding: .45rem .6rem; gap: .2rem; } .cart .l-h b { font-size: .95rem; line-height: 1.2; }
+.cart .l-q { flex-wrap: nowrap; gap: .5rem; } .cart .l-q .stepper button { width: 34px; height: 34px; min-height: 34px; } .cart .lines li > .small { margin: 0; }
+
+/* En el celular «Mi reserva» queda después del catálogo: una barra con «Enviar reserva» se queda abajo mientras se
+   recorre la lista y lleva a «Mi reserva» con un toque. */
+.envio-barra { display: none; }
+@media (max-width: 960px) {
+  .envio-barra { position: sticky; bottom: 0; z-index: 12; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .8rem;
+    margin-top: 1rem; padding: .6rem .8rem; background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--red); }
+  .envio-barra a { font-weight: 700; color: var(--ink); font-size: var(--t-small); min-width: 0; }
+  .envio-barra .btn { min-width: 0; padding: 0 1rem; flex: none; }
+  .envio-barra .err { grid-column: 1 / -1; margin: 0; }
+  body:has(.envio-barra) #toast { bottom: 96px; }
+}
+
+/* ---------- el QR del comprobante (con candado: llega en la versión completa) ---------- */
+/* El QR, grande y centrado en su recuadro, con su texto debajo (revisión del autor del 16 de diciembre) */
+.qr-recibo { display: flex; flex-direction: column; align-items: center; gap: .9rem; margin: 0; padding: 1.1rem; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); max-width: 22rem; text-align: center; }
+.qr-recibo .qr-c { flex: none; width: min(220px, 100%); border: 1px solid var(--rule); }
+.qr-recibo figcaption { display: grid; gap: .35rem; justify-items: center; font-size: var(--t-small); }
+/* En la pantalla de «Recibimos tu reserva», el QR va a la derecha del texto: todo cabe al llegar */
+@media (min-width: 900px) {
+  .done-in:has(> .qr-recibo) { max-width: 72rem; grid-template-columns: minmax(0, 48rem) 17rem; column-gap: 2.4rem; }
+  .dt-side > .qr-recibo { max-width: none; }
+.done-in > .qr-recibo { grid-column: 2; grid-row: 1 / span 4; align-self: start; width: 100%; }
+  .done-in:has(> .qr-recibo) > :not(.qr-recibo) { grid-column: 1; }
+}
+/* la confirmación: retiro y devolución en una fila; «Qué» debajo, a todo el ancho */
+.done-res { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .done-res > div:nth-child(3) { grid-column: 1 / -1; }
+.qr-recibo figcaption b, .qr-recibo figcaption span { color: var(--ink); } /* también dentro de la banda negra de «Lo próximo» */

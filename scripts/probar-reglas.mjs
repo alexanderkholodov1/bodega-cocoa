@@ -37,7 +37,7 @@ const cuenta = (email, role, state = 'activo') => [`cuentas/${email}`, { email, 
 const manana = Date.now() + 2 * 864e5, pasado = Date.now() + 3 * 864e5, enMediaHora = Date.now() + 30 * 60e3;
 const reserva = (id, userId, state, from = manana) => [`reservas/${id}`, { userId, state, code: `BC-${id}`, from, to: from + 4 * 36e5, lines: [], spaces: [], history: [] }];
 await commit(OWNER, [cuenta(EST, 'estudiante'), cuenta(OTRO, 'estudiante'), cuenta(ADM, 'admin'), cuenta(BAJA, 'estudiante', 'baja'),
-  ['catalogo/actual', { tablas: '{}' }], ['assets/1', { legacy_id: 1, serial_number: 'S-1' }],
+  ['catalogo/actual', { tablas: '{}' }], ['inventario/actual', { v: 1, inv: '{}' }], ['assets/1', { legacy_id: 1, serial_number: 'S-1' }],
   reserva('r1', EST, 'revision'), reserva('r2', OTRO, 'aprobada'), reserva('r3', EST, 'aprobada', enMediaHora),
   ['contadores/reservas', { n: 2700 }], ['disponibilidad/p1', { holds: [] }]]);
 
@@ -50,7 +50,9 @@ const casos = [
   ['sin cuenta no lee las series', () => leer(anon, 'assets/1'), 403],
   ['sin cuenta no lee cuentas', () => leer(anon, `cuentas/${EST}`), 403],
   ['sin cuenta no lee reservas', () => leer(anon, 'reservas/r1'), 403],
-  ['sin verificar no lee su cuenta', () => leer(sinVerificar, `cuentas/${EST}`), 403],
+  ['sin verificar lee su cuenta, creada por la bodega', () => leer(sinVerificar, `cuentas/${EST}`), 200],
+  ['sin verificar no lee otra cuenta', () => leer(sinVerificar, `cuentas/${OTRO}`), 403],
+  ['sin cuenta de la bodega no lee nada', () => leer(token('nadie@usfq.edu.ec', false), 'reservas/r1'), 403],
   ['estudiante lee su cuenta', () => leer(est, `cuentas/${EST}`), 200],
   ['estudiante no lee otra cuenta', () => leer(est, `cuentas/${OTRO}`), 403],
   ['estudiante no lee las series', () => leer(est, 'assets/1'), 403],
@@ -70,6 +72,14 @@ const casos = [
   ['bodega lee las series', () => leer(adm, 'assets/1'), 200],
   ['bodega lee cualquier reserva', () => leer(adm, 'reservas/r2'), 200],
   ['bodega aprueba', () => commit(adm, [['reservas/r2', { state: 'curso' }, ['state']]]), 200],
+  ['sin cuenta lee el inventario y sus fotos', async () => (await leer(anon, 'inventario/actual')) === 200 && (await leer(anon, 'inventario-fotos/x-1')) !== 403 ? 200 : 0, 200],
+  ['estudiante no escribe el inventario', () => commit(est, [['inventario/actual', { v: 2, inv: '{}' }]]), 403],
+  ['cuenta de baja no escribe el inventario', () => commit(baja, [['inventario/actual', { v: 2, inv: '{}' }]]), 403],
+  ['estudiante no escribe una foto', () => commit(est, [['inventario-fotos/x-1', { src: 'data:image/jpeg;base64,AAAA' }]]), 403],
+  ['bodega no se salta la versión del inventario', () => commit(adm, [['inventario/actual', { v: 7, inv: '{}' }]]), 403],
+  ['bodega guarda el inventario con la versión siguiente', () => commit(adm, [['inventario/actual', { v: 2, inv: '{}' }]]), 200],
+  ['bodega guarda una foto de artículo', () => commit(adm, [['inventario-fotos/x-1', { src: 'data:image/jpeg;base64,AAAA' }]]), 200],
+  ['bodega no guarda una foto de más de 700 000 caracteres', () => commit(adm, [['inventario-fotos/x-2', { src: 'data:image/jpeg;base64,' + 'A'.repeat(700000) }]]), 403],
   ['bodega da de alta una cuenta', () => commit(adm, [cuenta('nuevo.prueba@estud.usfq.edu.ec', 'estudiante')]), 200],
 ];
 

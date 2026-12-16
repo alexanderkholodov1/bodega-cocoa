@@ -50,5 +50,17 @@ for (const f of files) {
   if (/firebase-adminsdk|serviceAccount|\.env$|credentials\.json$/i.test(rel(f))) fails.push(`${rel(f)}: parece un archivo de credenciales`);
 }
 
+// 6. criterios y trabajo: un archivo cada uno, sin número, con su estado en el encabezado (varias sesiones a la vez no chocan)
+const piezas = { 'docs/experiencia/': ['vigente', 'retirado'], 'docs/trabajo/': ['pendiente', 'en curso', 'hecha', 'descartada'] };
+for (const f of files) {
+  const r = rel(f), dir = Object.keys(piezas).find(d => r.startsWith(d));
+  if (!dir || !r.endsWith('.md') || r.endsWith('README.md')) continue;
+  if (/^\d/.test(r.slice(dir.length))) fails.push(`${r}: el nombre dice qué es, sin número (dos sesiones tomarían el mismo)`);
+  const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(f, 'utf8'));
+  const estado = head && /^estado:\s*(.+?)\s*$/m.exec(head[1]);
+  if (!estado || !piezas[dir].includes(estado[1])) fails.push(`${r}: falta «estado:» (${piezas[dir].join(', ')}) en el encabezado`);
+  if (!head || !/^origen:/m.test(head[1])) fails.push(`${r}: falta «origen:» en el encabezado`);
+}
+
 if (fails.length) { console.error(`✗ ${fails.length} problema(s):\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`✓ Todo en orden: ${files.length} archivos revisados.`);

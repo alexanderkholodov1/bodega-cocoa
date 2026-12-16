@@ -9,32 +9,32 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
 
 ## Stack
 
-- **Prototipo (avance 3):** HTML, CSS y JavaScript de módulos, sin framework, sin compilar y sin dependencias. El estado
-  vive en `localStorage`. Node 20+ solo para servir y verificar.
-- **Datos (v0.3.0 en adelante):** Firebase (Firestore; luego Authentication y Storage) en el proyecto `bodega-cocoa`. Los
-  emuladores locales (`npm run emulador`, proyecto `demo-bodega-cocoa`) sirven para probar sin tocar los datos reales.
-  El modelo copia las tablas del catálogo demo del curso (Supabase) para que un adaptador de Supabase pueda reemplazar
-  al de Firebase sin cambiar el resto.
-- **Publicación:** lo que está en avance se publica en el canal de vista previa de Firebase Hosting (`npm run
-  vista-previa`, una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial
-  `bodega-cocoa.web.app` es para lo terminado y nunca se publica ahí sin la palabra del autor.
+- **Stack:** HTML, CSS y JavaScript de módulos, sin framework ni compilación; sin librerías de terceros en el navegador
+  (Excel, PDF e imágenes los arma `prototipo/js/exportar.js`). Datos en Firebase (Firestore y Authentication) en el
+  proyecto `bodega-cocoa`, plan gratuito. `PRODUCCION` (`prototipo/js/firebase.js`) decide por el sitio: en
+  `bodega-cocoa.web.app`, solo cuentas reales; en el enlace temporal y en el equipo local, cuentas demo y `localStorage`.
+  Avisos por correo: Apps Script (`servidor/`), sin plan Blaze. Node 20+ para servir, verificar y los scripts.
+- **Publicación:** la demostración se publica en el canal de vista previa de Firebase Hosting (`npm run vista-previa`,
+  una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial `bodega-cocoa.web.app`
+  es la producción (publicada el 16 de diciembre) y nunca se publica ahí sin la palabra del autor.
 
 ## Estructura
 
 - `prototipo/`: lo que se publica, tal cual. `index.html` es la portada; `app.html`, entrar y el portal.
   - `css/tokens.css`: la identidad USFQ en variables. Es el único lugar donde viven los colores, tipografías y radios.
   - `css/estilos.css`: los componentes; solo usan variables de `tokens.css`.
-  - `js/app.js`: vistas, reglas y eventos. `js/data.js`: datos de ejemplo con fechas relativas a hoy.
+- `prototipo/js/`: `app.js` (portal y eventos), `admin.js`, `paginas.js`, `panel.js`, `tabla.js`, `gestion.js`,
+  `nube.js` (Firestore), `catalogo.js`, `correos.js`, `reloj.js`, `exportar.js`, `ruta.js`, `data.js` (solo demo).
+- `servidor/`: el servidor de avisos (`nucleo.js` y su versión para Apps Script).
 - `docs/prd/prd.md`: el PRD. `docs/backlog/`: historias. `docs/specs/`: una spec por funcionalidad.
-- `DESIGN.md` y `docs/diseno/brand-board.html`: el sistema de diseño.
+- `DESIGN.md` y `docs/diseno/brand-board.html`: el sistema de diseño. `docs/experiencia/`: los criterios de experiencia de toda pantalla, uno por archivo. `docs/trabajo/`: el trabajo en curso, una pieza por archivo.
 - `docs/deuda-tecnica.md`, `docs/visitas/`.
 - `docs/fuentes/`: los archivos del cliente; está en `.gitignore` y nunca entra al repositorio.
 
 ## Comandos
 
 ```sh
-npm run servir      # http://127.0.0.1:5190/
-npm run verificar   # antes de cada commit y de cada push; debe terminar en ✓
+npm run servir | verificar | importar | crear-cuenta | emulador | probar-reglas | probar-avisos | construir-avisos | vista-previa
 ```
 
 ## Flujo de trabajo
@@ -57,7 +57,9 @@ npm run verificar   # antes de cada commit y de cada push; debe terminar en ✓
   correos) en un archivo que se suba. Ninguna llave ni credencial en el repositorio.
 - **Una sola identidad:** la USFQ. El cliente descartó la otra dirección el 2 de diciembre; `npm run verificar` falla
   si vuelve a aparecer en el prototipo o en el diseño.
+- **Experiencia:** toda pantalla cumple los criterios de [`docs/experiencia/`](docs/experiencia/), uno por archivo. Un criterio nuevo es un archivo nuevo, sin número, y desde ese momento vale para todo el portal; esta regla no cambia. Una falla se corrige como clase de problema en todo el portal, no solo donde se señaló.
+- **Trabajo en curso:** una pieza por archivo en [`docs/trabajo/`](docs/trabajo/), con su estado en el encabezado; nunca una tabla compartida que varias sesiones editan a la vez.
 - **Accesibilidad:** texto con 4,5:1 de contraste como mínimo, foco visible, todo usable con teclado, el estado siempre
   escrito y no solo en color.
-- **Git:** se trabaja en la rama del hito (`v0.2.0/toward-v0.2.1`); nunca se sube directo a `main`. Commits pequeños,
+- **Git:** se trabaja en la rama del hito en curso (`vX.Y.Z/toward-…`); nunca se sube directo a `main`. Commits pequeños,
   en inglés, que funcionan.

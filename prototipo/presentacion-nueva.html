@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bodega COCOA · Presentación final</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23E11B22'/%3E%3Cpath d='M7 7h10v10' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fuentes.css">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+  /* La presentación final: el sistema de diseño de la plataforma, con dibujos, diagramas y gráficas */
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+  body { background: var(--paper); color: var(--ink); font: 400 var(--t-body)/1.45 var(--f-body); }
+  .slide { min-height: 100vh; scroll-snap-align: start; padding: 40px clamp(24px, 6vw, 96px) 56px; display: flex; flex-direction: column; justify-content: center; gap: min(28px, 3.2vh); position: relative; border-top: 5px solid var(--red); overflow: hidden; }
+  .slide.dark { background: var(--black); color: var(--on-dark); }
+  .slide.red { background: var(--red); color: var(--white); border-top-color: var(--black); }
+  .kicker { font: 700 var(--t-small)/1 var(--f-body); text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); display: flex; gap: 8px; align-items: center; }
+  .dark .kicker { color: var(--red-on-dark); } .red .kicker { color: var(--white); }
+  h1, h2 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; line-height: 1; letter-spacing: -.01em; }
+  h1 { font-size: min(clamp(2.6rem, 7vw, 6rem), 12vh); }
+  h2 { font-size: min(clamp(1.8rem, 4vw, 3.2rem), 7vh); max-width: 24ch; }
+  .lead { font-size: min(clamp(1.1rem, 1.8vw, 1.5rem), 3.2vh); max-width: 46ch; }
+  .dark .lead, .dark .soft { color: var(--on-dark-soft); }
+  .soft { color: var(--ink-soft); }
+  .r { color: var(--red-on-dark); }
+  .logo { height: 34px; width: auto; align-self: flex-start; }
+  .foot { position: absolute; left: clamp(24px, 6vw, 96px); right: calc(clamp(24px, 6vw, 96px) + 96px); bottom: 18px; display: flex; justify-content: space-between; font-size: .8rem; color: var(--ink-soft); }
+  .dark .foot, .red .foot { color: inherit; opacity: .75; }
+  .nav { position: fixed; right: 18px; bottom: 16px; display: flex; z-index: 5; }
+  .nav button { font: 700 .8rem/1 var(--f-body); text-transform: uppercase; background: var(--black); color: var(--white); border: 1px solid var(--white); padding: 10px 12px; cursor: pointer; }
+  .nav button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .red a:focus-visible, .dark a:focus-visible { outline-color: var(--white); }
+  .ej { font-size: .72rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; }
+  .dark .ej, .red .ej { color: inherit; opacity: .75; }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .split > *, .tiles > *, .telefonos > * { min-width: 0; }
+  .split { display: grid; grid-template-columns: 1fr 1.35fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .stack { display: grid; gap: min(22px, 2.6vh); align-content: center; }
+  .shot { max-width: 100%; max-height: 66vh; width: auto; height: auto; justify-self: center; align-self: center; border: 1px solid var(--rule-strong); display: block; background: var(--sheet); box-shadow: 0 18px 40px -24px rgba(0,0,0,.45); }
+
+  /* Íconos con su texto corto: el antes, los pilares, la accesibilidad */
+  .tiles { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .t4 { grid-template-columns: repeat(4, 1fr); } .t3 { grid-template-columns: repeat(3, 1fr); } .t5 { grid-template-columns: repeat(5, 1fr); }
+  .tile { background: var(--sheet); padding: min(22px, 2.6vh) 20px; display: grid; gap: 8px; align-content: start; }
+  .tile .i { font-size: min(2.4rem, 5vh); color: var(--red-text); stroke-width: 1.5; }
+  .tile b { font: 800 min(1.05rem, 2.5vh)/1.2 var(--f-display); text-transform: uppercase; }
+  .tile span { color: var(--ink-soft); font-size: min(.95rem, 2.2vh); }
+  .tile .num { font: 900 min(clamp(2rem, 4vw, 3.4rem), 8vh)/1 var(--f-display); color: var(--ink); }
+  .dark .tiles { background: #333; border-color: #333; } .dark .tile { background: var(--black); } .dark .tile span { color: var(--on-dark-soft); } .dark .tile .i { color: var(--red-on-dark); }
+  .red .tiles { background: rgba(255,255,255,.45); border-color: rgba(255,255,255,.45); } .red .tile { background: var(--red); } .red .tile .i, .red .tile span { color: var(--white); }
+  .tachado b { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+
+  /* Lo pedido en la reunión, hecho */
+  .hechos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .hechos span { display: flex; gap: 10px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); padding: min(11px, 1.3vh) 12px; font-weight: 700; font-size: min(.95rem, 2.2vh); }
+  .hechos .i { color: var(--white); background: var(--red); padding: 4px; font-size: 1.5rem; stroke-width: 2.6; }
+
+  /* Flujos con pasos y flechas */
+  .flujo { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; align-items: stretch; }
+  .paso { position: relative; display: grid; gap: 6px; align-content: start; padding: 0 28px 0 0; }
+  .flujo.vertical { grid-auto-flow: row; gap: 14px; } .flujo.vertical .paso { border-left: 4px solid var(--red); padding-left: 14px; } .flujo.vertical .paso::after { display: none; }
+  .paso:not(:last-child)::after { content: ""; position: absolute; right: 8px; top: min(28px, 3.4vh); width: 12px; height: 12px; border-top: 3px solid var(--red); border-right: 3px solid var(--red); transform: rotate(45deg); }
+  .paso .bola { width: min(58px, 7.5vh); height: min(58px, 7.5vh); display: grid; place-items: center; background: var(--black); color: var(--white); font-size: min(1.7rem, 3.6vh); }
+  .dark .paso .bola { background: var(--red); }
+  .paso b { font: 800 min(1.05rem, 2.5vh)/1.15 var(--f-display); text-transform: uppercase; }
+  .paso span { color: var(--ink-soft); font-size: min(.92rem, 2.1vh); }
+  .dark .paso span { color: var(--on-dark-soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: 700 .74rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); }
+  .chip.k-ret { border-left: 8px solid var(--red); } .chip.k-dev { border-left: 8px solid #2D6CDF; } .chip.k-pend { border-left: 8px solid #C98A00; } .chip.k-late { background: var(--red); color: var(--white); border-color: var(--red); } .chip.k-ev { border-left: 8px solid #888; }
+  .chip.dano { border-color: var(--red); color: var(--red-text); } .chip.mant { border-style: dashed; }
+  .estrellas { color: var(--red-text); font-size: 1.3rem; letter-spacing: 2px; }
+
+  /* Captura con llamadas numeradas */
+  .marco { position: relative; }
+  .pin { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; font: 900 1rem/1 var(--f-display); box-shadow: 0 0 0 4px var(--white), 0 6px 16px rgba(0,0,0,.35); transform: translate(-50%, -50%); }
+  ol.llamadas { list-style: none; padding: 0; display: grid; gap: min(16px, 2vh); counter-reset: l; }
+  ol.llamadas li { counter-increment: l; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; font-weight: 700; font-size: min(1.1rem, 2.6vh); }
+  ol.llamadas li::before { content: counter(l); width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; font: 900 1rem/1 var(--f-display); }
+
+  /* Gráfica de barras del catálogo real */
+  .barras { display: grid; gap: min(7px, .9vh); }
+  .barras div { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr 2.6rem; gap: 12px; align-items: center; font-size: min(.92rem, 2.1vh); }
+  .barras i { height: min(16px, 2vh); width: var(--w); background: var(--black); display: block; transform-origin: left; animation: crece 1s cubic-bezier(.2,.7,.2,1) both; }
+  .barras div:nth-child(-n+3) i { background: var(--red); }
+  .barras b { text-align: right; font-variant-numeric: tabular-nums; }
+  @keyframes crece { from { transform: scaleX(0); } }
+
+  /* Tres teléfonos: los temas */
+  .telefonos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  .telefonos figure { display: grid; gap: 8px; justify-items: center; }
+  .telefonos img { width: 100%; max-height: 52vh; object-fit: cover; object-position: top; border: 8px solid var(--black); border-radius: 22px; background: var(--black); }
+  .telefonos figcaption { font: 700 .78rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Demo */
+  .demo-url { font: 900 clamp(1.1rem, 2.6vw, 2rem)/1.1 var(--f-display); color: var(--white); word-break: break-all; text-decoration: underline; text-underline-offset: 6px; }
+  .accounts { display: flex; flex-wrap: wrap; }
+  .accounts span { border: 2px solid var(--white); padding: 10px 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: var(--t-small); margin: 0 -2px -2px 0; }
+
+  /* Lo que viene: los diez candados */
+  .viene { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: #333; border: 1px solid #333; }
+  .viene div { background: var(--black); padding: min(18px, 2.2vh) 16px; display: grid; gap: 10px; align-content: start; }
+  .viene .i { font-size: min(2rem, 4.4vh); color: var(--white); stroke-width: 1.5; }
+  .viene b { font: 800 min(.95rem, 2.2vh)/1.2 var(--f-display); text-transform: uppercase; color: var(--white); }
+  .viene small .i { font-size: 1.1rem; color: var(--red-on-dark); stroke-width: 2; }
+  .viene small { display: flex; gap: 6px; align-items: center; color: var(--red-on-dark); font: 700 .66rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .08em; }
+  .candado-demo { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+  .candado-demo img { width: min(320px, 26vw); max-height: 22vh; object-fit: contain; object-position: left top; border: 1px solid #444; }
+
+  /* Maquetas (de la presentación anterior) */
+  .mock-qr { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; justify-items: center; }
+  .mock-qr .ej { grid-column: 1 / -1; }
+  .label { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; background: var(--white); color: var(--black); border: 2px solid var(--black); padding: 12px; width: 100%; max-width: 280px; transform: rotate(-3deg); }
+  .label small { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; } .label b { display: block; font: 900 1.4rem/1.1 var(--f-display); color: var(--red-text); } .label span { font-size: .72rem; }
+  .qr { width: 100%; display: block; shape-rendering: crispEdges; }
+  .phone { width: min(230px, 30vh); border: 10px solid var(--black); background: var(--sheet); display: grid; gap: 10px; padding: 12px; }
+  .scan { position: relative; background: #111; padding: 26px; } .scan .qr { filter: invert(1); opacity: .9; }
+  .scan i { position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: var(--red); box-shadow: 0 0 10px var(--red); animation: barrido 2.2s ease-in-out infinite; }
+  @keyframes barrido { 0%, 100% { top: 14%; } 50% { top: 86%; } }
+  .phone .ok { border-left: 4px solid var(--black); background: var(--tint); padding: 8px 10px; display: grid; gap: 2px; font-size: .74rem; } .phone .ok b { font-size: .85rem; }
+  .btnm { background: var(--red); color: var(--white); text-align: center; font: 700 .75rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .06em; padding: 11px; }
+  .mock-chat { background: #E9E4DC; border: 1px solid var(--rule-strong); padding: 0 0 14px; display: grid; gap: 10px; max-width: 460px; justify-self: center; width: 100%; color: #111; }
+  .chat-h { background: var(--black); color: var(--white); padding: 12px 16px; display: grid; } .chat-h span { font-size: .72rem; color: var(--on-dark-soft); }
+  .msg { background: var(--white); margin: 0 14px; padding: 9px 12px; font-size: min(.9rem, 2.1vh); max-width: 86%; justify-self: start; }
+  .msg.me { justify-self: end; background: #D9FDD3; } .msg u { color: var(--red-text); font-weight: 700; }
+  .mock-chat .ej { padding: 0 14px; }
+  .mock-rep { background: var(--white); border: 1px solid var(--rule-strong); border-top: 6px solid var(--red); padding: 22px; display: grid; gap: 14px; color: var(--black); }
+  .rep-h { display: grid; border-bottom: 1px solid var(--rule); padding-bottom: 10px; } .rep-h b { font: 900 1.2rem/1.1 var(--f-display); text-transform: uppercase; } .rep-h span { font-size: .8rem; color: var(--ink-soft); }
+  .rep-t { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+  .bars { display: grid; gap: 8px; } .bars div { display: grid; grid-template-columns: 110px 1fr 30px; gap: 10px; align-items: center; font-size: .85rem; }
+  .bars i { height: 14px; width: var(--w); background: var(--black); } .bars div:first-child i { background: var(--red); } .bars b { text-align: right; }
+  .rep-c { background: var(--black); color: var(--white); padding: 12px 14px; display: grid; gap: 2px; } .rep-c b { color: var(--red-on-dark); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* Panel avanzado: la maqueta de sus reglas */
+  .mock-reglas { background: var(--white); color: var(--black); border: 1px solid var(--rule-strong); border-top: 6px solid var(--black); display: grid; }
+  .mock-reglas > div { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: min(14px, 1.7vh) 18px; border-bottom: 1px solid var(--rule); }
+  .mock-reglas b { font-size: min(.95rem, 2.2vh); } .mock-reglas small { display: block; color: var(--ink-soft); font-size: .78rem; }
+  .valor { font: 900 1.1rem/1 var(--f-display); border: 2px solid var(--black); padding: 7px 10px; min-width: 5.5rem; text-align: center; }
+  .deslizador { width: 140px; height: 6px; background: var(--rule); position: relative; } .deslizador::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--red); } .deslizador::after { content: ""; position: absolute; left: var(--v); top: 50%; width: 16px; height: 16px; background: var(--black); transform: translate(-50%, -50%); }
+  .interruptor { width: 46px; height: 26px; background: var(--red); position: relative; } .interruptor::after { content: ""; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; background: var(--white); }
+
+  /* Migración: del sistema actual a la plataforma */
+  .migra { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(16px, 3vw, 40px); align-items: center; }
+  .caja { border: 2px solid var(--ink); padding: min(20px, 2.4vh); display: grid; gap: 10px; background: var(--sheet); }
+  .caja > b { font: 900 min(1.3rem, 3vh)/1 var(--f-display); text-transform: uppercase; }
+  .caja span { display: flex; gap: 10px; align-items: center; border: 1px solid var(--rule); padding: 10px 12px; font-weight: 700; background: var(--paper); font-size: min(1rem, 2.3vh); }
+  .caja span .i { color: var(--red-text); font-size: 1.4rem; }
+  .caja.vieja { border-style: dashed; opacity: .8; } .caja.nueva { border-color: var(--red); border-width: 3px; }
+  .flecha { display: grid; justify-items: center; gap: 8px; font: 900 min(1.6rem, 3.6vh)/1 var(--f-display); text-transform: uppercase; color: var(--red-text); }
+  .flecha svg { width: min(140px, 12vw); height: 40px; }
+  .flecha svg path { stroke-dasharray: 8 8; animation: corre 1.2s linear infinite; }
+  @keyframes corre { to { stroke-dashoffset: -16; } }
+
+  /* Ciclo de pruebas con la gente del COCOA */
+  .ciclo { display: grid; grid-template-columns: auto 1fr; gap: clamp(24px, 4vw, 64px); align-items: center; }
+  .ciclo svg.rueda { width: min(360px, 46vh); height: min(360px, 46vh); }
+  .rueda text { font: 900 15px var(--f-display); text-transform: uppercase; fill: var(--ink); }
+  .rueda .arco { fill: none; stroke: var(--red); stroke-width: 5; marker-end: url(#punta); }
+  .rueda circle.n { fill: var(--black); } .rueda .ni { stroke: var(--white); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .personas { display: grid; gap: 12px; }
+  .personas span { display: flex; gap: 14px; align-items: center; font: 800 min(1.15rem, 2.7vh)/1.1 var(--f-display); text-transform: uppercase; }
+  .personas .i { font-size: min(2.2rem, 5vh); color: var(--red-text); }
+
+  /* Cierre: el contacto */
+  .contacto { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+  .contacto img { width: min(150px, 20vh); background: var(--white); padding: 10px; }
+  .contacto dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; } .contacto dt { font: 700 .75rem/1.6 var(--f-body); text-transform: uppercase; letter-spacing: .08em; opacity: .8; } .contacto dd a { color: var(--white); font-weight: 700; overflow-wrap: anywhere; }
+  .why { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--white); }
+  .why div { padding: 14px 18px 0 0; display: flex; gap: 10px; align-items: center; } .why b { font: 900 min(1rem, 2.3vh)/1.15 var(--f-display); text-transform: uppercase; } .why .i { font-size: 1.6rem; }
+
+  @media (max-width: 900px) {
+    .split, .t4, .t3, .t5, .hechos, .viene, .migra, .ciclo, .contacto, .why, .telefonos, .mock-qr, .candado-demo { grid-template-columns: 1fr; }
+    .flujo { grid-auto-flow: row; gap: 18px; } .paso::after { display: none; }
+    .slide { padding-top: 48px; padding-bottom: 72px; overflow: visible; } .nav { display: none; } .pin { display: none; }
+    .barras div { grid-template-columns: 7.5rem 1fr 2rem; } .tile b { overflow-wrap: anywhere; hyphens: auto; } .contacto dl { grid-template-columns: 1fr; }
+  }
+  @media print {
+    html { scroll-snap-type: none; } .nav { display: none; }
+    .slide { min-height: auto; height: 100vh; break-after: page; }
+    @page { size: 16in 9in; margin: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .barras i, .flecha svg path, .scan i { animation: none; } }
+</style>
+</head>
+<body>
+<!-- Los íconos, dibujados una vez y usados en todas las láminas -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-carrito" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.8L21 7H6.2"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M12 9v4M10 11h4"/></symbol>
+  <symbol id="i-papel" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h5"/><circle cx="16" cy="18" r="2.2"/></symbol>
+  <symbol id="i-cinta" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="2"/><path d="M15 12h6v4h-6"/><path d="M17 14h2"/></symbol>
+  <symbol id="i-correr" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2 1 4M11 15l1-5 4 3h3M12 10l-4 1-2 3"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
+  <symbol id="i-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></symbol>
+  <symbol id="i-caja" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
+  <symbol id="i-mundo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5"/><rect x="14" y="3.5" width="6.5" height="6.5"/><rect x="3.5" y="14" width="6.5" height="6.5"/><path d="M14 14h3v3M20.5 14v6.5H17M14 20.5h.01M6.5 6.5h.5M17 6.5h.5M6.5 17h.5"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 004-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-letra" viewBox="0 0 24 24"><path d="M3 19l5-14 5 14M4.8 14h6.4M15 19l3-8 3 8M16 16.5h4"/></symbol>
+  <symbol id="i-teclado" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 14h12"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 8.4-8 9-4.6-.6-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-pantallas" viewBox="0 0 24 24"><rect x="2.5" y="4" width="14" height="10"/><path d="M6 18h7M9.5 14v4"/><rect x="17" y="9" width="4.5" height="10"/></symbol>
+  <symbol id="i-dolar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.6 6 4.9 0 1.4-1.3 2.3-3 2.3-1.4 0-2.5-.6-3.1-1.6M12 5.5v13"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5"/><path d="M8 10.5V7a4 4 0 018 0v3.5M12 14.5v2.5"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 01-12.3 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1120.5 11.5z"/><path d="M8.5 9.5c.3 2.6 2.4 4.8 5 5.2l1.2-1.2 2 1-.4 1.6"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-migrar" viewBox="0 0 24 24"><rect x="2.5" y="5" width="7" height="14"/><rect x="14.5" y="5" width="7" height="14"/><path d="M9.5 12h5M12.5 9.5L15 12l-2.5 2.5"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8L20 3M16.5 6.5l2.5 2.5M14.5 8.5l2 2"/></symbol>
+  <symbol id="i-herramienta" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 005 5l-8.8 8.8a2 2 0 01-2.8-2.8L16.7 8.7"/><path d="M14.5 6.5l3-3a4 4 0 012.5 5.5"/></symbol>
+  <symbol id="i-idioma" viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.6 3 6.5 6 8M10 5c-.8 3.6-3 6.6-6.5 8.5M13 21l4-10 4 10M14.3 18h5.4"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+  <symbol id="i-grafica" viewBox="0 0 24 24"><path d="M3.5 20.5h17M6.5 17v-5M11 17V7M15.5 17v-8M20 17v-3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+  <symbol id="i-copias" viewBox="0 0 24 24"><rect x="7.5" y="7.5" width="13" height="13"/><path d="M16.5 7.5v-4h-13v13h4"/></symbol>
+  <symbol id="i-campus" viewBox="0 0 24 24"><path d="M3 9.5L12 4l9 5.5M5 10v8M9 10v8M15 10v8M19 10v8M3 20.5h18"/></symbol>
+  <symbol id="i-mejora" viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></symbol>
+  <symbol id="i-entregar" viewBox="0 0 24 24"><path d="M3 15l4-1 6 3 7-4c1-.6.6-2-.6-1.8L14 12"/><path d="M3 20h4l7 1 7-4"/><rect x="8" y="3.5" width="7" height="6.5"/></symbol>
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 010 10h-2"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+  <symbol id="i-ciego" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-1.2 2.4-3.6 4.4M4 4l16 16"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 140 40"><path d="M4 20h122" stroke-width="5"/><path d="M118 8l16 12-16 12" stroke-width="5" fill="none"/></symbol>
+</svg>
+
+<!-- ============ ACTO 1 · HOY ============ -->
+
+<section class="slide dark" id="inicio">
+  <img class="logo" src="img/usfq-white.svg" alt="USFQ">
+  <p class="kicker">Proyecto final · Desarrollo Web 3</p>
+  <h1>Bodega<br>COCOA</h1>
+  <p class="lead">Reservar, prestar y cuidar todo el equipo del COCOA. <b class="r">Funciona hoy.</b></p>
+  <p class="soft">Alexander Kholodov · Cliente: Santiago y Luis Daniel, Bodega COCOA</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="hoy">
+  <p class="kicker">Cómo se presta hoy</p>
+  <h2>Prestar equipo hoy cuesta demasiado</h2>
+  <div class="tiles t4 tachado">
+    <div class="tile"><svg class="i"><use href="#i-carrito"/></svg><b>Un artículo por carrito</b></div>
+    <div class="tile"><svg class="i"><use href="#i-papel"/></svg><b>Papel, sello y firma</b></div>
+    <div class="tile"><svg class="i"><use href="#i-cinta"/></svg><b>Números en masking</b></div>
+    <div class="tile"><svg class="i"><use href="#i-correr"/></svg><b>Perseguir devoluciones</b></div>
+  </div>
+  <p class="lead">Bodega COCOA lo resuelve en <b>una sola plataforma</b>.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide red" id="funciona">
+  <p class="kicker">Lo más importante</p>
+  <h1>Funciona hoy</h1>
+  <p class="lead">No es una maqueta: está publicada y se usa ya.</p>
+  <div class="tiles t4">
+    <div class="tile"><svg class="i"><use href="#i-base"/></svg><b>Base de datos real</b><span>Usuarios, reservas y archivos.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-personas"/></svg><b>Cuentas USFQ</b><span>Con correo institucional.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-caja"/></svg><b>El catálogo real</b><span>Los 508 productos de la bodega.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-mundo"/></svg><b>En internet</b><span>Sin instalar nada.</span></div>
+  </div>
+  <p>Para la bodega: se crea la cuenta del administrador, y listo.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="pedido">
+  <p class="kicker">Desde el 2 de diciembre</p>
+  <h2>Lo que pidieron, construido</h2>
+  <div class="hechos">
+    <span><svg class="i"><use href="#i-check"/></svg>El catálogo completo, real</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Inventario y cuentas en el panel</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Puntaje e incidencias</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Ficha con sus días libres</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Fechas en un calendario</span>
+    <span><svg class="i"><use href="#i-check"/></svg>+ y − en la reserva</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Motivo opcional</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Una computadora por estudiante</span>
+    <span><svg class="i"><use href="#i-check"/></svg>H104 solo profesores</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Crear reservas desde la bodega</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Modificar con buscador</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Calendario por colores</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Semestres de la USFQ</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Reportes de cualquier periodo</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Kits, unidades y consumibles</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Contraseña propia</span>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<!-- ============ ACTO 2 · UN DÍA CON LA PLATAFORMA ============ -->
+
+<section class="slide" id="estudiante">
+  <p class="kicker">El estudiante</p>
+  <h2>Camila arma su rodaje en un minuto</h2>
+  <div class="flujo">
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-carrito"/></svg></span><b>Elige</b><span>Todo en una reserva.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-calendario"/></svg></span><b>Fechas</b><span>Ve qué está libre.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-enviar"/></svg></span><b>Envía</b><span>Quedan apartadas.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-qr"/></svg></span><b>Comprobante</b><span>Con su QR.</span></div>
+  </div>
+  <img class="shot" style="max-height:44vh" src="img/presentacion/v4-catalogo.jpg" alt="Catálogo del estudiante con su reserva a la derecha">
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="bodega">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker">La bodega</p>
+      <h2>Santi ve su día en una pantalla</h2>
+      <ol class="llamadas">
+        <li>Lo urgente, arriba</li>
+        <li>La agenda del día, por colores</li>
+        <li>Aprobar o rechazar con un toque</li>
+      </ol>
+          </div>
+    <div class="marco">
+      <img class="shot" src="img/presentacion/v4-panel.jpg" alt="Panel del día del administrador">
+      <span class="pin" style="left:15%;top:24%">1</span><span class="pin" style="left:19%;top:66%">2</span><span class="pin" style="left:63%;top:49%">3</span>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide dark" id="ciclo-prestamo">
+  <p class="kicker">Cada préstamo</p>
+  <h2>La pieza exacta, de ida y de vuelta</h2>
+  <div class="flujo">
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-check"/></svg></span><b>Aprueba</b><span>Unidades asignadas.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-entregar"/></svg></span><b>Entrega</b><span>Por el código de cada pieza.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-volver"/></svg></span><b>Recibe</b><span class="chips"><span class="chip">Bien</span><span class="chip dano">Con daño</span><span class="chip mant">Mantenimiento</span></span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-estrella"/></svg></span><b>Califica</b><span><span class="estrellas" style="color:var(--red-on-dark)">★★★★☆</span></span></div>
+  </div>
+  <p class="lead">Si vence, la cuenta se bloquea sola.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="calendario">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker">Calendario</p>
+      <h2>El calendario habla en colores</h2>
+      <div class="chips"><span class="chip k-ret">Retiro</span><span class="chip k-dev">Devolución</span><span class="chip k-pend">Por aprobar</span><span class="chip k-late">Vencida</span><span class="chip k-ev">Evento</span></div>
+      <p class="soft">Con los feriados de Ecuador.</p>
+    </div>
+    <img class="shot" src="img/presentacion/v4-calendario.jpg" alt="Calendario de la semana con retiros, devoluciones y vencidas en colores">
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="inventario">
+  <p class="kicker">Inventario</p>
+  <h2>La bodega entera, adentro y ordenada</h2>
+  <div class="split" style="grid-template-columns:1fr 1.2fr">
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="tile"><span class="num">508</span><span>productos</span></div>
+      <div class="tile"><span class="num">965</span><span>unidades con serie</span></div>
+      <div class="tile"><span class="num">81</span><span>kits</span></div>
+      <div class="tile"><span class="num">179</span><span>lotes de consumibles</span></div>
+    </div>
+    <div class="stack" style="gap:10px">
+      <p class="ej">Por categoría · catálogo real</p>
+      <div class="barras" id="barras-cat"></div>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="reportes">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker">Reportes</p>
+      <h2>Decidir con datos</h2>
+      <div class="chips"><span class="chip">Primer semestre</span><span class="chip">Segundo semestre</span><span class="chip">Verano</span><span class="chip">7 · 14 · 30 días</span><span class="chip">Intervalo propio</span></div>
+      <div class="tiles" style="grid-template-columns:1fr 1fr">
+        <div class="tile"><svg class="i"><use href="#i-personas"/></svg><b>Quién más rentó</b></div>
+        <div class="tile"><svg class="i"><use href="#i-grafica"/></svg><b>Qué más salió</b></div>
+        <div class="tile"><svg class="i"><use href="#i-herramienta"/></svg><b>Qué se dañó</b></div>
+        <div class="tile"><svg class="i"><use href="#i-copias"/></svg><b>Excel · CSV · PDF</b></div>
+      </div>
+    </div>
+    <img class="shot" src="img/presentacion/v4-reportes.jpg" alt="Reportes de la bodega por periodo">
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="accesibilidad">
+  <p class="kicker">Accesibilidad</p>
+  <h2>Hecha para que nadie se quede fuera</h2>
+  <div class="split" style="grid-template-columns:1.1fr 1fr">
+    <div class="telefonos">
+      <figure><img src="img/presentacion/v4-claro.jpg" alt="El catálogo en tema claro"><figcaption>Claro</figcaption></figure>
+      <figure><img src="img/presentacion/v4-telefono.jpg" alt="El catálogo en tema oscuro"><figcaption>Oscuro</figcaption></figure>
+      <figure><img src="img/presentacion/v4-contraste.jpg" alt="El catálogo en alto contraste con letra grande"><figcaption>Contraste · 150 %</figcaption></figure>
+    </div>
+    <div class="stack" style="gap:10px"><p class="kicker" style="margin:0">Opciones de accesibilidad</p>
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="tile"><svg class="i"><use href="#i-ciego"/></svg><b>Personas ciegas</b><span>Lector de pantalla.</span></div>
+      <div class="tile"><svg class="i"><use href="#i-paleta"/></svg><b>Daltonismo</b><span>Nunca solo color.</span></div>
+      <div class="tile"><svg class="i"><use href="#i-letra"/></svg><b>Letra 80–200 %</b></div>
+      <div class="tile"><svg class="i"><use href="#i-teclado"/></svg><b>Con teclado</b></div>
+    </div></div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide dark" id="solida">
+  <p class="kicker">Lo que no se ve</p>
+  <h2>Sólida, segura y sin costo</h2>
+  <div class="tiles t4">
+    <div class="tile"><span class="num" style="color:var(--white)">0</span><b>Dobles reservas</b></div>
+    <div class="tile"><span class="num" style="color:var(--white)">33</span><b>Reglas de seguridad</b><span>Cada quien ve lo suyo.</span></div>
+    <div class="tile"><span class="num" style="color:var(--white)">4</span><b>Navegadores</b></div>
+    <div class="tile"><span class="num" style="color:var(--white)">$0</span><b>Licencias</b></div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide red" id="demo">
+  <p class="kicker">Demo en vivo</p>
+  <h1>Pruébenlo</h1>
+  <a class="demo-url" href="https://bodega-cocoa--avance-5xx4dgul.web.app/app.html">bodega-cocoa--avance-5xx4dgul.web.app</a>
+  <div class="accounts"><span>Estudiante</span><span>Profesor</span><span>Bodega</span></div>
+    <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="construccion">
+  <p class="kicker">Cómo se construyó · la historia H2.4, de punta a punta</p>
+  <h2>Nunca dos personas con la misma última unidad</h2>
+  <div class="flujo">
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-personas"/></svg></span><b>1 · La historia</b><span><b style="font:inherit;text-transform:none">Dado</b> que tengo en mi reserva la última unidad libre, <b style="font:inherit;text-transform:none">cuando</b> otra persona la envía para mis fechas, <b style="font:inherit;text-transform:none">entonces</b> mi reserva marca que no quedan y no me deja enviar.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-papel"/></svg></span><b>2 · La spec</b><span>reserva.md: al enviar, se apartan las unidades, todo o nada.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-teclado"/></svg></span><b>3 · El código</b><span>enviar() en nube.js: una sola transacción de la base de datos.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-escudo"/></svg></span><b>4 · La prueba</b><span>Las reglas, en 33 casos automáticos; el flujo, recorrido en dos pestañas.</span></div>
+  </div>
+  <p class="soft">Así salió cada pantalla: del PRD a la historia, a su spec, al código y a la prueba.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="pendiente">
+  <p class="kicker">Qué queda pendiente, y por qué</p>
+  <h2>Lo que falta encender, a la vista</h2>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><svg class="i"><use href="#i-personas"/></svg><b>Cuentas reales</b><span>Listas: se encienden cuando la bodega apruebe la demo.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-enviar"/></svg><b>Correos automáticos</b><span>Probados: salen con las cuentas reales.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-caja"/></svg><b>Datos del catálogo</b><span>298 sin foto: los sube la bodega.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-candado"/></svg><b>Lo del candado</b><span>La siguiente etapa.</span></div>
+  </div>
+  <p class="soft">Cada uno, con su razón, en el registro de deuda técnica.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<!-- ============ ACTO 3 · LO QUE VIENE ============ -->
+
+<section class="slide dark" id="viene">
+  <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Trabajo a futuro</p>
+  <h2>Esto es solo el comienzo</h2>
+  <div class="viene">
+    <div><svg class="i"><use href="#i-qr"/></svg><b>Etiquetas QR en cada pieza</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-camara"/></svg><b>Entregar y devolver con la cámara</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-check"/></svg><b>Aprobar con el QR del comprobante</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-chat"/></svg><b>Asistente de WhatsApp</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-ajustes"/></svg><b>Panel avanzado de la bodega</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-migrar"/></svg><b>Migración en un paso</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-llave"/></svg><b>Entrar con la cuenta USFQ</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-herramienta"/></svg><b>Mantenimiento preventivo y compras</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-idioma"/></svg><b>En inglés</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+    <div><svg class="i"><use href="#i-personas"/></svg><b>Pruebas con la gente del COCOA</b><small><svg class="i"><use href="#i-candado"/></svg></small></div>
+  </div>
+  <div class="candado-demo"><img src="img/presentacion/v4-candado.jpg" alt="La ventana de trabajo a futuro, como se ve en la plataforma"><p class="lead">En la demo, cada una ya se ve, con su candado.</p></div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="qr">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · QR</p>
+      <h2>Cada pieza con su QR</h2>
+      <div class="flujo vertical">
+        <div class="paso"><b>Imprimir y pegar</b><span>Todo o por tandas.</span></div>
+        <div class="paso"><b>Escanear con el celular</b><span>La pieza exacta, sin confusiones.</span></div>
+        <div class="paso"><b>Aprobar en el momento</b></div>
+      </div>
+    </div>
+    <div class="mock-qr" aria-label="Maqueta: etiqueta QR de una unidad y el teléfono que la escanea">
+      <div class="label"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"></svg><div><small>Bodega COCOA · USFQ</small><b>CAM-FX6-02</b><span>Sony FX6 · Activo 105618</span></div></div>
+      <div class="phone"><div class="scan"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"></svg><i></i></div>
+        <div class="ok"><b>✓ CAM-FX6-02 · correcta</b><span>Reserva BC-2700 · Camila</span><span>Kit: batería ✓ · cargador ✓</span></div>
+        <div class="btnm">Registrar retiro</div></div>
+      <small class="ej">Maqueta de ejemplo</small>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="whatsapp">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · WhatsApp</p>
+      <h2>La bodega, en el chat de siempre</h2>
+      <p class="lead soft">Reservar y recordar donde sí se lee.</p>
+    </div>
+    <div class="mock-chat" aria-label="Maqueta: mensajes de WhatsApp de la bodega">
+      <div class="chat-h"><b>Bodega COCOA</b><span>asistente</span></div>
+      <p class="msg me">¿Hay una Sony FX6 libre el viernes?</p>
+      <p class="msg">🎥 Sí: quedan <b>2</b>. ¿La reservo de 09:00 a 17:00? <u>Sí, resérvala</u></p>
+      <p class="msg">✅ Reserva <b>BC-2700</b> enviada. Te aviso cuando la aprueben.</p>
+      <p class="msg">⏰ Mañana retiras tu reserva a las <b>09:00</b>.</p>
+      <small class="ej">Maqueta de ejemplo</small>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="panel-avanzado">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · panel avanzado</p>
+      <h2>La bodega pone sus reglas</h2>
+      <p class="lead soft">Sin tocar código.</p>
+    </div>
+    <div class="mock-reglas" aria-label="Maqueta: reglas de la bodega">
+      <div><span><b>Horario de atención</b><small>retiros y devoluciones</small></span><span class="valor">08:30–17:20</span></div>
+      <div><span><b>Minutos de gracia al devolver</b></span><span class="deslizador" style="--v:30%"></span></div>
+      <div><span><b>Días máximos de préstamo</b><small>estudiantes</small></span><span class="valor">7</span></div>
+      <div><span><b>Computadoras por estudiante</b><small>laboratorio</small></span><span class="valor">1</span></div>
+      <div><span><b>Bloquear la cuenta si vence</b></span><span class="interruptor"></span></div>
+      <div><span><b>Cierres de la bodega</b><small>vacaciones, inventario</small></span><span class="valor">+ Agregar</span></div>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="migracion">
+  <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · migración</p>
+  <h2>Del sistema actual, en un solo paso</h2>
+  <div class="migra">
+    <div class="caja vieja"><b>Sistema actual</b><span><svg class="i"><use href="#i-caja"/></svg>Inventario</span><span><svg class="i"><use href="#i-personas"/></svg>Cuentas</span><span><svg class="i"><use href="#i-copias"/></svg>Historial</span></div>
+    <div class="flecha"><svg viewBox="0 0 140 40" fill="none" stroke="currentColor"><path d="M4 20h122" stroke-width="5"/><path d="M118 8l16 12-16 12" stroke-width="5" stroke-dasharray="none" style="animation:none"/></svg>1 paso</div>
+    <div class="caja nueva"><b>Bodega COCOA</b><span><svg class="i"><use href="#i-check"/></svg>Todo, listo para usar</span><span><svg class="i"><use href="#i-check"/></svg>Sin copiar nada a mano</span><span><svg class="i"><use href="#i-check"/></svg>Sin perder un préstamo</span></div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="comprar">
+  <div class="split">
+    <div class="stack">
+      <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · compras</p>
+      <h2>Comprar mejor, cuidar antes</h2>
+      <p class="lead soft">Qué faltó, qué nadie usa y qué necesita revisión.</p>
+    </div>
+    <div class="mock-rep" aria-label="Maqueta: informe para la dirección">
+      <div class="rep-h"><b>Informe del semestre</b><span>Bodega COCOA · para la dirección</span></div>
+      <p class="rep-t">Pedidos que no se pudieron atender</p>
+      <div class="bars">
+        <div><span>Sony FX6</span><i style="--w:100%"></i><b>24</b></div>
+        <div><span>Oculus Quest</span><i style="--w:71%"></i><b>17</b></div>
+        <div><span>Estudio de TV</span><i style="--w:50%"></i><b>12</b></div>
+        <div><span>Zoom F6</span><i style="--w:25%"></i><b>6</b></div>
+      </div>
+      <div class="rep-c"><b>Sugerencia</b><span>Comprar 2 Sony FX6 cubre el 70 % de lo que faltó.</span></div>
+      <small class="ej">Maqueta de ejemplo con cifras inventadas</small>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="pruebas">
+  <p class="kicker"><svg class="i"><use href="#i-candado"/></svg>Lo que viene · pruebas con usuarios</p>
+  <h2>Pulida con quien la usa cada día</h2>
+  <div class="ciclo">
+    <svg class="rueda" viewBox="0 0 360 360" role="img" aria-label="Ciclo: probar, observar, mejorar">
+      <defs><marker id="punta" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--red)"/></marker></defs>
+      <path class="arco" d="M220 62 A125 125 0 0 1 296 222"/>
+      <path class="arco" d="M262 280 A125 125 0 0 1 98 280"/>
+      <path class="arco" d="M64 222 A125 125 0 0 1 140 62"/>
+      <circle class="n" cx="180" cy="55" r="38"/><path class="ni" d="M166 55l9 9 18-18"/>
+      <circle class="n" cx="288" cy="250" r="38"/><g class="ni"><path d="M270 250s7-12 18-12 18 12 18 12-7 12-18 12-18-12-18-12z"/><circle cx="288" cy="250" r="5"/></g>
+      <circle class="n" cx="72" cy="250" r="38"/><path class="ni" d="M56 262l12-12 8 8 14-16M80 242h10v10"/>
+      <text x="180" y="118" text-anchor="middle">Probar</text><text x="288" y="313" text-anchor="middle">Observar</text><text x="72" y="313" text-anchor="middle">Mejorar</text>
+    </svg>
+    <div class="stack">
+      <div class="personas">
+        <span><svg class="i"><use href="#i-personas"/></svg>Estudiantes</span>
+        <span><svg class="i"><use href="#i-campus"/></svg>Profesores</span>
+        <span><svg class="i"><use href="#i-caja"/></svg>La bodega</span>
+      </div>
+      <p class="lead soft">Para pulir cada pantalla con su uso real.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="cuidado">
+  <p class="kicker">Siempre en pie</p>
+  <h2>Un sistema que alguien cuida</h2>
+  <div class="tiles t4">
+    <div class="tile"><svg class="i"><use href="#i-monitor"/></svg><b>Monitoreo</b></div>
+    <div class="tile"><svg class="i"><use href="#i-copias"/></svg><b>Copias diarias</b></div>
+    <div class="tile"><svg class="i"><use href="#i-campus"/></svg><b>Soporte en el campus</b></div>
+    <div class="tile"><svg class="i"><use href="#i-mejora"/></svg><b>Mejoras continuas</b></div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide red" id="cierre">
+  <p class="kicker">Encantado de seguir trabajando en el proyecto</p>
+  <h1>Sigamos<br>construyendo</h1>
+  <div class="why" style="grid-template-columns:repeat(3,1fr)">
+    <div><svg class="i"><use href="#i-check"/></svg><b>Ya funciona</b></div>
+    <div><svg class="i"><use href="#i-escudo"/></svg><b>Sus datos, en la USFQ</b></div>
+    <div><svg class="i"><use href="#i-campus"/></svg><b>Desde el campus</b></div>
+  </div>
+  <div class="contacto">
+    <img src="img/qr-autor.svg" alt="QR al perfil de LinkedIn del autor">
+    <div class="stack" style="gap:10px">
+      <b style="font:900 1.3rem/1 var(--f-display);text-transform:uppercase">Alexander Kholodov</b>
+      <dl>
+        <dt>Correo</dt><dd><a href="mailto:akholodov@estud.usfq.edu.ec">akholodov@estud.usfq.edu.ec</a></dd>
+        <dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/alexanderkholodov1">linkedin.com/in/alexanderkholodov1</a></dd>
+        <dt>Portafolio</dt><dd><a href="https://alexanderkholodov.web.app">alexanderkholodov.web.app</a></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<nav class="nav" aria-label="Diapositivas"><button type="button" data-d="-1" aria-label="Anterior">←</button><button type="button" data-d="1" aria-label="Siguiente">→</button></nav>
+<script>
+  // Artículos por categoría del catálogo real de la bodega (medido en el portal el 15 de diciembre de 2026)
+  const CAT = [['Luces y accesorios', 81], ['Grip', 76], ['Microfonía', 58], ['Accesorios de cámara', 51], ['MOJO', 49], ['Kits', 39], ['Óptica', 37], ['Grabadoras y mezcladoras', 34], ['Accesorios de video', 33], ['Cámaras y trípodes', 40]];
+  const max = Math.max(...CAT.map(c => c[1]));
+  document.getElementById('barras-cat').innerHTML = CAT.map(([n, v], i) => `<div><span>${n}</span><i style="--w:${(v / max * 100).toFixed(0)}%;animation-delay:${i * 60}ms"></i><b>${v}</b></div>`).join('');
+  // QR de adorno para las maquetas (no codifica nada): las tres esquinas de un QR y un relleno fijo
+  document.querySelectorAll('svg.qr').forEach(svg => { let x = 7, r = '';
+    const esq = (a, b) => `<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a + 1}" y="${b + 1}" width="5" height="5" fill="#fff"/><rect x="${a + 2}" y="${b + 2}" width="3" height="3"/>`;
+    for (let i = 0; i < 25; i++) for (let j = 0; j < 25; j++) { x = (x * 73 + 41) % 101; const enEsq = (i < 8 && j < 8) || (i < 8 && j > 16) || (i > 16 && j < 8); if (!enEsq && x % 2) r += `<rect x="${j}" y="${i}" width="1" height="1"/>`; }
+    svg.innerHTML = `<rect width="25" height="25" fill="#fff"/><g fill="#000">${r}${esq(0, 0)}${esq(18, 0)}${esq(0, 18)}</g>`; });
+  const slides = [...document.querySelectorAll('.slide')];
+  slides.forEach((s, i) => { const n = s.querySelector('[data-n]'); if (n) n.textContent = String(i + 1).padStart(2, '0'); });
+  const actual = () => slides.reduce((m, s, i) => Math.abs(s.getBoundingClientRect().top) < Math.abs(slides[m].getBoundingClientRect().top) ? i : m, 0);
+  const ir = d => slides[Math.max(0, Math.min(slides.length - 1, actual() + d))].scrollIntoView();
+  document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => ir(+b.dataset.d)));
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ir(1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); ir(-1); }
+  });
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # Client sources (interview, inventory, photos) never enter the repository
 docs/fuentes/
+# Material privado del autor (manual de identidad USFQ, etc.): nunca entra al repositorio
+private/
 *.xlsx
 *.docx
 
@@ -18,6 +20,8 @@ serviceAccount*.json
 # El catálogo del curso trae datos reales de la bodega (series, precios): vive fuera del repositorio
 catalogo_demo*/
 catalogo_demo*.zip
+catalogo_completo*/
+catalogo_completo*.zip
 *.sql
 .emulador/
 .publicar/

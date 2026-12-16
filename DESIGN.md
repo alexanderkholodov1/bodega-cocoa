@@ -2,7 +2,7 @@
 
 El sistema de diseño de la plataforma de reservas de la Bodega COCOA, para el equipo y para el agente que la construye.
 Las mismas decisiones están en el brand board ([`docs/diseno/brand-board.html`](docs/diseno/brand-board.html)) y, como
-variables, en [`prototipo/css/tokens.css`](prototipo/css/tokens.css). Si cambian aquí, cambian allá. Las reglas del
+variables, en [`prototipo/css/tokens.css`](prototipo/css/tokens.css). Si cambian aquí, cambian allá. Los criterios de experiencia que cumple toda pantalla (volver, confirmar y deshacer, lo elegido marcado…) están en [`docs/experiencia/`](docs/experiencia/). Las reglas del
 producto están en el PRD ([`docs/prd/prd.md`](docs/prd/prd.md)).
 
 ## 1. Concepto
@@ -19,9 +19,11 @@ se destaca, y una barra superior oscura con el imagotipo. Los títulos van en un
 en una sans legible. Sin sombras ni esquinas redondeadas: la separación la dan el borde, el contraste y las barras de
 color.
 
-**Fuente de la identidad.** El [manual de identidad USFQ 2024](https://www.usfq.edu.ec/sites/default/files/2024-10/manual-identidad-usfq-2024.pdf)
-y el sitio usfq.edu.ec. El cliente avisó que hay un manual más nuevo: cuando llegue, cambian `tokens.css` y este
-documento, y nada más (deuda D-8). El logo del COCOA está pendiente de Comunicación.
+**Fuente de la identidad.** El manual «We Want More», Visual Toolkit 2026 de la USFQ (el autor lo guarda en `private/`,
+fuera de git, porque pesa 54 MB). Dice tres cosas que se aplican aquí: la paleta madre no cambia (rojo `#E11B22`, negro
+y blanco); los titulares van en **Zalando Sans Expanded** (Bold, Extra Bold, Black) y los textos en **Helvetica
+Neue**; y en comunicación interna cada pieza cierra solo con el isotipo de la universidad, sin el nombre (la
+plataforma es comunicación interna). El logo del COCOA está pendiente de Comunicación.
 
 ## 2. Usuarios y contexto de uso
 
@@ -51,37 +53,34 @@ Los valores exactos están en `prototipo/css/tokens.css`. Contraste medido el 2 
 |---|---|---|---|
 | `--paper` | `#F4F4F4` | `#141414` | Fondo de página |
 | `--sheet` | `#FFFFFF` | `#1E1E1E` | Bloques, tarjetas, campos |
-| `--ink` | `#212529` | `#F4F4F4` | Texto (14,0:1 y 16,7:1) |
+| `--ink` | `#000000` | `#F4F4F4` | Texto (el negro del manual; 19,1:1 sobre `--paper` en claro, 16,7:1 en oscuro) |
 | `--ink-soft` | `#4F555B` | `#C2C2C2` | Texto secundario (7,5:1 y 9,4:1) |
 | `--red` | `#E11B22` | `#E11B22` | Rojo USFQ: botón principal, selección, barras (blanco encima: 4,8:1) |
 | `--red-text` / `--accent-text` | `#C41B1E` | `#FF6B70` | Rojo para texto y enlaces (6,0:1 en ambos) |
-| `--dark` | `#1E1E1E` | `#1E1E1E` | Barra superior y bloques oscuros (blanco encima: 16,7:1) |
+| `--dark` | `#000000` | `#000000` | Barra superior y bloques oscuros: el negro del manual (blanco encima: 21:1) |
 | `--rule` / `--rule-strong` | `#DCDCDC` / `#A9ADB1` | `#333333` / `#5A5A5A` | Bordes |
 | `--field-border` | `#8A8F94` | `#7A7A7A` | Borde de campos y estrellas vacías (3,3:1, suficiente para no-texto) |
 
-**Estados de una reserva** (texto sobre su fondo; todos superan 4,5:1):
+**Estados de una reserva.** El manual 2026 (p. 8) fija la paleta en rojo, negro y blanco y dice «no buscamos sumar nuevos colores»: los estados **no usan otros tonos** (el 13 de diciembre se retiraron el ámbar, el verde y el azul). Se distinguen por **forma y texto**, con una escala de grises para lo que ya terminó. Todos superan 4,5:1.
 
-| Estado | Claro | Oscuro | Contraste claro / oscuro |
-|---|---|---|---|
-| En revisión | `#8A5A00` sobre `#FBEFD0` | `#F3CF7A` sobre `#3A2F17` | 5,2 / 8,8 |
-| Aprobada | `#1B6B4F` sobre `#DDF1E8` | `#8FDCB2` sobre `#173527` | 5,5 / 8,3 |
-| En curso | `#0A5C8A` sobre `#DDEFF8` | `#8CC6E6` sobre `#17283D` | 6,1 / 8,1 |
-| Vencida | `#B0121A` sobre `#FBE3E3` | `#FF8D90` sobre `#3D1A1C` | 5,8 / 6,9 |
-| Devuelta | `#4F555B` sobre `#ECECEC` | `#D4D6DC` sobre `#2A2E36` | 6,4 / 9,4 |
-| Rechazada | `#9B1C1C` sobre `#F9E1E1` | `#FF9C9C` sobre `#3D1C1C` | 6,6 / 7,6 |
-| Cancelada | `#4F555B` sobre `#ECECEC` | `#D4D6DC` sobre `#2A2E36` | 6,4 / 9,4 |
-| No retirada | `#6B4A00` sobre `#F3EBDD` | `#E5C79A` sobre `#352A1A` | 6,8 / 8,7 |
+| Estado | Marca (junto al nombre) | Claro | Oscuro | Contraste claro / oscuro |
+|---|---|---|---|---|
+| En revisión | cuadro con borde discontinuo | `#4F555B` sobre `#FFFFFF` | `#C2C2C2` sobre `#1E1E1E` | 7,5 / 9,4 |
+| Aprobada | cuadro vacío | `#000000` sobre `#FFFFFF` | `#F4F4F4` sobre `#1E1E1E` | 21 / 15,2 |
+| En curso | cuadro lleno | `#000000` sobre `#ECECEC` | `#F4F4F4` sobre `#2E2E2E` | 17,8 / 12,3 |
+| Vencida | rombo rojo | `#C41B1E` sobre `#FDEBEC` | `#FF6B70` sobre `#3A1A1C` | 5,2 / 5,6 |
+| Devuelta, rechazada, cancelada, no retirada | cuadro gris (rechazada y cancelada, tachado) | `#4F555B` sobre `#ECECEC` | `#C2C2C2` sobre `#2A2A2A` | 6,4 / 8,1 |
 
-En las etiquetas de estado, el color va en un **cuadrado** junto al nombre; en las tarjetas y avisos, en una **barra a
-la izquierda** sobre fondo blanco.
+El rojo queda para lo urgente (vencida, la acción principal); las cifras principales van en una **franja negra**; las gráficas usan
+la escala de grises `--scale-0…3`. En las tarjetas y avisos, el estado va en una **barra a la izquierda** sobre fondo blanco.
 
 ## 5. Tipografía
 
 | Rol | Familia | Uso |
 |---|---|---|
-| Títulos | **Zalando Sans Expanded**, 700 y 900 | Títulos, números grandes, nombres de bloque; letra ancha y pesada, como la USFQ |
-| Texto | **Lato**, 400 y 700 | Todo lo demás. Los códigos (BC-2603, FX3-01, QST-09) van en Lato 700 con cifras tabulares |
-| Botones | Lato 700, MAYÚSCULAS, espaciado 0,06em | Todos los botones y pestañas |
+| Títulos | **Zalando Sans Expanded**, 700, 800 y 900 | Títulos (h1 y h2 en mayúsculas, en Black), números grandes, nombres de bloque; letra ancha y pesada, como pide el manual |
+| Texto | **Helvetica Neue**, 400 y 700 (si el equipo no la tiene: Helvetica, Arial) | Todo lo demás. Los códigos (BC-2603, FX3-01, QST-09) van en negrita con cifras tabulares |
+| Botones | Helvetica Neue 700, MAYÚSCULAS, espaciado 0,06em | Todos los botones y pestañas |
 
 Tamaños: título de página `clamp(1.8rem, 3.6vw, 3rem)`, sección 1.5rem, texto 1.125rem, pequeño 0.95rem.
 
@@ -104,7 +103,7 @@ Toda pieza nueva se arma con estas. Cada una existe en el prototipo.
 | **Bloque o tarjeta** | Blanco, borde 1 px, cuadrado | Hover en tarjetas de catálogo: sube 3 px con filete rojo abajo |
 | **Tarjeta de cuenta** | Barra gris de 5 px a la izquierda, perfil en Zalando mayúsculas | Hover: barra roja y se desplaza 4 px |
 | **Etiqueta de estado** | Cuadrado de color + nombre del estado | Ver §4 |
-| **Casilla de unidad** (QST-01…) | Botón cuadrado, borde 1 px, Lato 700 | Hover: filete rojo abajo · Elegida: fondo rojo · Mantenimiento: barra ámbar · Dañada: barra roja y tachada |
+| **Casilla de unidad** (QST-01…) | Botón cuadrado, borde 1 px, negrita | Hover: filete rojo abajo · Elegida: fondo rojo · Mantenimiento: rayado gris · Dañada: barra roja y tachada |
 | **Computadora de laboratorio** | Igual que la casilla de unidad | Ocupada: desactivada |
 | **Disponibilidad** | Hasta 10 unidades, cuadrados llenos o vacíos; más de 10, una barra | — |
 | **Estrellas** | ★ en rojo (`--star`), vacías en `--field-border`; valor con una coma decimal | Solo las ve el administrador |

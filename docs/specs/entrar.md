@@ -21,11 +21,18 @@
   4. Entra con el perfil de la cuenta.
 - **«¿Olvidaste tu contraseña?»** muestra «Te enviamos un enlace a tu correo para crear una contraseña nueva». No se
   envía nada (deuda D-1).
-- **«Cambiar de cuenta»** cierra la sesión y vuelve a esta página. **«Reiniciar la demostración»** pide una segunda
-  pulsación y borra el estado.
+- **«Cambiar de cuenta»** (en la barra, en el menú ☰ y en Mi perfil) cierra la sesión y vuelve a esta página.
+  **«Reiniciar la demostración»** pregunta en una ventana qué se borra y borra el estado al confirmar.
+- **«Volver»**, arriba del título, lleva a la portada.
 
 ## Verificación
 
 - Entrar con `camila.ortega@estud.usfq.edu.ec` y cualquier contraseña lleva al catálogo de Camila.
 - `persona@gmail.com` muestra el error del punto 1; `nadie@usfq.edu.ec`, el del punto 2.
 - Cada botón demo abre su pantalla; en el celular (390 px) las tarjetas de cuenta quedan apiladas y legibles.
+
+## En la producción (16 de diciembre)
+
+En `bodega-cocoa.web.app` (`PRODUCCION` en `js/firebase.js`) no hay cuentas demo, ni «Reiniciar la demostración», ni
+entrada por `?cuenta=`, ni sesión demo guardada en el navegador: solo el formulario con el correo institucional, «Primera
+vez: activar mi cuenta» y «¿Olvidaste tu contraseña?». En la portada se quitan los botones de la demostración (`.solo-demo`).

@@ -1,7 +1,8 @@
 # PRD · Bodega COCOA
 
-- **Versión:** 1.1 · 2 de diciembre de 2026, con las decisiones de la presentación del prototipo (v1.0 aprobada el 25 de
-  noviembre)
+- **Versión:** 1.3 · 16 de diciembre de 2026: la producción con cuentas reales (D34, D35). v1.2 del 15 de diciembre, para la entrega final: alcance priorizado con su estado (§3), catálogo
+  completo del curso y decisiones del autor (§6). v1.1 del 2 de diciembre, con las decisiones de la presentación del
+  prototipo; v1.0 aprobada el 25 de noviembre
 - **Autor:** Alexander Kholodov
 - **Equipo:** proyecto individual
 - **Cliente:** Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ): Santiago, que administra la bodega,
@@ -13,9 +14,11 @@
   - **I**: el inventario que entregó el cliente (activos únicos, ítems por cantidad, kits y catálogo de fotos).
   - **S1, S2…**: supuestos declarados en la sección 7, con la pregunta que los confirma.
   - **V**: lo que dijo el cliente en la presentación del prototipo, el 2 de diciembre de 2026 (`docs/visitas/2026-12-02.md`).
-  - **C**: el catálogo demo que entregó el profesor el 2 de diciembre de 2026 (30 productos, 100 unidades, 10 lotes por
-    cantidad y 5 kits), una versión reducida del catálogo real con sus mismas tablas.
+  - **C**: el catálogo que entregó el profesor, con las tablas de la base del cliente: el demo del 2 de diciembre de
+    2026 (30 productos, 100 unidades, 10 lotes por cantidad y 5 kits) y el **completo del 14 de diciembre** (508
+    productos, 965 unidades con serie, 179 lotes por cantidad, 81 kits y 246 fotos), que es el que usa la aplicación.
   - **Propuesta**: una decisión que el cliente dejó abierta y que este proyecto propone; también está en la sección 7.
+  - **Autor**: una decisión técnica o de entrega que tomé yo, fechada en §6; nunca cambia lo que pidió el cliente.
 
 ## 1. Problema y objetivo
 
@@ -78,6 +81,34 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
 18. **Ver cuánto tiempo lleva cada persona en el sistema** y recibir una **sugerencia de egreso** cuando ya debería
     haberse graduado; el administrador decide si la cuenta sigue, se archiva o se da de baja (V).
 
+### Priorización y estado para la entrega final
+
+**Debe:** el flujo principal (buscar, reservar, aprobar o rechazar, retirar y devolver) y lo que el cliente pidió o
+aprobó el 2 de diciembre (D23, D26); sin ello la bodega no puede dejar EZRentOut. **Debería:** lo que el cliente pidió y
+mejora el uso diario, pero cuya falta no detiene una reserva. El estado detallado de cada historia está en
+`docs/backlog/` y lo pendiente, con su motivo, en `docs/deuda-tecnica.md`.
+
+| § | Funcionalidad | Prioridad | Estado al 15 de diciembre |
+| --- | --- | --- | --- |
+| 3.1 | Iniciar sesión y recuperar la contraseña | Debe | Hecha y probada en el proyecto real; apagada en la demo hasta que el cliente apruebe (D-15) |
+| 3.2 | Crear y dar de baja cuentas | Debe | Hecha en la demo; con cuentas reales, alta desde «Cuentas» |
+| 3.3 | Catálogo | Debe | Hecha, con el catálogo completo (C) |
+| 3.4 | Ficha con calendario | Debería | Hecha |
+| 3.5 | Armar una reserva con varios artículos | Debe | Hecha |
+| 3.6 | Enviar la reserva y apartar las unidades | Debe | Hecha; con cuentas reales, en una transacción de Firestore (falta validarlo en las reglas, D-19) |
+| 3.7 | Mis reservas y cancelar | Debe | Hecha |
+| 3.8 | Revisar, aprobar, rechazar y modificar | Debe | Hecha, incluida la reserva entera (regla 19) |
+| 3.9 | Comprobante | Debe | Hecha |
+| 3.10 | Retiro por código y devolución con accesorios | Debe | Hecha |
+| 3.11 | Panel del día sin recargar | Debe | Hecha; en la demo, entre pestañas del mismo navegador |
+| 3.12 | Inventario, mantenimiento y dañada | Debe | Hecha en la demo; con cuentas reales se guarda en Firestore |
+| 3.13 | Bloquear, suspender, puntaje, WhatsApp | Debe | Hecha; el WhatsApp lleva el número con cuentas reales (D-12) |
+| 3.14 | Avisos por correo | Debería | Redactados y su servidor probado; no se envían hasta encender las cuentas reales (D-21) |
+| 3.15 | Exportar a Excel | Debería | Hecha: cada tabla, filtrada por fechas o completa, en Excel, CSV o PDF |
+| 3.16 | Cargar el inventario inicial | Debería | Parcial: el catálogo completo se carga con un script, no desde el panel (D-13) |
+| 3.17 | Agregar artículos nuevos | Debe | Hecha en la demo |
+| 3.18 | Tiempo en el sistema y sugerencia de egreso | Debería | Hecha en la demo |
+
 ## 4. Reglas de negocio
 
 ### Cuentas y acceso
@@ -94,8 +125,8 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
 | # | Regla | Fuente |
 | --- | --- | --- |
 | 5 | Hay tres tipos de artículo: **equipo con unidades** (cada unidad tiene su código; por ejemplo, 17 Oculus Quest 2 son un artículo con 17 unidades), **ítem por cantidad** (cables, apple box: se reserva una cantidad, sin códigos) y **kit** (un conjunto fijo con su lista de accesorios). | A, I |
-| 6 | Un **espacio** es un artículo con un solo cupo por franja horaria. Cada espacio dice quién puede reservarlo: estudiantes, profesores o ambos. | A |
-| 7 | Un laboratorio se reserva junto con la computadora exacta que se va a usar; no se reserva el laboratorio sin elegirla. | A |
+| 6 | Un **espacio** es un artículo con un solo cupo por franja horaria. Cada espacio dice quién puede reservarlo: estudiantes, profesores o ambos; el administrador lo configura (el H104 es solo para profesores). | A, D29 |
+| 7 | Un laboratorio se reserva junto con la computadora exacta que se va a usar; no se reserva el laboratorio sin elegirla. Un estudiante reserva una sola computadora por espacio (el administrador puede cambiar ese tope en cada espacio); un profesor elige varias o el espacio completo. | A, D28 |
 | 8 | Una unidad en estado **en mantenimiento** o **dañada** no se puede reservar. Mantenimiento se quita a mano; dañada saca la unidad del catálogo. | A |
 | 9 | Si una unidad pasa a mantenimiento o dañada y tenía reservas futuras, el sistema avisa al administrador para reasignarlas. | S2 |
 | 10 | La disponibilidad que ve el usuario descuenta las unidades de las reservas en revisión, aprobadas y en curso. Dos personas nunca pueden quedarse con la misma última unidad. | A, propuesta |
@@ -114,7 +145,7 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
 
 | # | Regla | Fuente |
 | --- | --- | --- |
-| 16 | Una reserva reúne varios artículos y cantidades. Lleva un **motivo** obligatorio (para qué se usa) y una **nota** opcional (por ejemplo, quién retira o para qué producción). | A |
+| 16 | Una reserva reúne varios artículos y cantidades. Lleva un **motivo** opcional (para qué se usa) y una **nota** opcional (por ejemplo, quién retira o para qué producción). | A, D27 |
 | 17 | Al enviarla queda **en revisión**. El usuario ve en pantalla que fue recibida y que debe ser aprobada; todavía no recibe un correo de confirmación. | A |
 | 18 | Una reserva en revisión que llega a su hora de retiro sin respuesta se cancela sola y libera sus unidades. | Propuesta |
 | 19 | El administrador puede aprobar, rechazar o modificar cualquier parte de la reserva (artículos, cantidades, unidades, fechas). Rechazar exige un motivo, que el usuario recibe. Si la modifica, el usuario recibe el cambio en el aviso. | A, R1 |
@@ -123,7 +154,7 @@ El guardia revisa el comprobante impreso a la salida (A), pero no usa el sistema
 | 22 | **Retiro:** el administrador confirma el código de cada unidad entregada. Si un código no coincide con el asignado, el sistema lo advierte antes de entregar. El usuario firma el comprobante en persona y la reserva pasa a **en curso**. | A |
 | 23 | Si el usuario no retira dentro de los 30 minutos siguientes a la hora de retiro, la reserva pasa a **no retirada** y libera sus unidades. | S4 |
 | 24 | **Devolución:** el administrador revisa cada unidad y cada accesorio del kit. La reserva pasa a **devuelta**; si falta algo o llega dañado, queda registrado como incidencia. | A |
-| 25 | **Tolerancia:** si la devolución no se registra dentro de los 15 minutos siguientes a la hora acordada, la reserva pasa a **vencida**. El administrador puede ajustar la tolerancia hasta 30 minutos. | A |
+| 25 | **Tolerancia:** si la devolución no se registra dentro de los 15 minutos siguientes a la hora acordada, la reserva pasa a **vencida**. El administrador puede ajustar la tolerancia hasta 30 minutos. Bloquear la cuenta al vencer es un **ajuste avanzado** de la bodega, encendido por omisión (decisión del autor del 15 de diciembre); la demostración muestra los valores y cambiarlos llega en la versión completa. | A |
 
 **Estados de una reserva:** en revisión → aprobada → en curso → devuelta. Rechazada, cancelada y no retirada son
 finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelta cuando se registra.
@@ -143,7 +174,7 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 | --- | --- | --- |
 | 30 | Un usuario con una reserva vencida queda **bloqueado**: no puede hacer reservas nuevas hasta que devuelva. El bloqueo se quita solo al registrar la devolución. | A |
 | 31 | El administrador puede **suspender** a un usuario por devolver algo dañado o por otro motivo que anota; la suspensión dura hasta que un administrador la quite. | A |
-| 32 | Cada usuario tiene un **puntaje de 1 a 5 estrellas**, visible solo para los administradores, junto con su lista de incidencias. Empieza en 5 y baja con cada incidencia: no retirada −0,5; devolución vencida −0,5; accesorio faltante −1; daño −1,5. Sube 0,1 por cada reserva devuelta a tiempo y sin incidencias, hasta 5. | A, S6 |
+| 32 | Cada usuario tiene un **puntaje de 1 a 5**, visible solo para los administradores: el **promedio de sus calificaciones**. Cada calificación la pone a mano un administrador, al registrar una devolución (con una sugerencia que muestra sus cifras: retraso, faltantes, daños y el promedio de la persona) o desde la cuenta; guarda quién, cuándo, qué reserva y una nota privada, y se puede cambiar o borrar, con «Deshacer». Sin calificaciones, el puntaje es 5. Las incidencias quedan anotadas para decidir, sin cambiar el puntaje solas. *Decisión del autor del 15 de diciembre de 2026: reemplaza la fórmula fija (−0,5, −1, −1,5 y +0,1).* | A, S6, revisión del autor del 15 dic |
 | 33 | El administrador agrega en cualquier momento un artículo, kit o espacio que no está en el catálogo, con sus unidades y sus códigos. Queda disponible para reservar en cuanto lo guarda. | V |
 | 34 | Cada cuenta guarda su fecha de ingreso y su semestre de ingreso. El sistema calcula cuánto tiempo lleva y, cuando un estudiante pasa de 8 semestres (4 años), muestra al administrador una **sugerencia de egreso** con su razón. La sugerencia es solo un consejo: nunca da de baja, archiva ni bloquea a nadie por sí sola. | V |
 | 35 | Dar de baja o archivar una cuenta es siempre una acción del administrador, que se puede deshacer. Archivar conserva el historial (regla 4). Un estudiante que se demora más semestres sigue activo mientras el administrador no decida otra cosa. | V |
@@ -161,7 +192,7 @@ finales. Una reserva **vencida** sigue esperando la devolución y pasa a devuelt
 ## 6. Decisiones del cliente
 
 D1 a D20 son de la visita del cliente en clase, el 11 de noviembre de 2026 (A). D21 a D26 son de la presentación del
-prototipo, el 2 de diciembre de 2026 (V).
+prototipo, el 2 de diciembre de 2026 (V). D27 a D33 son de la segunda reunión con el cliente, el 15 de diciembre de 2026.
 
 | # | Fecha | Decisión | Cambió o confirmó |
 | --- | --- | --- | --- |
@@ -191,6 +222,28 @@ prototipo, el 2 de diciembre de 2026 (V).
 | D24 | 2 dic 2026 | Cada semestre entran unos 45 usuarios nuevos, que permanecen unos 4 años (unas 360 cuentas activas) | Nuevo; dimensiona el sistema |
 | D25 | 2 dic 2026 | Hay que ver cuánto tiempo lleva cada persona; al graduarse sale del sistema, pero como muchos se demoran más semestres, la automatización solo aconseja: la decisión es siempre del administrador | Nuevo; reglas 34 y 35 |
 | D26 | 2 dic 2026 | Aprobó también lo explicado de palabra y aún no implementado en el panel del administrador: inventario, unidades en mantenimiento, cuentas, bloqueos y puntaje | Confirma §3.2, §3.12 y §3.13 |
+| D27 | 15 dic 2026 | El motivo de la reserva es opcional | Cambia la regla 16 |
+| D28 | 15 dic 2026 | El estudiante reserva una sola computadora por espacio; solo los profesores eligen varias o el espacio completo | Precisa la regla 7 |
+| D29 | 15 dic 2026 | Hay espacios solo para profesores, como el H104, y el administrador decide cuáles | Precisa la regla 6 |
+| D30 | 15 dic 2026 | En el calendario, los retiros, las devoluciones, lo que espera aprobación y lo vencido tienen cada uno su color; fuera del calendario rige el manual de marca | Pedido del cliente |
+| D31 | 15 dic 2026 | Los periodos son los de la USFQ: primer semestre (agosto a diciembre), segundo semestre (enero a mayo) y verano | Calendario académico oficial de la USFQ |
+| D32 | 15 dic 2026 | «Por revisar» pasa a llamarse «Por aprobar», y una reserva se edita solo con «Guardar cambios», que avisa a la persona | Pedido del cliente |
+| D33 | 15 dic 2026 | Lo que no entra en esta versión aparece completo con un candado rojo, que invita a seguir trabajando con el autor; nunca «no funciona» ni «en construcción» | Decisión del autor |
+| D34 | 16 dic 2026 | La producción (`bodega-cocoa.web.app`) se publica con cuentas reales, sin cuentas demo ni datos de ejemplo; la demostración sigue a la vez en el enlace temporal | Decisión del autor |
+| D35 | 16 dic 2026 | Los correos de cuenta (confirmar el correo, recuperar la contraseña) quedan con candado: Outlook de la USFQ filtra los de Firebase. La bodega da de alta con una contraseña inicial que entrega en mano | Decisión del autor |
+
+### Decisiones del autor
+
+Decisiones técnicas o de entrega, tomadas por mí; no cambian lo que pidió el cliente.
+
+| # | Fecha | Decisión | Por qué |
+| --- | --- | --- | --- |
+| A1 | 2 dic 2026 | Firebase en el proyecto `bodega-cocoa` es la plataforma (§9) | No detener el desarrollo; el modelo copia las tablas del curso para poder pasar a Supabase |
+| A2 | 12 dic 2026 | El cliente ve primero la demo con cuentas de un clic; las cuentas reales se encienden con su aprobación y su correo | Que el cliente apruebe antes de usar su correo y sus datos reales |
+| A3 | 13 dic 2026 | Plan gratuito (Spark), sin Blaze y sin pedir nada a TI de la USFQ: los avisos los envía un servidor de Apps Script | Costo cero (S14) y ninguna dependencia de terceros para operar |
+| A4 | 13 dic 2026 | El panel del administrador es una herramienta de todos los días: cada cifra enlaza a su detalle, tablas que escalan, exportar donde se trabaja (H5.7) | El administrador vive en el panel; la lista del avance 3 no escalaba |
+| A5 | 13 dic 2026 | Excel, PDF e imágenes se generan con código propio, sin librerías de terceros | Sin dependencias que mantener ni que carguen de otro sitio |
+| A6 | 15 dic 2026 | El portal usa el catálogo completo (C) y, si Firebase falla, muestra el error en vez de artículos inventados | El curso pide datos reales, sin datos inventados |
 
 ## 7. Supuestos y preguntas abiertas
 
@@ -201,7 +254,7 @@ prototipo, el 2 de diciembre de 2026 (V).
 | S3 | ¿La bodega atiende retiros y devoluciones los sábados o en feriados? | No: solo de lunes a viernes laborables |
 | S4 | ¿Cuánto se espera a quien no llega a retirar? | 30 minutos, igual que el máximo de tolerancia de la devolución |
 | S5 | ¿Qué avisos quiere recibir el cliente además de los de aprobación? Los apuntes dicen «inicios de reserva, finalización del plazo y más» | Recordatorio el día antes del retiro, 2 horas antes del fin del plazo y al vencer |
-| S6 | ¿Cómo se calcula el puntaje de 5 estrellas? | La fórmula de la regla 32, que el administrador podrá ajustar |
+| S6 | ¿Cómo se calcula el puntaje de 5 estrellas? | Es el promedio de las calificaciones que pone a mano el administrador (regla 32, desde el 15 de diciembre) |
 | S7 | ¿Se cobra por algún préstamo? | No; la tarifa diaria del inventario no se usa |
 | S8 | ¿Con cuánta anticipación se puede reservar? El cliente no respondió | Propuesta de la regla 14: desde 2 horas y hasta 30 días antes del retiro. Las 2 horas dan tiempo de aprobar y preparar; 30 días permiten planificar una producción sin bloquear equipo meses antes |
 | S9 | ¿Una reserva en revisión aparta las unidades? | Sí (regla 10): es la única forma de que dos personas no vean disponible la misma última unidad |
@@ -238,18 +291,25 @@ prototipo, el 2 de diciembre de 2026 (V).
   la plataforma que se publicará (R5).
 - Desarrollo de una sola persona, apoyada por IA.
 - El inventario inicial viene de los archivos de Excel de la bodega: 954 equipos con código, 180 ítems por cantidad y
-  80 kits (I). Las fotos están en EZRentOut y deben descargarse antes de que se cierre esa cuenta.
+  80 kits (I). El catálogo completo del curso (C), con las mismas fuentes, trae 965 unidades, 179 lotes y 81 kits. Las fotos están en EZRentOut y deben descargarse antes de que se cierre esa cuenta.
 - Costo de operación bajo (S14).
-- **Plataforma técnica (decisión del autor, 2 de diciembre de 2026):** Firebase (Authentication, Firestore, Storage y
-  Hosting en el proyecto `bodega-cocoa`) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
+- **Plataforma técnica (decisión del autor, 2 de diciembre de 2026):** Firebase (Authentication, Firestore y
+  Hosting en el proyecto `bodega-cocoa`; Storage pide el plan Blaze, así que las fotos se publican junto al sitio) es la plataforma predeterminada, para no detener el desarrollo. El catálogo
   demo del curso llega armado para Supabase; el modelo de datos copia sus tablas y nombres (`products`, `assets`,
   `stock_items`, `kits`, `kit_items`, `categories`, `product_images`), de modo que pasar a Supabase sea cambiar el
   adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Lo que está en avance se publica en una
-  URL temporal de vista previa; el dominio oficial `bodega-cocoa.web.app` queda para lo terminado.
-- **El catálogo demo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
+  URL temporal de vista previa (la demostración); el dominio oficial `bodega-cocoa.web.app` es la producción, publicada el
+  16 de diciembre (D34).
+- **El catálogo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
   entra al repositorio público y los precios, fechas de compra y proveedores no se cargan donde los lea un estudiante.
 
 ## Uso de IA
+
+**Entrega final (16 de diciembre):** Webber (Claude, en Claude Code) construyó el panel del administrador, el
+inventario, las cuentas, la edición de reservas, la ficha con calendario, los avisos y su servidor de Apps Script, y
+cargó el catálogo completo; escribió cada historia y su spec antes del código, probó las reglas de Firestore y el
+servidor de avisos con pruebas automáticas y recorrió las pantallas en el navegador. Yo decidí lo que está en §6
+(«Decisiones del autor»), revisé cada pantalla como herramienta de uso diario y pedí las correcciones.
 
 **Avance 3 (2 de diciembre):** Webber construyó el prototipo desde este PRD y el DESIGN.md: escribió las historias y las
 specs de `docs/`, implementó cada pantalla, la recorrió en el navegador con capturas en claro, oscuro y celular, y

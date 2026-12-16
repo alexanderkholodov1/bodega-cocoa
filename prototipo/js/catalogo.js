@@ -1,26 +1,36 @@
 // De dónde sale el catálogo del portal.
-//  - 'firebase': el catálogo demo del curso, leído de Firestore en el proyecto bodega-cocoa (o de los emuladores
-//    locales con ?firebase=emulador). Las tablas son las del profesor, con sus mismos nombres; este archivo es el único
-//    que las conoce. Un adaptador de Supabase leería las mismas tablas y devolvería lo mismo.
-//  - 'demo': los artículos inventados de data.js, con ?catalogo=demo o si Firestore no responde.
+//  - 'firebase': el catálogo de la bodega que entregó el profesor (el completo, del 14 de diciembre), leído de Firestore
+//    en el proyecto bodega-cocoa (o de los emuladores locales con ?firebase=emulador). Las tablas son las del profesor,
+//    con sus mismos nombres; este archivo es el único que las conoce. Un adaptador de Supabase leería las mismas tablas.
+//  - 'demo': los artículos inventados de data.js, solo si se pide a propósito con ?catalogo=demo.
+// Si Firestore no responde o el catálogo está vacío, el portal no inventa artículos: muestra el error y deja reintentar.
 // Devuelve { fuente, categorias, items, cast }: items con la forma que usa app.js, y cast, el artículo de cada papel
 // en las reservas de ejemplo.
+import { adivinaCat } from './categorias.js';
 import { CATEGORIAS, seedItems, DEMO_CAST } from './data.js';
 
 import { firebase } from './firebase.js';
 
 export async function cargarCatalogo() {
-  const demo = { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
   const pide = new URLSearchParams(location.search).get('catalogo');
-  if (pide === 'demo') return demo;
+  if (pide === 'demo') return { fuente: 'demo', categorias: CATEGORIAS, items: seedItems(), cast: DEMO_CAST };
+  let t;
   try {
-    const t = await leerFirestore();
-    if (!t.products.length) { console.info('El catálogo está vacío: cárgalo con npm run importar.'); return demo; }
-    return desdeTablas(t);
+    t = await leerFirestore();
   } catch (e) {
-    console.warn('No se pudo leer el catálogo de Firebase; se usa la demo.', e);
-    return demo;
+    console.warn('No se pudo leer el catálogo de Firebase.', e);
+    sinCatalogo('No pudimos leer el catálogo de la bodega. Revisa tu conexión e inténtalo de nuevo.');
   }
+  if (!t.products.length) sinCatalogo('El catálogo de la bodega todavía no está cargado.');
+  return desdeTablas(t);
+}
+
+// Sin catálogo no hay portal: se dice qué pasó, se ofrece reintentar y se detiene la carga (nunca datos inventados)
+function sinCatalogo(texto) {
+  const portal = document.getElementById('portal');
+  if (portal) portal.innerHTML = `<section class="wrap pbody"><h1>Bodega COCOA</h1><p role="alert">${texto}</p>
+    <p><button type="button" class="btn" onclick="location.reload()">Reintentar</button></p></section>`;
+  throw new Error(texto);
 }
 
 async function leerFirestore() {
@@ -34,7 +44,7 @@ async function leerFirestore() {
 
 // Las tablas del profesor, convertidas a los artículos del portal
 export function desdeTablas(t) {
-  const cats = new Map(t.categories.map(c => [c.id, c]));
+  const cats = new Map(t.categories.map(c => [c.id, c])), porSlug = new Map(t.categories.map(c => [c.slug, c])), slugs = new Set(porSlug.keys());
   const foto = pid => t.product_images.filter(i => i.product_id === pid && i.url)
     .sort((a, b) => b.is_primary - a.is_primary || a.sort_order - b.sort_order)[0]?.url || null;
   const limpio = s => (s || '').replace(/^'?-?\s*/, '').trim();
@@ -46,9 +56,14 @@ export function desdeTablas(t) {
       // unidades y es el que la bodega ya usa. La serie, cuando existe, sirve para comprobar.
       .map(a => ({ code: String(a.legacy_id), serial: a.serial_number, state: a.status === 'mantenimiento' ? 'mant' : 'ok' }));
     const qty = t.stock_items.filter(s => s.product_id === p.id).reduce((n, s) => n + s.quantity, 0);
-    const c = cats.get(p.category_id);
-    return { id: `p${p.id}`, name: p.name, cat: c?.slug || 'otros', area: c?.name || 'Otros', type: units.length ? 'unidades' : 'cantidad',
-      src: foto(p.id), alt: p.name, desc: limpio(p.description), brand: p.vendor, includes: [], units, qty };
+    const c = cats.get(p.category_id) || porSlug.get(adivinaCat(p.name, slugs));
+    // Los productos que no estaban publicados en la tienda web no tienen categoría (289 en el catálogo completo): se
+    // adivina por su nombre (categorias.js); los que no se reconocen quedan en «Sin categoría»
+    // Algunos equipos están a la vez como unidades con serie y como stock: se cuentan solo por sus unidades, y se avisa
+    let desc = limpio(p.description);
+    if (units.length && qty) desc = `${desc ? `${desc} ` : ''}(El inventario también lo registra como ${qty} en stock sin serie; aquí se cuentan solo sus ${units.length} unidades con código.)`;
+    return { id: `p${p.id}`, name: p.name, cat: c?.slug || 'sin-categoria', area: nombreCat(c?.name) || 'Sin categoría', type: units.length ? 'unidades' : 'cantidad',
+      src: foto(p.id), alt: p.name, desc, brand: p.vendor, includes: [], units, qty };
   });
 
   // Cada fila de kits es un kit físico ("KIT Sony PXW-Z90V #1", "#2"): los iguales se agrupan en un artículo con una
@@ -62,23 +77,39 @@ export function desdeTablas(t) {
   }
   const kits = [...grupos].map(([base, ks]) => {
     const includes = t.kit_items.filter(i => i.kit_id === ks[0].id).map(i => `${i.quantity} × ${nombre(i.product_id)}`);
-    return { id: `k${ks[0].id}`, name: base, cat: 'kits', area: `${includes.length} ${includes.length === 1 ? 'componente' : 'componentes'}`, type: 'kit',
+    // Algunos kits no tienen su contenido en kit_items: su detalle está solo en la descripción
+    const area = includes.length ? `${includes.length} ${includes.length === 1 ? 'componente' : 'componentes'}` : 'Contenido en la descripción';
+    return { id: `k${ks[0].id}`, name: base, cat: 'kits', area, type: 'kit',
       src: ks[0].image_url, alt: base, desc: limpio(ks[0].description), includes,
       units: ks.map(k => ({ code: `K${k.legacy_id}`, state: 'ok' })) };
   });
 
-  // Los espacios no están en el catálogo del curso: siguen siendo los de la demo hasta que la bodega entregue los suyos.
-  const espacios = seedItems().filter(i => i.type === 'espacio');
-  const items = [...productos, ...kits, ...espacios];
+  // Los espacios son los 5 de la bodega (PRD S12), con sus reglas en data.js (quién los reserva, computadoras). El
+  // catálogo del curso trae esos mismos espacios como kits o productos («H104», «Sala de cine H104», «Estudio de TV»…):
+  // se vuelven el espacio, con su foto, su descripción y lo que tienen, y dejan de aparecer como equipo. Así nadie
+  // reserva el H104 por la puerta del kit.
+  const ESPACIO = [[/^estudio de tv$/i, 'tv'], [/^estudio podcast$/i, 'podcast'], [/^(h104|sala de cine h104)$/i, 'h104'], [/^laboratorio ms-?204$/i, 'lab'], [/^sala de sonido$/i, 'sonido']];
+  const espacioDe = n => ESPACIO.find(([re]) => re.test((n || '').trim()))?.[1];
+  const espacios = seedItems().filter(i => i.type === 'espacio').map(e => {
+    const del = [...kits, ...productos].filter(x => espacioDe(x.name) === e.id), k = del.find(x => x.type === 'kit') || del[0];
+    if (!k) return e;
+    const desc = del.map(x => x.desc).filter(Boolean).sort((a, b) => b.length - a.length)[0];
+    return { ...e, src: k.src || e.src, alt: e.name, desc: desc || e.desc, includes: del.flatMap(x => x.includes || []) };
+  });
+  const items = [...productos.filter(p => !espacioDe(p.name)), ...kits.filter(k => !espacioDe(k.name)), ...espacios];
 
   const usadas = new Set(productos.map(p => p.cat));
   const categorias = [...t.categories].filter(c => usadas.has(c.slug)).sort((a, b) => a.name.localeCompare(b.name, 'es'))
-    .map(c => ({ id: c.slug, name: c.name }));
+    .map(c => ({ id: c.slug, name: nombreCat(c.name) }));
+  if (usadas.has('sin-categoria')) categorias.push({ id: 'sin-categoria', name: 'Sin categoría' });
   if (kits.length) categorias.push({ id: 'kits', name: 'Kits' });
   categorias.push({ id: 'espacios', name: 'Espacios' });
 
   return { fuente: 'firebase', categorias, items, cast: elenco(productos, kits) };
 }
+
+// «Default» es el nombre interno de la tienda web para lo que no se clasificó: en pantalla, «Otros»
+function nombreCat(n) { return n && /^default$/i.test(n.trim()) ? 'Otros' : n; }
 
 // Elige, para cada papel de las reservas de ejemplo, un artículo real con unidades suficientes
 function elenco(productos, kits) {

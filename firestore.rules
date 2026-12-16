@@ -11,7 +11,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email != null; }
     function mail() { return request.auth.token.email.lower(); }
-    function verificado() { return signedIn() && request.auth.token.email_verified == true; }
+    // Sin correo de verificación en esta versión (Outlook filtra los de Firebase; candado): la cuenta la crea la bodega con
+    // una contraseña inicial y su usuario a la vez, así nadie más reclama ese correo. Sin cuentas/{correo}, no se entra.
+    function verificado() { return signedIn(); }
     function cuentaRef() { return /databases/$(database)/documents/cuentas/$(mail()); }
     function cuenta() { return get(cuentaRef()).data; }
     // Puede entrar: verificada, dada de alta y no de baja. Bloqueada o suspendida ve, pero no reserva.
@@ -30,6 +32,18 @@ service cloud.firestore {
     match /product_images/{id} { allow read: if admin(); }
     match /kits/{id}           { allow read: if admin(); }
     match /kit_items/{id}      { allow read: if admin(); }
+
+    // El inventario que cambia la bodega (artículos nuevos, estados de unidades, retirados): sin datos de personas, como el
+    // catálogo. Lo lee cualquiera y solo la bodega lo escribe, siempre con la versión siguiente (nube.js lo hace en una transacción).
+    match /inventario/{id} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.v == 1;
+      allow update: if admin() && request.resource.data.v == resource.data.v + 1;
+    }
+    match /inventario-fotos/{id} {
+      allow read: if true;
+      allow write: if admin() && request.resource.data.src is string && request.resource.data.src.size() < 700000;
+    }
 
     match /cuentas/{email} {
       allow read: if admin() || (verificado() && email == mail());
