@@ -113,7 +113,7 @@ export function panelView() {
   const colas = [['revision', 'Por aprobar', review], ['retiro', 'Para retirar', pick], ['curso', 'En curso', curso], ['vencida', 'Vencidas', overdue]];
   const pedida = R.q.get('cola'), actual = colas.find(c => c[0] === pedida) || colas.find(c => c[2].length) || colas[0];
   const acc = r => { const ver = `<a class="btn-3 sm" href="${href('reserva', r.id)}">Ver</a>`;
-    if (r.state === 'revision') return `<button class="btn sm" data-act="approve" data-id="${r.id}">Aprobar</button><a class="btn-2 sm" href="${href('reserva', r.id, { accion: 'rechazar' })}">Rechazar</a>`;
+    if (r.state === 'revision') return `<button class="btn sm" data-act="approve" data-id="${r.id}">Aprobar</button><button class="btn-2 sm" data-act="reject-q" data-id="${r.id}">Rechazar</button>`;
     if (r.state === 'aprobada') return `<a class="btn sm" href="${href('reserva', r.id, { accion: 'entregar' })}">Entregar</a>${ver}`;
     if (r.state === 'curso') return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button>${ver}`;
     return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button><a class="btn-2 sm" href="${wa(user(r.userId))}" target="_blank" rel="noopener">WhatsApp</a>`; };
@@ -123,6 +123,7 @@ export function panelView() {
       ${r.state === 'revision' ? `<span class="q-when"><b>${esc(a)}</b><small>${esc(b)}</small></span>` : `<a class="q-when" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(new Date(r.state === 'aprobada' ? r.from : r.to)), ev: `${r.id}:${r.state === 'aprobada' ? 'ret' : 'dev'}` })}" title="Verlo en el calendario"><b>${esc(a)}</b><small>${esc(b)}</small></a>`}<span class="q-acts">${acc(r)}</span></li>`; };
   const q = `<section class="d-card qu-card" aria-label="Trabajo pendiente"><header class="d-h"><h2>Trabajo de la bodega</h2><a class="d-all" href="${href('reservas')}">Todas las reservas →</a></header>
     <div class="d-tabs" role="tablist">${colas.map(([k, t, l]) => `<a role="tab" class="${k === actual[0] ? 'on' : ''}${k === 'vencida' && l.length ? ' warn' : ''}" aria-selected="${k === actual[0]}" href="${href('panel', null, { cola: k, fecha: R.q.get('fecha') })}">${t}<b>${l.length}</b></a>`).join('')}</div>
+    ${actual[0] === 'revision' ? `<p class="q-scan"><span>¿Vienen en persona? Su comprobante trae un QR.</span><button type="button" class="btn-3 sm" data-completa="Aprobar escaneando el QR de la reserva" data-completa-d="Al escanear con la cámara el QR que la persona muestra en su teléfono, se abre su reserva con el botón Aprobar, sin buscarla en la lista.">Escanear el QR de la reserva</button></p>` : ''}
     <ul class="d-b q-list">${actual[2].map(fila).join('') || `<li class="q-empty"><b>Nada en «${actual[1]}»</b><small>${actual[0] === 'revision' ? 'Cuando llegue una reserva nueva aparece aquí, sola.' : 'No hay reservas en este estado.'}</small></li>`}</ul></section>`;
 
   // --- derecha: estado, lo más pedido, carga de la semana ---

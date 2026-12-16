@@ -6,6 +6,7 @@
 // Si Firestore no responde o el catálogo está vacío, el portal no inventa artículos: muestra el error y deja reintentar.
 // Devuelve { fuente, categorias, items, cast }: items con la forma que usa app.js, y cast, el artículo de cada papel
 // en las reservas de ejemplo.
+import { adivinaCat } from './categorias.js';
 import { CATEGORIAS, seedItems, DEMO_CAST } from './data.js';
 
 import { firebase } from './firebase.js';
@@ -43,7 +44,7 @@ async function leerFirestore() {
 
 // Las tablas del profesor, convertidas a los artículos del portal
 export function desdeTablas(t) {
-  const cats = new Map(t.categories.map(c => [c.id, c]));
+  const cats = new Map(t.categories.map(c => [c.id, c])), porSlug = new Map(t.categories.map(c => [c.slug, c])), slugs = new Set(porSlug.keys());
   const foto = pid => t.product_images.filter(i => i.product_id === pid && i.url)
     .sort((a, b) => b.is_primary - a.is_primary || a.sort_order - b.sort_order)[0]?.url || null;
   const limpio = s => (s || '').replace(/^'?-?\s*/, '').trim();
@@ -55,8 +56,9 @@ export function desdeTablas(t) {
       // unidades y es el que la bodega ya usa. La serie, cuando existe, sirve para comprobar.
       .map(a => ({ code: String(a.legacy_id), serial: a.serial_number, state: a.status === 'mantenimiento' ? 'mant' : 'ok' }));
     const qty = t.stock_items.filter(s => s.product_id === p.id).reduce((n, s) => n + s.quantity, 0);
-    const c = cats.get(p.category_id);
-    // Los productos que no estaban publicados en la tienda web no tienen categoría (289 en el catálogo completo)
+    const c = cats.get(p.category_id) || porSlug.get(adivinaCat(p.name, slugs));
+    // Los productos que no estaban publicados en la tienda web no tienen categoría (289 en el catálogo completo): se
+    // adivina por su nombre (categorias.js); los que no se reconocen quedan en «Sin categoría»
     // Algunos equipos están a la vez como unidades con serie y como stock: se cuentan solo por sus unidades, y se avisa
     let desc = limpio(p.description);
     if (units.length && qty) desc = `${desc ? `${desc} ` : ''}(El inventario también lo registra como ${qty} en stock sin serie; aquí se cuentan solo sus ${units.length} unidades con código.)`;

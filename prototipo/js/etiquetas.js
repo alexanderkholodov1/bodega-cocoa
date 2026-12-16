@@ -1,5 +1,5 @@
 // Etiquetas QR para pegar en cada pieza del inventario: todo, por tandas (categoría, tipo, solo lo que falta) o una unidad,
-// y cuáles ya se imprimieron. La pantalla es la de la versión completa; imprimir lleva el candado de lo que viene
+// y cuáles ya se imprimieron (marcarlas funciona ya). Imprimir lleva el candado de lo que viene
 // (base.js). Por ahora cada QR de la vista previa lleva al contacto del autor (autor.js).
 import { R, href, poner } from './ruta.js';
 import { AUTOR } from './autor.js';
@@ -46,9 +46,18 @@ export function etiquetasView() {
       <label>Formato<select data-et="e_hoja">${Object.entries(HOJAS).map(([k, t]) => `<option value="${k}" ${hoja === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     ${filtros}
     <p class="et-n"><b>${sel.length.toLocaleString('es-EC')}</b> ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}${ya ? ` · ${ya} ya ${ya === 1 ? 'impresa' : 'impresas'} antes` : ''}${alc === 'unidad' && !uno ? ' · elige la unidad' : ''}</p>
+    ${!sel.length && alc === 'tanda' ? `<p class="vacio">${falta ? 'Ya imprimiste todas las de esta tanda. Desmarca «Solo las que faltan imprimir» para verlas o reimprimir una.' : 'No hay piezas con esa categoría y ese tipo.'}</p>` : ''}
     ${sel.length ? `<div class="et-grid candado">${vista}</div>${sel.length > 18 ? `<p class="small">Y ${(sel.length - 18).toLocaleString('es-EC')} más en la impresión.</p>` : ''}` : ''}
-    <div class="row grupo"><button class="btn" data-completa="Imprimir las etiquetas QR" data-completa-d="Arma las hojas en el formato elegido, con un QR único por pieza, listas para imprimir y pegar. La vista previa muestra cómo quedan." ${sel.length ? '' : 'disabled'}>Imprimir ${sel.length.toLocaleString('es-EC')} ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}</button><button class="btn-3" data-completa="Marcar etiquetas como impresas" data-completa-d="Las etiquetas impresas quedan registradas con su fecha: se ve qué falta imprimir y se reimprime solo la que se dañó.">Marcar como impresas</button></div></div></section>`;
+    <div class="row grupo"><button class="btn" data-completa="Imprimir las etiquetas QR" data-completa-d="Arma las hojas en el formato elegido, con un QR único por pieza, listas para imprimir y pegar. La vista previa muestra cómo quedan." ${sel.length ? '' : 'disabled'}>Imprimir ${sel.length.toLocaleString('es-EC')} ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}</button>${sel.length ? (ya === sel.length ? `<button class="btn-3" data-et-marcar="0">Marcar como sin imprimir</button>` : `<button class="btn-3" data-et-marcar="1">Marcar ${sel.length - ya === 1 ? 'la' : `las ${(sel.length - ya).toLocaleString('es-EC')}`} como ${sel.length - ya === 1 ? 'impresa' : 'impresas'}</button>`) : ''}</div></div></section>`;
 }
 
 document.addEventListener('change', e => { const k = e.target.dataset?.et; if (!k || !X) return; poner({ [k]: e.target.type === 'checkbox' ? (e.target.checked ? '' : '0') : e.target.value }); });
 document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre === 'et-unidad') poner({ e_u: e.detail.valor }); });
+// Marcar (o desmarcar, para reimprimir una dañada) lo que está en pantalla: queda la fecha, y se puede deshacer
+document.addEventListener('click', e => { const b = e.target.closest('[data-et-marcar]'); if (!b || !X) return;
+  const antes = X.foto(), s = X.S(), todas = piezas(s.items), hechas = impresas(todas), q = R.q, alc = q.get('e_alc') || 'tanda', cat = q.get('e_cat') || '', tipo = q.get('e_tipo') || '', falta = q.get('e_falta') !== '0', uno = q.get('e_u') || '';
+  const sel = alc === 'todo' ? todas : alc === 'unidad' ? todas.filter(p => p.code === uno) : todas.filter(p => (!cat || p.it.cat === cat) && (!tipo || p.it.type === tipo) && (!falta || !hechas[p.code]));
+  const marcar = b.dataset.etMarcar === '1', n = sel.filter(p => !!hechas[p.code] !== marcar).length;
+  for (const p of sel) { if (marcar) hechas[p.code] ||= Date.now(); else delete hechas[p.code]; }
+  X.save(); X.update(); X.toast(marcar ? `${n.toLocaleString('es-EC')} ${n === 1 ? 'etiqueta marcada como impresa' : 'etiquetas marcadas como impresas'} hoy.` : `${n === 1 ? 'Quedó' : 'Quedaron'} sin imprimir: ${n === 1 ? 'aparece' : 'aparecen'} en «Solo las que faltan».`, antes);
+});

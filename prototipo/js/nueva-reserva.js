@@ -21,7 +21,10 @@ function proximaHora() {
 
 export function abrir(desde) {
   const from = desde && desde > Date.now() - 6e5 && enHorario(desde) ? desde : proximaHora();
-  d = { persona: '', from, to: from + 2 * 36e5, lines: [], spaces: [], motivo: '', err: '' };
+  // la devolución propuesta: 2 horas después, sin pasar del cierre de las 17:20; si no alcanza, al día hábil siguiente
+  const cierre = new Date(from); cierre.setHours(17, 20, 0, 0); let to = Math.min(from + 2 * 36e5, cierre.getTime());
+  if (to - from < 30 * 60e3) { const x = new Date(from); do { x.setDate(x.getDate() + 1); } while (!enHorario(new Date(x).setHours(10, 0, 0, 0))); x.setHours(10, 0, 0, 0); to = x.getTime(); }
+  d = { persona: '', from, to, lines: [], spaces: [], motivo: '', err: '' };
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'nr-ventana'; dlg.className = 'ventana'; document.body.append(dlg); }
   dibujar(); BA.abrir(dlg); dlg.querySelector('.busca input')?.focus();
 }

@@ -270,10 +270,10 @@ function perfilView() {
   const u = me(), admin = S.view === 'bodega', mias = S.res.filter(r => r.userId === u.id), t = A.tiempo(u);
   const n = est => mias.filter(r => est.includes(r.state)).length;
   const mk = (txt, num, h) => `<a class="mk" href="${h}"><b>${num}</b><span>${txt}</span></a>`;
-  const kp = admin ? '' : `<div class="mini-kpis">${mk('Reservas', mias.length, Rt.href('mis'))}${mk('Por aprobar', n(['revision']), Rt.href('mis', null, { estado: 'revision' }))}${mk('Por retirar', n(['aprobada']), Rt.href('mis', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso', 'vencida']), Rt.href('mis', null, { estado: 'curso,vencida' }))}${mk('Historial', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), Rt.href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
+  const kp = admin ? '' : `<div class="mini-kpis">${mk('Reservas', mias.length, Rt.href('mis'))}${mk('Por aprobar', n(['revision']), Rt.href('mis', null, { estado: 'revision' }))}${mk('Por retirar', n(['aprobada']), Rt.href('mis', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso']), Rt.href('mis', null, { estado: 'curso' }))}${n(['vencida']) ? mk('Vencidas', n(['vencida']), Rt.href('mis', null, { estado: 'vencida' })) : ''}${mk('Historial', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), Rt.href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
   const estado = u.state === 'activo' ? 'Activa' : `${ESTADO_T[u.state]}${u.state === 'bloqueado' ? ': tienes una devolución vencida; se desbloquea al devolverla.' : u.state === 'suspendido' && u.suspension ? `: ${esc(u.suspension)}` : ''}`;
   return PG.cabeza('Mi perfil', `${ROL_T[u.role] || u.role} · ${esc(u.email)}`, `<button class="btn-2" data-act="logout">Cambiar de cuenta</button>`) + `<div class="dt-main">${kp}
-    <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
+    <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd class="correo">${esc(u.email).replace('@', '<wbr>@')}</dd></div>
       <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
       <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button><button type="button" class="btn-3" data-completa="Reservar y recibir avisos por WhatsApp" data-completa-d="Un asistente en WhatsApp para reservar, ver tus reservas y recibir los recordatorios. Hoy los avisos llegan a tu correo.">Reservar por WhatsApp</button></div></form></div></section></div>
     <aside class="dt-side">${S.view === 'bodega' ? '' : PG.contactoBodega()}<section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
@@ -361,9 +361,9 @@ function studentView() {
       const pcsT = it.pcs ? pcsTaken(it, c.from, c.to) : null;
       const freePcs = it.pcs ? it.pcs.length - pcsT.size : 0;
       return `<article class="card${it.who === 'profesores' ? ' prof' : ''}">${photo(it)}<div class="card-b">${it.who === 'profesores' ? '<span class="solo-prof">Solo profesores</span>' : ''}<h4>${esc(it.name)}</h4>
-        <p class="who">${it.who === 'profesores' ? 'Lo reservan los profesores' : it.pcs && who.role !== 'profesor' ? esc(topePcsTxt(it)) : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
+        <p class="who">${it.who === 'profesores' ? 'Para clases y producciones' : it.pcs && who.role !== 'profesor' ? esc(topePcsTxt(it)) : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
         <p class="avail">${it.pcs ? `${squares(freePcs, it.pcs.length)}<span>${freePcs} de ${it.pcs.length} computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
-        ${prof ? `<p class="hint">Lo reservan los profesores. Si lo necesitas para una clase, pídeselo a tu profesor.</p>`
+        ${prof ? `<p class="hint">Si lo necesitas para una clase, pide a tu profesor que lo reserve.</p>`
           : line ? `<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
           : taken ? `<button class="btn-2" data-act="later">Ver otras fechas</button>`
           : `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>`}</div></article>`;
@@ -528,7 +528,7 @@ function dibujarFechas() {
   d.firstElementChild.innerHTML = `
     <header><h3 id="fechas-t">Fechas de tu reserva</h3><p class="small" aria-live="polite">${RG.paso === 'retiro' ? 'Toca el día de retiro.' : 'Ahora toca el día de devolución (o el mismo día).'}</p></header>
     <div class="rg-nav"><button type="button" class="icon-btn" data-rg="ant" aria-label="Mes anterior" ${+RG.mes <= +hoyMes ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
-      <b>${MESES_L[RG.mes.getMonth()].replace(/^./, x => x.toUpperCase())} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+      <b>${MESES_L[RG.mes.getMonth()].replace(/^./, x => x.toUpperCase())} de ${RG.mes.getFullYear()}</b><button type="button" class="icon-btn" data-rg="sig" aria-label="Mes siguiente" ${new Date(RG.mes.getFullYear(), RG.mes.getMonth() + 1, 1) > new Date(`${finSemestre()}T23:59`) ? 'disabled title="Se reserva hasta el fin del semestre"' : ''}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
     ${mesRango({ mes: RG.mes, desde: RG.a, hasta: RG.b, foco: RG.foco, dia: diaRango })}
     <p class="leyenda rg-ley"><span><i class="rg-i-sel"></i>tus fechas</span>${S.cart.lines.length ? '<span><i class="rg-i-falta"></i>algo de tu reserva no está libre</span>' : ''}<span>De lunes a viernes, hasta el ${new Date(`${finSemestre()}T12:00`).getDate()} de ${MESES_L[new Date(`${finSemestre()}T12:00`).getMonth()]}, fin del semestre</span></p>
     <div class="rg-horas">${sel('rg-ta', TIMES, RG.ta, `<span>Hora de retiro <small>${day(desde)}</small></span>`)}${sel('rg-tb', horasDev, RG.tb, `<span>Hora de devolución <small>${day(hasta)}</small></span>`)}</div>
@@ -633,7 +633,8 @@ function alCambiarRuta() {
   const volvio = BA.alLlegar();
   const antes = `${Rt.R.page}/${Rt.R.id}`; Rt.sync(); if (!S.view) return;
   const era = S.page; aplicarRuta(); const igual = antes === `${Rt.R.page}/${Rt.R.id}` && era === S.page;
-  if (!igual) { sent = null; errors = {}; rejecting = null; }
+  // Atrás o un enlace a otra página cierran lo que estaba abierto encima (fechas, ficha, ventanas): no queda flotando
+  if (!igual) { sent = null; errors = {}; rejecting = null; RG = null; document.querySelectorAll('dialog[open]').forEach(d => d.close()); }
   update(igual ? 'small' : 'big');
   // al volver, la página queda donde estaba (con sus filtros, que viven en la dirección); al ir a otra, arriba
   if (volvio) requestAnimationFrame(() => scrollTo({ top: BA.posicion(location.hash), behavior: 'instant' }));
@@ -839,6 +840,8 @@ function nubeAct(a, id, b) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, c = S.cart;
+  // Con una modificación abierta, aprobar o rechazar actuaría sobre la reserva sin esos cambios: primero se guarda o descarta
+  if (['approve', 'reject', 'reject-ok'].includes(a) && A.editing(id)) { document.getElementById('editar')?.scrollIntoView({ block: 'center' }); return toast('Tienes cambios sin guardar en esta reserva. Guárdalos o descártalos antes de aprobar o rechazar.'); }
   if (N && nubeAct(a, id, b)) return;
   const line = id && c.lines.find(l => l.itemId === id);
   switch (a) {
@@ -924,9 +927,9 @@ document.addEventListener('click', e => {
   save(); update(BIG.has(a) ? 'big' : 'small');
 });
 document.addEventListener('submit', e => {
-  if (e.target.dataset.form === 'perfil-wa') { e.preventDefault(); const w = String(new FormData(e.target).get('wa') || '').trim(), u = me();
-    if (u.role !== 'admin' && !/^\+?[\d ]{9,}$/.test(w)) return toast('Escribe tu WhatsApp con el código del país, por ejemplo +593 99 000 0000.');
-    const antes = foto(); u.wa = w; save(); update(); return toast('Guardado. La bodega usará este número.', antes); }
+  if (e.target.dataset.form === 'perfil-wa') { e.preventDefault(); const w0 = String(new FormData(e.target).get('wa') || '').trim(), w = BA.whatsapp(w0), u = me();
+    if (u.role !== 'admin' && !w) return toast(w0 ? 'Ese WhatsApp no parece un celular: escríbelo como 099 123 4567 o con el código del país, +593 99 123 4567.' : 'Tu WhatsApp es obligatorio: la bodega te escribe ahí si falta algo de un préstamo.');
+    const antes = foto(); u.wa = w || w0; save(); update(); return toast('Guardado. La bodega usará este número.', antes); }
   if (e.target.dataset.form === 'login-demo') { e.preventDefault(); loginOk = ''; loginErr = 'En la demostración se entra con las cuentas de arriba, con un clic. Con las cuentas de la bodega, aquí entras con tu correo y tu contraseña.'; return render(); }
   if (e.target.dataset.form !== 'login') return; e.preventDefault();
   const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), pass = String(f.get('pass') || '');
@@ -970,7 +973,7 @@ const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
 // Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
-A.init({ errorFechas, soloProf, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
+A.init({ EV, errorFechas, soloProf, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
 const CX = { errorFechas, soloProf, A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, qrAprobar, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };

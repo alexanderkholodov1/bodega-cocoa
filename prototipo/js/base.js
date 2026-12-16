@@ -10,6 +10,15 @@ export function duracion(ms) {
   if (m < 1440) { const h = Math.floor(m / 60), r = m % 60; return `${h} h${r && h < 6 ? ` ${r} min` : ''}`; }
   const d = Math.round(m / 1440); return `${d} ${d === 1 ? 'día' : 'días'}`;
 }
+// Un WhatsApp como lo escriben las personas, en el formato que abre wa.me: «0991234567» o «099 123 4567» son de Ecuador
+// (+593 99 123 4567); con «+» va tal cual. Devuelve '' si no parece un número de celular.
+export function whatsapp(w) {
+  const d = String(w || '').replace(/[^\d+]/g, '');
+  if (/^09\d{8}$/.test(d)) return `+593 ${d.slice(1, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  if (/^5939\d{8}$/.test(d)) return `+593 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
+  if (/^\+\d{10,15}$/.test(d)) return String(w).trim();
+  return '';
+}
 export const hace = t => (Date.now() - t < 60e3 ? 'ahora' : `hace ${duracion(Date.now() - t)}`);
 
 // ---------- ajustes: se guardan en este navegador y se aplican antes de dibujar (ver el script del <head>) ----------

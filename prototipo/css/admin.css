@@ -418,3 +418,9 @@ small.blk { display: block; color: var(--ink-soft); font-size: .75rem; }
 .pnav .tabs.mas-der { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .pnav .tabs.mas-izq { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
 .pnav .tabs.mas-der.mas-izq { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+
+.q-scan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: var(--t-small); color: var(--ink-soft); }
+
+/* devolución: si la unidad no vuelve, su estado no aplica; si vuelve mal, se pide qué le pasó */
+.dv-u:has(input[name=vuelve]:not(:checked)) .dv-e, .dv-u .dv-d { display: none; }
+.dv-u:has(input[name=vuelve]:checked):has(select option:not([value=ok]):checked) .dv-d { display: flex; grid-column: 1 / -1; }

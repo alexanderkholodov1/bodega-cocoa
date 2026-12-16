@@ -255,9 +255,15 @@ function editChange(t) {
 }
 function editSave(r) {
   const e = ui.edit, s = st();
-  const wk = d => { const g = new Date(d).getDay(); return g !== 0 && g !== 6 && !feriado(new Date(d)); };
+  // Las mismas reglas que una reserva nueva, para lo que cambió: día hábil y horario, no en el pasado, no en un cierre
+  const wk = d => { const x = new Date(d), g = x.getDay(), m = x.getHours() * 60 + x.getMinutes(); return g !== 0 && g !== 6 && !feriado(x) && m >= 510 && m <= 1040; };
+  const cambiaRet = e.from !== r.from, cambiaDev = e.to !== r.to, cierre = (cambiaRet && X.EV.cierreEn(e.from)) || (cambiaDev && X.EV.cierreEn(e.to));
   if (e.to <= e.from) e.err = 'La devolución debe ser después del retiro.';
-  else if ((e.from !== r.from && !wk(e.from)) || (e.to !== r.to && !wk(e.to) && !e.lines.every(l => item(l.itemId).anyReturn))) e.err = 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
+  else if (cambiaRet && r.state !== 'aprobada' && r.state !== 'revision') e.err = 'Esta reserva ya se retiró: solo puede cambiar la devolución.';
+  else if ((cambiaRet && e.from < Date.now()) || (cambiaDev && e.to < Date.now())) e.err = 'Esa hora ya pasó. Elige una hora desde ahora.';
+  else if ((cambiaRet && !wk(e.from)) || (cambiaDev && !wk(e.to) && !e.lines.every(l => item(l.itemId).anyReturn))) e.err = [e.from, e.to].map(t => feriado(new Date(t))).find(Boolean) ? 'Ese día es feriado: la bodega no atiende.' : 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
+  else if (cierre) e.err = `La bodega está cerrada ${day(cierre.desde)} de ${hm(cierre.desde)} a ${hm(cierre.hasta)} (${cierre.titulo}).`;
+  else if ((cambiaRet || cambiaDev) && e.spaces.length && iso(new Date(e.from)) !== iso(new Date(r.from))) e.err = 'Esta reserva tiene un espacio con su horario: para moverla a otro día, quita el espacio y resérvalo de nuevo para ese día.';
   else if (!e.lines.length && !e.spaces.length) e.err = 'Una reserva necesita al menos un artículo. Si no va a haber préstamo, recházala.';
   else for (const l of e.lines) { const it = item(l.itemId), free = freeCount(it, e.from, e.to, r.id);
     if (l.qty > free) { e.err = `Solo quedan ${free} de ${it.name} para esas fechas.`; break; }
@@ -274,11 +280,12 @@ function editSave(r) {
     else if (antes.units.join() !== l.units.join()) cambios.push(`${n}: unidades ${l.units.join(', ')}`); }
   for (const l of r.lines) if (!e.lines.some(x => x.itemId === l.itemId)) cambios.push(`Se quitó ${item(l.itemId).name}`);
   for (const sp of r.spaces) if (!e.spaces.some(x => x.itemId === sp.itemId)) cambios.push(`Se quitó ${item(sp.itemId).name}`);
+  if (!cambios.length) { ui.edit = null; update(); return toast('No cambiaste nada: la reserva sigue igual y no se envió ningún correo.'); }
   const patch = { from: e.from, to: e.to, lines: e.lines.map(l => ({ itemId: l.itemId, qty: l.qty, units: l.units })), spaces: e.spaces, modified: true };
   ui.edit = null;
   const nota = `Modificada por ${me().name}`;
   if (X.isN()) return X.enNube(applyRes(r, patch, nota, 'modificada'), () => toast('Guardado. La persona ve los cambios en Mis reservas.'));
-  applyRes(r, patch, nota); avisos.modificada(r, cambios.length ? cambios : ['Se revisó la reserva']); save(); update();
+  applyRes(r, patch, nota); avisos.modificada(r, cambios); save(); update();
   hecho(`Guardado. ${user(r.userId).name.split(' ')[0]} recibe un correo con lo que cambió (míralo en Avisos).`);
 }
 function applyRes(r, patch, text, avisar = '') {
@@ -308,7 +315,8 @@ export function devolver(id) {
   const ya = new Set(r.devueltas || []), u = user(r.userId), c = consejo(r);
   const filas = r.lines.map(l => { const it = item(l.itemId);
     if (l.units.length) return `<fieldset class="dv-it"><legend>${esc(it.name)}</legend>${l.units.filter(code => !ya.has(code)).map(code => `<div class="dv-u"><label class="chk"><input type="checkbox" name="vuelve" value="${esc(code)}" checked><span class="mono"><b>${esc(code)}</b></span></label>
-      <label>Estado<select name="estado:${esc(code)}">${Object.entries(ESTADO_VUELVE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label></div>`).join('')}
+      <label class="dv-e">Estado<select name="estado:${esc(code)}">${Object.entries(ESTADO_VUELVE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label class="dv-d">Qué le pasó <small>queda en su ficha y en la cuenta</small><input name="dano:${esc(code)}" placeholder="Por ejemplo: rayón en el lente, no enciende"></label></div>`).join('')}
       ${it.type === 'kit' && it.includes?.length ? `<div class="dv-kit"><small>Lo que trae el kit (desmarca lo que falte)</small>${it.includes.map(x => `<label class="chk"><input type="checkbox" name="chk" value="${esc(`${it.name}: ${x}`)}" checked><span>${esc(x)}</span></label>`).join('')}</div>` : ''}</fieldset>`;
     const pend = l.qty - (r.devCant?.[l.itemId] || 0);
     return `<fieldset class="dv-it"><legend>${esc(it.name)}</legend><label class="dv-cant">Vuelven <input type="number" name="cant:${esc(l.itemId)}" value="${pend}" min="0" max="${pend}"> de ${pend}</label></fieldset>`; }).join('')
@@ -340,7 +348,7 @@ function registrarDevolucion(r, fd) {
   for (const l of r.lines.filter(l => !l.units.length)) { const pend = l.qty - (devCant[l.itemId] || 0), n = Math.min(pend, Math.max(0, +fd.get(`cant:${l.itemId}`) || 0)); devCant[l.itemId] = (devCant[l.itemId] || 0) + n; if (n < pend) faltanC.push(`${item(l.itemId).name} × ${pend - n}`); }
   // las unidades que vuelven mal se marcan en el inventario
   const ustate = {}, marcadas = [];
-  for (const c of vuelven) { const v = fd.get(`estado:${c}`); if (v && v !== 'ok') { ustate[c] = v; marcadas.push(`${c} (${ESTADO_VUELVE[v].toLowerCase()})`); } }
+  for (const c of vuelven) { const v = fd.get(`estado:${c}`), q = String(fd.get(`dano:${c}`) || '').trim(); if (v && v !== 'ok') { ustate[c] = v; marcadas.push(`${c} (${ESTADO_VUELVE[v].toLowerCase()}${q ? `: ${q}` : ''})`); } }
   const pendiente = faltanU.length || faltanC.length;
   const nota = +fd.get('nota'), comentario = String(fd.get('comentario') || '').trim();
   const calificaciones = [...(u.calificaciones || []), { id: 'c-' + Date.now(), t: Date.now(), n: nota, por: yo, res: r.code, nota: comentario, cifras: consejo(r, faltanU.length + faltanKit.length + faltanC.length, marcadas.length).cifras }];
@@ -421,7 +429,7 @@ function act(a, id, b) {
         .then(ok => ok && patchUser(u, { state: 'baja', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Archivada' }, `La cuenta de ${u.name} quedó archivada: ya no puede entrar y su historial se conserva. Puedes restaurarla.`)); }
     case 'acct-restore': { const u = user(id); return patchUser(u, { state: 'activo', keepEgreso: iso(new Date()), estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Restaurada' }, `La cuenta de ${u.name} volvió a estar activa.`); }
     case 'desconectar': return conectar(id, b.dataset.otro, false);
-    case 'kit-otro': { const it = item(id), [c] = sugerirCodigo(it.name, it.type); if (!c) return; const s = st(); s.inv ||= emptyInv(); s.inv.added[id] = [...(s.inv.added[id] || []), { code: c, state: 'ok' }]; return persistirInv(`Otro ${it.name} agregado con el código ${c}.`); }
+    case 'kit-otro': { const it = item(id), c = siguienteDe((it.units || []).map(u => u.code)) || sugerirCodigo(it.name, it.type)[0]; if (!c) return; const s = st(); s.inv ||= emptyInv(); s.inv.added[id] = [...(s.inv.added[id] || []), { code: c, state: 'ok' }]; return persistirInv(`Otro ${it.name} agregado con el código ${c}.`); }
     case 'acct-reenviar': { const u = user(id); u.clave = { estado: 'pendiente', enviada: Date.now() }; avisos.bienvenida(u); save(); update(); return toast(`Correo reenviado a ${u.name.split(' ')[0]}.`); }
     case 'acct-clave-sim': { const u = user(id); u.clave = { ...clave(u), estado: 'cambiada', cambiada: Date.now() }; save(); update(); return toast(`${u.name.split(' ')[0]} cambió su contraseña.`); }
     case 'acct-react': { const u = user(id); return patchUser(u, { state: 'activo', suspension: '', estadoPor: me().name, estadoCuando: Date.now(), estadoMotivo: 'Reactivada' }, `La cuenta de ${u.name} está activa otra vez.`); }
@@ -576,11 +584,23 @@ async function reducirFoto(file) {
 }
 // El código que se aconseja para un artículo nuevo: el modelo (la palabra con números) o las iniciales, y el siguiente
 // número libre. Es un consejo: la bodega escribe el que quiera, y el registro principal será la etiqueta QR.
+// El código que sigue a los de un artículo, con su mismo patrón: tras KZ-01 y KZ-02 viene KZ-03; tras K7, K8.
+function siguienteDe(codigos) {
+  const ya = todosLosCodigos(), m = codigos.map(c => /^(.*?)(\d+)$/.exec(c)).filter(Boolean);
+  if (!m.length) return '';
+  const [, pre, num] = m.reduce((a, b) => (+b[2] > +a[2] ? b : a)), ancho = num.length;
+  for (let i = +num + 1; i < +num + 999; i++) { const c = `${pre}${String(i).padStart(ancho, '0')}`; if (!ya.has(c)) return c; }
+  return '';
+}
 export function sugerirCodigo(nombre, tipo = 'unidades', n = 1) {
   const pal = String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/).filter(Boolean);
-  let pre = pal.find(w => /\d/.test(w) && /[A-Z]/.test(w)) || pal.filter(w => !['DE', 'LA', 'EL', 'Y', 'CON', 'PARA', 'KIT'].includes(w)).slice(0, 2).map(w => w.slice(0, 3)).join('');
+  // Qué es (la primera palabra con sentido) y de qué modelo (la que mezcla letras y números): «Cámara Sony FX6» da
+  // CAM-FX6 y «Trípode para FX6» da TRI-FX6, así dos cosas del mismo modelo nunca comparten el código.
+  const vacias = ['DE', 'DEL', 'LA', 'EL', 'LOS', 'LAS', 'Y', 'CON', 'PARA', 'KIT', 'SET', 'UN', 'UNA'];
+  const modelo = pal.find(w => /\d/.test(w) && /[A-Z]/.test(w)), clase = pal.find(w => w !== modelo && !vacias.includes(w) && /^[A-Z]{3,}$/.test(w));
+  let pre = modelo ? (clase ? `${clase.slice(0, 3)}-${modelo}` : modelo) : pal.filter(w => !vacias.includes(w)).slice(0, 2).map(w => w.slice(0, 3)).join('');
   if (!pre) return [];
-  if (tipo === 'kit') pre = `KIT${pre}`;
+  if (tipo === 'kit') pre = `KIT-${pre}`;
   const ya = todosLosCodigos(), out = [];
   for (let i = 1; out.length < n && i < 999; i++) { const c = `${pre}-${pad(i)}`; if (!ya.has(c)) out.push(c); }
   return out;
@@ -644,9 +664,9 @@ function conectar(id, otro, si) {
 document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre.startsWith('conectar:')) { antes = X.foto(); conectar(e.detail.nombre.slice(9), e.detail.valor, true); } });
 
 function cuentaNueva(f) {
-  const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim(), role = f.get('role'), w = String(f.get('wa') || '').trim();
+  const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim(), role = f.get('role'), w0 = String(f.get('wa') || '').trim(), w = BA.whatsapp(w0) || w0;
   ui.acctErr = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.'
-    : st().users.some(u => u.id === email || u.email === email) ? 'Esa cuenta ya existe.' : role !== 'admin' && !/^\+?[\d ]{9,}$/.test(w) ? 'El WhatsApp es obligatorio para estudiantes y profesores (con código de país, por ejemplo +593 99 000 0000).' : '';
+    : st().users.some(u => u.id === email || u.email === email) ? 'Esa cuenta ya existe.' : role !== 'admin' && !BA.whatsapp(w0) ? (w0 ? 'Ese WhatsApp no parece un celular: escríbelo como 099 123 4567 o con el código del país, +593 99 123 4567.' : 'El WhatsApp es obligatorio para estudiantes y profesores: la bodega escribe ahí si falta algo de un préstamo.') : '';
   if (ui.acctErr) { ui.acctDraft = { email: String(f.get('email') || ''), name, role, wa: w, since: f.get('since') }; return update(); }
   ui.acctDraft = null;
   const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now(), clave: { estado: 'pendiente', enviada: Date.now() } };
