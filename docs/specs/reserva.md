@@ -14,7 +14,7 @@
   horario están desactivadas. Un **estudiante** elige hasta `maxPcsEstudiante` (1 si el espacio no lo dice): con 1,
   tocar otra computadora cambia la elegida. Un **profesor** elige las que quiera, o «Todo el espacio» (todas las
   libres). Hay que elegir al menos una.
-- **Espacios solo para profesores** (`who: 'profesores'`, como el Estudio de TV, la Sala de sonido y el Aula H104): el
+- **Espacios solo para profesores** (`who: 'profesores'`, como el Estudio de TV, la Sala de sonido y el Sala de cine H104): el
   estudiante ve «Lo reservan los profesores» sin botón para añadirlo. Si llega a su reserva de otro modo (desde un día de
   la ficha), la línea lo dice y no deja enviar hasta quitarlo.
 - **Panel «Mi reserva»** (a la derecha en escritorio): fechas con «Cambiar» (abre el calendario de rango, ver

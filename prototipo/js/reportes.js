@@ -4,6 +4,7 @@
 import { R, href, poner } from './ruta.js';
 import * as E from './exportar.js';
 import { periodoDe, ultimos } from './periodos.js';
+import * as BA from './base.js';
 
 let X;
 export const init = ctx => { X = ctx; };
@@ -49,7 +50,7 @@ const tabla = (id, titulo, cols, filas, vacio) => `<section class="dc rep"><head
 let ultimo = null;
 export function reportesView(cabeza) {
   const { esc } = X, pe = periodo(), d = calcular(pe); ultimo = { pe, d };
-  const min = m => (m >= 1440 ? `${Math.round(m / 1440)} d` : m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`);
+  const min = m => BA.duracion(m * 60e3);
   const opcion = (v, t) => `<option value="${v}" ${pe.k === v ? 'selected' : ''}>${t}</option>`;
   const elegir = `<form class="rep-p" onsubmit="return false"><label>Periodo<select data-rep-p="periodo">${ultimos(6).map(p => opcion(p.codigo, p.nombre)).join('')}${opcion('d7', 'Últimos 7 días')}${opcion('d14', 'Últimos 14 días')}${opcion('d30', 'Últimos 30 días')}${opcion('propio', 'Un intervalo propio…')}${opcion('todo', 'Todo el tiempo')}</select></label>
     ${pe.k === 'propio' ? `<label>Desde<input type="date" data-rep-p="de" value="${iso(pe.desde)}"></label><label>Hasta<input type="date" data-rep-p="a" value="${iso(new Date(pe.hasta.getTime() - 864e5))}"></label>` : ''}</form>`;

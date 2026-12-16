@@ -5,6 +5,7 @@
 import { R, href, poner } from './ruta.js';
 import { sugerencia } from './admin.js';
 import * as G from './graficas.js';
+import * as BA from './base.js';
 
 let X;
 export const init = ctx => { X = ctx; };
@@ -95,10 +96,10 @@ export function panelView() {
   // --- cuatro cifras, cada una enlaza a su lista ---
   const kpi = (n, lbl, sub, h, cls = '') => `<a class="kpi ${cls}" href="${h}"><span class="lbl">${lbl}</span><b class="fig">${n}</b><small>${sub}</small><i class="go" aria-hidden="true">→</i></a>`;
   const kpis = `<div class="db-kpis">
-    ${kpi(review.length, 'Por aprobar', review[0] ? `La más antigua: ${esc(user(review[0].userId).name.split(' ')[0])}, ${ago(review[0].created)}` : 'Nada por aprobar', href('reservas', null, { estado: 'revision' }), 'band')}
-    ${kpi(retiros.length, 'Retiros de hoy', retiros[0] ? `Siguiente ${hm(retiros[0].from)} · ${esc(user(retiros[0].userId).name.split(' ')[0])}` : 'Ninguno para hoy', href('reservas', null, { estado: 'aprobada,revision', retiro: 'hoy' }))}
-    ${kpi(devs.length, 'Devoluciones de hoy', devs[0] ? `Siguiente ${hm(devs[0].to)} · ${esc(user(devs[0].userId).name.split(' ')[0])}` : 'Ninguna para hoy', href('reservas', null, { estado: 'curso,vencida', devolucion: 'hoy' }))}
-    ${kpi(overdue.length, overdue.length === 1 ? 'Vencida' : 'Vencidas', overdue[0] ? `${esc(user(overdue[0].userId).name.split(' ')[0])}, hace ${Math.max(1, Math.round((now - overdue[0].to) / 60e3))} min` : 'Nada vencido', href('reservas', null, { estado: 'vencida' }), overdue.length ? 'alert' : '')}</div>`;
+    ${kpi(review.length, 'Por aprobar', review[0] ? (v => `La que llegó primero: ${esc(user(v.userId).name.split(' ')[0])}, ${ago(v.created)}`)([...review].sort((a, b) => a.created - b.created)[0]) : 'Nada por aprobar', href('reservas', null, { estado: 'revision' }), 'band')}
+    ${kpi(retiros.length, 'Retiros de hoy', (x => x ? `Siguiente ${hm(x.from)} · ${esc(user(x.userId).name.split(' ')[0])}` : retiros.length ? 'Ya pasaron todos' : 'Ninguno para hoy')(retiros.find(r => r.from >= now - 30 * 60e3)), href('reservas', null, { estado: 'aprobada,revision', retiro: 'hoy' }))}
+    ${kpi(devs.length, 'Devoluciones de hoy', (x => x ? `Siguiente ${hm(x.to)} · ${esc(user(x.userId).name.split(' ')[0])}` : devs.length ? 'Ya pasó la hora de todas' : 'Ninguna para hoy')(devs.find(r => r.to >= now - 15 * 60e3)), href('reservas', null, { estado: 'curso,vencida', devolucion: 'hoy' }))}
+    ${kpi(overdue.length, overdue.length === 1 ? 'Vencida' : 'Vencidas', overdue[0] ? `${esc(user(overdue[0].userId).name.split(' ')[0])}, hace ${BA.duracion(now - overdue[0].to)}` : 'Nada vencido', href('reservas', null, { estado: 'vencida' }), overdue.length ? 'alert' : '')}</div>`;
 
   // --- agenda del día (con navegación entre días) ---
   const fecha = deIso(R.q.get('fecha')) || new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()), dia = fecha, esHoy = sameDay(now, dia);
@@ -116,7 +117,7 @@ export function panelView() {
     if (r.state === 'aprobada') return `<a class="btn sm" href="${href('reserva', r.id, { accion: 'entregar' })}">Entregar</a>${ver}`;
     if (r.state === 'curso') return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button>${ver}`;
     return `<button class="btn sm" data-act="returned" data-id="${r.id}">Devolver</button><a class="btn-2 sm" href="${wa(user(r.userId))}" target="_blank" rel="noopener">WhatsApp</a>`; };
-  const cuando = r => r.state === 'revision' ? [ago(r.created), 'llegó'] : r.state === 'aprobada' ? [hm(r.from), X.day(r.from)] : r.state === 'curso' ? [hm(r.to), `devuelve ${X.day(r.to)}`] : [`${Math.max(1, Math.round((now - r.to) / 60e3))} min`, 'de retraso'];
+  const cuando = r => r.state === 'revision' ? [ago(r.created), 'llegó'] : r.state === 'aprobada' ? [hm(r.from), X.day(r.from)] : r.state === 'curso' ? [hm(r.to), `devuelve ${X.day(r.to)}`] : [BA.duracion(now - r.to), 'de retraso'];
   const fila = r => { const u = user(r.userId), [a, b] = cuando(r);
     return `<li class="q-r st-${r.state}" data-res="${r.id}"><a class="q-main" href="${href('reserva', r.id)}"><b>${esc(u.name)}</b><small><span class="code">${r.code}</span> · ${esc(resumen(r, item))}</small>${X.EV.choques(r).map(e => `<small class="choque">${esc(X.EV.textoChoque(e))}</small>`).join('')}</a>
       ${r.state === 'revision' ? `<span class="q-when"><b>${esc(a)}</b><small>${esc(b)}</small></span>` : `<a class="q-when" href="${href('calendario', null, { vista: 'dia', fecha: isoDia(new Date(r.state === 'aprobada' ? r.from : r.to)), ev: `${r.id}:${r.state === 'aprobada' ? 'ret' : 'dev'}` })}" title="Verlo en el calendario"><b>${esc(a)}</b><small>${esc(b)}</small></a>`}<span class="q-acts">${acc(r)}</span></li>`; };

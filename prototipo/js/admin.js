@@ -4,11 +4,12 @@
 // data-adm-input). Funciona igual con la demo (localStorage) y con cuentas reales (nube.js): lo que se escribe pasa
 // por applyRes, patchUser y persistirInv, que eligen el destino.
 import { buscador } from './buscador.js';
-import { ultimos, periodoDe } from './periodos.js';
+import { ultimos, periodoDe, feriado } from './periodos.js';
 import { at, iso } from './data.js';
 import { redactar, redactarCuenta } from './correos.js';
 import { href, ir } from './ruta.js';
 import { calendario } from './disponibilidad.js';
+import * as BA from './base.js';
 
 let X, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assignFn, wa, toast, update, save, nube, $, HOLDING, STATES, me;
 const st = () => X.S();
@@ -233,7 +234,7 @@ function editChange(t) {
 }
 function editSave(r) {
   const e = ui.edit, s = st();
-  const wk = d => { const g = new Date(d).getDay(); return g !== 0 && g !== 6; };
+  const wk = d => { const g = new Date(d).getDay(); return g !== 0 && g !== 6 && !feriado(new Date(d)); };
   if (e.to <= e.from) e.err = 'La devolución debe ser después del retiro.';
   else if ((e.from !== r.from && !wk(e.from)) || (e.to !== r.to && !wk(e.to) && !e.lines.every(l => item(l.itemId).anyReturn))) e.err = 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
   else if (!e.lines.length && !e.spaces.length) e.err = 'Una reserva necesita al menos un artículo. Si no va a haber préstamo, recházala.';
@@ -274,7 +275,7 @@ export function promedio(u) { const c = (u.calificaciones || []).map(x => x.n); 
 export function consejo(r, faltan = 0, danos = 0) {
   const u = user(r.userId), tarde = Math.max(0, Math.round((Date.now() - r.to) / 60e3)), prev = promedio(u), cifras = [];
   let n = 5;
-  if (tarde > 15) { n -= tarde > 24 * 60 ? 2 : 1; cifras.push(`Devuelve ${tarde >= 120 ? `${Math.round(tarde / 60)} h` : `${tarde} min`} tarde`); } else cifras.push('Devuelve a tiempo');
+  if (tarde > 15) { n -= tarde > 24 * 60 ? 2 : 1; cifras.push(`Devuelve ${BA.duracion(tarde * 60e3)} tarde`); } else cifras.push('Devuelve a tiempo');
   if (faltan) { n -= Math.min(2, faltan); cifras.push(`Falta${faltan === 1 ? '' : 'n'} ${faltan} ${faltan === 1 ? 'cosa' : 'cosas'}`); }
   if (danos) { n -= Math.min(2, danos); cifras.push(`${danos} ${danos === 1 ? 'unidad vuelve' : 'unidades vuelven'} con daño o para mantenimiento`); }
   if (prev != null) cifras.push(`Su promedio hasta hoy: ${String(prev).replace('.', ',')} (${(u.calificaciones || []).length || 'sin'} calificaciones)`);
@@ -345,21 +346,28 @@ export function ficha(id) {
   // Tocar un día lo elige para la reserva; un día sin cupo no se puede elegir
   const cal = calendario(it, { spaceTaken: X.spaceTaken, pcsTaken: X.pcsTaken, freeCount, usable }, { semanas: 4,
     celda: (d, info) => {
-      // se pide con 2 horas de aviso: un día cuyo retiro (09:00) ya no las tiene no se puede elegir
-      const sinAviso = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime() < Date.now() + 2 * 36e5;
-      return { etiqueta: 'button', attrs: `type="button" data-adm="cal-day" data-id="${esc(id)}" data-dia="${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}" ${info.lleno || sinAviso ? 'disabled' : ''}${sinAviso && !info.lleno ? ' title="Ya no se puede pedir para este día: las reservas se piden con 2 horas de aviso"' : ''}` }; } });
+      // las mismas reglas que el selector de fechas (errorFechas): aviso de 2 horas, días hábiles, feriados, cierres y
+      // fin del semestre; el día se reserva de su primera hora posible a las 17:00
+      const [f, t] = diaFicha(d), err = X.errorFechas(f, t, [{ itemId: id }]);
+      return { etiqueta: 'button', attrs: `type="button" data-adm="cal-day" data-id="${esc(id)}" data-dia="${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}" ${info.lleno || err ? 'disabled' : ''}${err && !info.lleno ? ` title="${esc(err)}"` : ''}` }; } });
   dlg(`<div class="ficha"><div class="ficha-top">${photo(it)}<div><h3>${esc(it.name)}</h3><p class="small">${esEsp ? 'Espacio' : `${esc(it.area)} · ${TIPOS[it.type] || ''}`}${esEsp ? ` · ${it.who === 'profesores' ? 'solo profesores' : 'estudiantes y profesores'}` : ''}</p>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}${it.includes?.length ? `<p class="small"><b>Incluye:</b> ${it.includes.map(esc).join(' · ')}</p>` : ''}
       ${!esEsp ? `<p class="avail">${squares(freeCount(it, X.S().cart.from, X.S().cart.to), total)}<span>${freeCount(it, X.S().cart.from, X.S().cart.to)} de ${total} libres para las fechas de tu reserva</span></p>` : ''}</div></div>
-    <h4>Disponibilidad de las próximas cuatro semanas</h4><p class="small">Cada día cuenta el horario de la bodega, de 08:30 a 17:20. Toca un día para reservar ese día.</p>
+    <h4>Disponibilidad de las próximas cuatro semanas</h4><p class="small">Cada día cuenta el horario de la bodega, de 08:30 a 17:20. Toca un día para reservarlo ese día, o añádelo con las fechas que ya elegiste.</p>
     ${cal}
-    <div class="row noprint"><button class="btn-3" data-act="close">Cerrar</button></div></div>`);
+    <div class="row noprint">${!X.S().view || X.S().view === 'bodega' || X.soloProf(it) || X.S().cart.lines.some(l => l.itemId === id) ? '' : `<button class="btn" data-adm="ficha-add" data-id="${esc(id)}">Añadir a mi reserva</button>`}<button class="btn-3" data-act="close">Cerrar</button></div></div>`);
+}
+// Un día de la ficha: de las 09:00 (o, si es hoy, de la primera hora con 2 horas de aviso) a las 17:00
+function diaFicha(d) {
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17).getTime(); let f = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime();
+  const min = Math.ceil((Date.now() + 2 * 36e5) / 6e5) * 6e5; if (f < min && min < t - 36e5) f = min; return [f, t];
 }
 function elegirDia(id, dia) {
-  const [y, m, dd] = dia.split('-').map(Number), s = st(), c = s.cart; c.from = new Date(y, m - 1, dd, 9, 0).getTime(); c.to = new Date(y, m - 1, dd, 17, 0).getTime();
+  if (X.soloProf(item(id))) return toast(`${item(id).name} lo reservan los profesores. Si lo necesitas para una clase, pídeselo a tu profesor.`);
+  const [y, m, dd] = dia.split('-').map(Number), s = st(), c = s.cart; [c.from, c.to] = diaFicha(new Date(y, m - 1, dd));
   if (!c.lines.some(l => l.itemId === id)) { const it = item(id); c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 }); }
   s.page = 'catalogo'; const d = $('#modal'); d.open && d.close();
-  save(); update('big'); toast(`Elegiste ${day(c.from)}, de 09:00 a 17:00, con ${item(id).name} en tu reserva. Cambia las horas arriba si hace falta.`);
+  save(); update('big'); toast(`Elegiste ${day(c.from)}, de ${X.hm(c.from)} a 17:00, con ${item(id).name} en tu reserva. Cambia las horas arriba si hace falta.`);
 }
 
 // ---------- eventos ----------
@@ -414,6 +422,9 @@ function act(a, id, b) {
     // ficha
     case 'ficha': return ficha(id);
     case 'cal-day': return elegirDia(id, b.dataset.dia);
+    case 'ficha-add': { const c = st().cart, it = item(id); if (X.soloProf(it)) return toast(`${it.name} lo reservan los profesores.`);
+      if (!c.lines.some(l => l.itemId === id)) c.lines.push(it.type === 'espacio' ? { itemId: id, qty: 1, pcs: [] } : { itemId: id, qty: 1 });
+      BA_cerrar(); save(); update(); return toast(`${it.name} está en tu reserva, para las fechas que ya tenías.`); }
   }
 }
 

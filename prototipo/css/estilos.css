@@ -894,3 +894,7 @@ h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
 .login-real { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--rule-strong); } .login-real input:disabled { background: var(--sunk); cursor: not-allowed; }
 .soporte ul { margin: 0 0 var(--g2); padding-left: 1.2em; } .soporte li { margin: 4px 0; } .cajon-aj { display: grid; gap: 8px; }
 footer.site .link { font: inherit; color: inherit; text-decoration: underline; padding: 0; background: none; border: 0; cursor: pointer; }
+.soporte .contacto { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 var(--g2); } .soporte .contacto > div { display: contents; }
+.soporte .contacto dd { margin: 0; overflow-wrap: anywhere; }
+.roadmap .candado-i { margin-right: .4em; vertical-align: -.1em; }
+.offer .link { font: inherit; color: inherit; padding: 0; background: none; border: 0; text-decoration: underline; cursor: pointer; letter-spacing: inherit; text-transform: inherit; }

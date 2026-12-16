@@ -82,9 +82,19 @@ export function desdeTablas(t) {
       units: ks.map(k => ({ code: `K${k.legacy_id}`, state: 'ok' })) };
   });
 
-  // Los espacios no están en el catálogo del curso: son los 5 del inventario de la bodega (PRD S12), definidos en data.js.
-  const espacios = seedItems().filter(i => i.type === 'espacio');
-  const items = [...productos, ...kits, ...espacios];
+  // Los espacios son los 5 de la bodega (PRD S12), con sus reglas en data.js (quién los reserva, computadoras). El
+  // catálogo del curso trae esos mismos espacios como kits o productos («H104», «Sala de cine H104», «Estudio de TV»…):
+  // se vuelven el espacio, con su foto, su descripción y lo que tienen, y dejan de aparecer como equipo. Así nadie
+  // reserva el H104 por la puerta del kit.
+  const ESPACIO = [[/^estudio de tv$/i, 'tv'], [/^estudio podcast$/i, 'podcast'], [/^(h104|sala de cine h104)$/i, 'h104'], [/^laboratorio ms-?204$/i, 'lab'], [/^sala de sonido$/i, 'sonido']];
+  const espacioDe = n => ESPACIO.find(([re]) => re.test((n || '').trim()))?.[1];
+  const espacios = seedItems().filter(i => i.type === 'espacio').map(e => {
+    const del = [...kits, ...productos].filter(x => espacioDe(x.name) === e.id), k = del.find(x => x.type === 'kit') || del[0];
+    if (!k) return e;
+    const desc = del.map(x => x.desc).filter(Boolean).sort((a, b) => b.length - a.length)[0];
+    return { ...e, src: k.src || e.src, alt: e.name, desc: desc || e.desc, includes: del.flatMap(x => x.includes || []) };
+  });
+  const items = [...productos.filter(p => !espacioDe(p.name)), ...kits.filter(k => !espacioDe(k.name)), ...espacios];
 
   const usadas = new Set(productos.map(p => p.cat));
   const categorias = [...t.categories].filter(c => usadas.has(c.slug)).sort((a, b) => a.name.localeCompare(b.name, 'es'))

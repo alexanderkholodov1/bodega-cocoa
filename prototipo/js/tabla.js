@@ -33,7 +33,10 @@ function calcular(d) {
   for (const f of d.facets || []) { if (f.tipo === 'fechas') continue;
     const otros = act.filter(a => a.f !== f), c = new Map(); for (const r of base) if (otros.every(a => cumple(a.f, r, a.vals))) for (const v of [].concat(f.f(r))) c.set(String(v), (c.get(String(v)) || 0) + 1);
     cuentas[f.k] = c; }
-  let ord = q.get(pre + 'o') || d.orden || '', desc = ord.startsWith('-'); ord = ord.replace(/^-/, '');
+  // d.orden puede ser una columna («retiro», «-retiro») o una función: el orden útil por defecto, que se usa mientras la
+  // persona no elige otro (por ejemplo, lo que pide atención primero y luego lo más reciente)
+  if (typeof d.orden === 'function' && !q.get(pre + 'o')) { filas.sort(d.orden); return { filas, base, act, cuentas, ord: '', desc: false, tokens }; }
+  let ord = q.get(pre + 'o') || (typeof d.orden === 'string' ? d.orden : '') || '', desc = ord.startsWith('-'); ord = ord.replace(/^-/, '');
   const col = d.cols.find(c => c.k === ord && (c.s || c.x));
   if (col) { const g = col.s || col.x, m = desc ? -1 : 1;
     filas.sort((a, b) => { const x = g(a), y = g(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;

@@ -4,13 +4,14 @@
 // con sus unidades asignadas, y la persona recibe el comprobante por correo. Se deshace como lo demás.
 import * as BA from './base.js';
 import { buscador } from './buscador.js';
+import { feriado } from './periodos.js';
 import { href, ir } from './ruta.js';
 
 let X, d, dlg;
 export const init = ctx => { X = ctx; };
 
 const isoLocal = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
-const enHorario = t => { const x = new Date(t), m = x.getHours() * 60 + x.getMinutes(), g = x.getDay(); return g !== 0 && g !== 6 && m >= 510 && m <= 1040; };
+const enHorario = t => { const x = new Date(t), m = x.getHours() * 60 + x.getMinutes(), g = x.getDay(); return g !== 0 && g !== 6 && !feriado(x) && m >= 510 && m <= 1040; };
 // La próxima hora hábil redonda (08:30–17:20, lunes a viernes)
 function proximaHora() {
   const x = new Date(); x.setMinutes(Math.ceil(x.getMinutes() / 10) * 10, 0, 0);

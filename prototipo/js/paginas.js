@@ -8,6 +8,7 @@ import * as E from './exportar.js';
 import { agenda, deIso, leyenda } from './panel.js';
 import { sugerencia } from './admin.js';
 import { periodoDe, periodoMas } from './periodos.js';
+import * as BA from './base.js';
 
 let X, A;
 export const init = ctx => { X = ctx; A = ctx.A; };
@@ -32,6 +33,12 @@ export const bucket = (t, hoy = Date.now()) => { const h0 = dia0(hoy).getTime(),
 const BUCKETS = [{ v: 'hoy', t: 'Hoy' }, { v: 'manana', t: 'Mañana' }, { v: 'sem', t: 'Próximos 7 días' }, { v: 'despues', t: 'Más adelante' }, { v: 'antes', t: 'Ya pasó' }];
 
 // ---------- comprobantes en PDF (una hoja por reserva), para la planta de seguridad ----------
+// El orden por defecto de las reservas: primero lo que pide atención (vencidas, por aprobar, por retirar, en curso), de
+// lo más próximo a lo más lejano; después el historial, de lo más reciente a lo más antiguo
+const RANGO = { vencida: 0, revision: 1, aprobada: 2, curso: 3 };
+const cuandoImporta = r => (r.state === 'curso' || r.state === 'vencida' ? r.to : r.from);
+export const porImportancia = (a, b) => { const x = RANGO[a.state] ?? 9, y = RANGO[b.state] ?? 9;
+  return x !== y ? x - y : x === 9 ? b.from - a.from : cuandoImporta(a) - cuandoImporta(b); };
 export function pdfComprobantes(rs) {
   const d = E.pdfDoc({ ancho: 210, alto: 297, titulo: 'Comprobantes de préstamo · Bodega COCOA' });
   for (const r of rs) {
@@ -73,7 +80,7 @@ export function reservasView() {
   const quedan = r => !['rechazada', 'cancelada', 'noretiro'].includes(r.state);
   const hoy = dia0(Date.now());
   const d = {
-    id: 'reservas', titulo: 'Reservas', archivo: 'reservas', filas, cols, clave: r => r.id, href: r => href('reserva', r.id), seleccionable: true, tam: 25, orden: 'retiro',
+    id: 'reservas', titulo: 'Reservas', archivo: 'reservas', filas, cols, clave: r => r.id, href: r => href('reserva', r.id), seleccionable: true, tam: 25, orden: porImportancia,
     placeholder: 'Buscar por código, persona, equipo o motivo', vacio: 'Todavía no hay reservas.',
     buscar: r => `${r.code} ${user(r.userId).name} ${user(r.userId).email} ${lineasLargo(r).join(' ')} ${r.motivo} ${STATES[r.state][0]}`,
     facets: [
@@ -119,14 +126,14 @@ export function reservaView(id) {
   const yo = S().me === r.userId; if (!admin && !yo) return cabeza('Esta reserva no es tuya', 'Solo la persona que la hizo y la bodega pueden verla.', `<a class="btn" href="${href('mis')}">Ver mis reservas</a>`);
   const tiene = A.editing(r.id), sc = X.scanning();
   const lineas = `<ul class="lineas">${r.lines.map(l => { const it = item(l.itemId), free = freeCount(it, r.from, r.to, r.id);
-      return `<li>${photo(it)}<span class="nm"><a href="${admin ? href('articulo', it.id) : '#'}">${esc(it.name)}</a><small>${l.units.length ? `Unidades <span class="mono">${l.units.map(esc).join(' ')}</span>` : esc(it.area)}${r.state === 'revision' ? ` · ${free} ${free === 1 ? "libre" : "libres"} para esas fechas` : ''}</small></span>
+      return `<li>${photo(it)}<span class="nm">${admin ? `<a href="${href('articulo', it.id)}">${esc(it.name)}</a>` : `<button type="button" class="link" data-adm="ficha" data-id="${esc(it.id)}">${esc(it.name)}</button>`}<small>${l.units.length ? `Unidades <span class="mono">${l.units.map(esc).join(' ')}</span>` : esc(it.area)}${r.state === 'revision' ? ` · ${free} ${free === 1 ? "libre" : "libres"} para esas fechas` : ''}</small></span>
         <b class="mono">× ${l.qty}</b></li>`; }).join('')}
-    ${r.spaces.map(s => { const it = item(s.itemId); return `<li>${photo(it)}<span class="nm"><a href="${admin ? href('articulo', it.id) : '#'}">${esc(it.name)}</a><small>${s.pcs.length ? `Computadoras <span class="mono">${s.pcs.join(' ')}</span>` : 'Espacio completo'}</small></span><b class="mono">${s.pcs.length || 1}</b></li>`; }).join('')}</ul>`;
+    ${r.spaces.map(s => { const it = item(s.itemId); return `<li>${photo(it)}<span class="nm">${admin ? `<a href="${href('articulo', it.id)}">${esc(it.name)}</a>` : `<button type="button" class="link" data-adm="ficha" data-id="${esc(it.id)}">${esc(it.name)}</button>`}<small>${s.pcs.length ? `Computadoras <span class="mono">${s.pcs.join(' ')}</span>` : 'Espacio completo'}</small></span><b class="mono">${s.pcs.length || 1}</b></li>`; }).join('')}</ul>`;
   const dur = (() => { const m = Math.round((r.to - r.from) / 60e3), d = Math.floor(m / 1440), h = Math.round((m % 1440) / 60); return d ? `${d} ${d === 1 ? 'día' : 'días'}${h ? ` y ${h} h` : ''}` : `${Math.floor(m / 60)} h ${m % 60 ? m % 60 + ' min' : ''}`.trim(); })();
-  const cuando = `<dl class="kv"><div><dt>Retiro</dt><dd>${enCalendario(r) ? `<a href="${alCalendario(r, 'ret')}" title="Verlo en el calendario">${esc(fechaHora(r.from))}</a>` : esc(fechaHora(r.from))}</dd></div><div><dt>Devolución</dt><dd>${enCalendario(r) ? `<a href="${alCalendario(r, 'dev')}" title="Verlo en el calendario">${esc(fechaHora(r.to))}</a>` : esc(fechaHora(r.to))}</dd></div><div><dt>Duración</dt><dd>${dur}</dd></div><div><dt>Enviada</dt><dd>${admin ? ago(r.created) : esc(when(r.created))}</dd></div></dl>`;
+  const cuando = `<dl class="kv"><div><dt>Retiro</dt><dd>${admin && enCalendario(r) ? `<a href="${alCalendario(r, 'ret')}" title="Verlo en el calendario">${esc(fechaHora(r.from))}</a>` : esc(fechaHora(r.from))}</dd></div><div><dt>Devolución</dt><dd>${admin && enCalendario(r) ? `<a href="${alCalendario(r, 'dev')}" title="Verlo en el calendario">${esc(fechaHora(r.to))}</a>` : esc(fechaHora(r.to))}</dd></div><div><dt>Duración</dt><dd>${dur}</dd></div><div><dt>Enviada</dt><dd>${admin ? ago(r.created) : esc(when(r.created))}</dd></div></dl>`;
   const entrega = r.state === 'aprobada' && admin ? `<section class="dc${accion === 'entregar' ? ' alert' : ''}" id="entrega"><header><h2>Entrega: escanea cada unidad</h2></header><div class="dc-b"><p class="small">Escribe o escanea el código de cada unidad que entregas. Si no coincide con la asignada, se avisa antes de entregar.</p>
       ${r.lines.flatMap(l => l.units).map(code => { const v = sc[r.id + code] || '', bad = v && v.toUpperCase() !== code, serial = X.serieDe(code, r);
-        return `<label class="scanrow"><span>Asignada <b class="mono">${code}</b>${serial ? ` <small>serie <span class="mono">${esc(serial)}</span></small>` : ''}</span><span class="scan-in"><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'N.º de activo'}…" autocomplete="off" inputmode="text"><button type="button" class="btn-3 sm" data-completa="Escanear con la cámara" data-completa-d="La cámara del celular o de la computadora lee la etiqueta QR de cada pieza. Mientras tanto, escribe el código o usa un lector de códigos por USB en este mismo campo.">Escanear con la cámara</button></span>${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
+        return `<label class="scanrow"><span>Asignada <b class="mono">${code}</b>${serial ? ` <small>serie <span class="mono">${esc(serial)}</span></small>` : ''}</span><span class="scan-in"><input class="code" name="scan" data-id="${r.id}" data-code="${code}" value="${esc(v)}" placeholder="${code.replace(/\d+$/, '') || 'Código de la unidad'}…" autocomplete="off" inputmode="text"><button type="button" class="btn-3 sm" data-completa="Escanear con la cámara" data-completa-d="La cámara del celular o de la computadora lee la etiqueta QR de cada pieza. Mientras tanto, escribe el código o usa un lector de códigos por USB en este mismo campo.">Escanear con la cámara</button></span>${v ? bad ? `<em class="err" role="alert">${esc(v.toUpperCase())} no es la unidad asignada. Entrega ${code}.</em>` : '<em class="ok">Coincide</em>' : ''}</label>`; }).join('')}
       <div class="acts"><button class="btn" data-act="handover" data-id="${r.id}">Registrar retiro</button>${tiene ? '' : `<button class="btn-2" data-adm="edit" data-id="${r.id}">Cambiar algo antes de entregar</button>`}</div></div></section>` : '';
   const aviso = admin && r.state === 'revision' && accion === 'aprobar' ? `<section class="accion"><h3>¿Aprobar la reserva ${r.code} de ${esc(u.name)}?</h3><p class="small">Se asignan las unidades libres, ${esc(u.name.split(' ')[0])} recibe el comprobante y las unidades quedan apartadas.</p><div class="acts"><button class="btn" data-act="approve" data-id="${r.id}">Sí, aprobar</button><a class="btn-2" href="${href('reserva', r.id, { accion: 'rechazar' })}">Rechazar</a><a class="btn-3" href="${href('reserva', r.id)}">Solo mirar</a></div></section>` : '';
   const rechazo = rej && admin && r.state === 'revision' ? `<section class="accion"><h3>Rechazar la reserva</h3><label>Motivo del rechazo <small>lo recibe ${esc(u.name.split(' ')[0])}</small><textarea name="rej" rows="2" placeholder="Por qué no se puede aprobar"></textarea></label>${X.errors().rej ? `<p class="err">${X.errors().rej}</p>` : ''}<div class="acts"><button class="btn" data-act="reject-ok" data-id="${r.id}">Rechazar y avisar</button><button class="btn-3" data-act="reject-no" data-id="${r.id}">Cancelar</button></div></section>` : '';
@@ -247,13 +254,13 @@ export function misReservasView() {
   const { S, esc, item, tag, STATES, HOLDING, day, hm, when, ago, user } = X, u = X.me(), mine = S().res.filter(r => r.userId === u.id);
   if (!mine.length) return `<div class="done"><div class="done-in"><h3>Todavía no tienes reservas</h3><p>Empieza por el catálogo: todo lo que necesitas va en una sola reserva.</p><a class="btn" href="${href('catalogo')}">Ir al catálogo</a></div></div>`;
   const left = r => { const m = Math.round((r.to - Date.now()) / 60e3);
-    if (r.state === 'vencida') return `Vencida hace ${Math.max(1, -m)} min: devuélvela hoy`;
+    if (r.state === 'vencida') return `Vencida hace ${BA.duracion(m * 60e3)}: devuélvela ${new Date().getHours() * 60 + new Date().getMinutes() > 1040 ? 'mañana a primera hora' : 'hoy'}`;
     if (r.state === 'curso') return m <= 0 ? (-m < TOLERANCIA_DEVOLUCION / 60e3 ? `Ya es hora de devolver: tienes ${Math.max(1, Math.round(TOLERANCIA_DEVOLUCION / 60e3) + m)} min de margen` : `Debías devolverla hace ${lapso(-m * 60e3)}: devuélvela hoy`) : m < 60 ? `Faltan ${m} min para devolver` : `Devuelves ${day(r.to)} a las ${hm(r.to)}`;
     if (r.state === 'aprobada') return `Retiras ${day(r.from)} a las ${hm(r.from)}`;
     if (r.state === 'revision') return 'Por aprobar: te llega un correo cuando la bodega la apruebe';
     if (r.state === 'rechazada') return `Motivo: ${r.rejectReason || ''}`;
     return STATES[r.state][1]; };
-  const lapso = ms => { const m = Math.max(1, Math.round(ms / 60e3)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${Math.round(m / 1440)} d`; };
+  const lapso = BA.duracion;
   const foco = mine.find(r => r.state === 'vencida') || mine.filter(r => r.state === 'curso').sort((a, b) => a.to - b.to)[0] || mine.filter(r => r.state === 'aprobada').sort((a, b) => a.from - b.from)[0] || mine.find(r => r.state === 'revision');
   const cuenta = k => mine.filter(r => k.includes(r.state)).length;
   const hero = !foco ? `<section class="dc band"><div class="dc-b"><span class="lbl">Lo próximo</span><h2 class="big-h">No tienes nada pendiente</h2><small>Cuando reserves algo, aquí ves qué sigue y cuánto falta.</small><div class="acts"><a class="btn" href="${href('catalogo')}">Ir al catálogo</a></div></div></section>`
@@ -261,7 +268,7 @@ export function misReservasView() {
       ${foco.state === 'revision' ? X.qrAprobar(foco) : `<div class="foco-n"><b class="fig">${foco.state === 'vencida' ? lapso(Date.now() - foco.to) : foco.state === 'curso' ? (foco.to > Date.now() ? lapso(foco.to - Date.now()) : 'Ya') : lapso(foco.from - Date.now())}</b><span>${foco.state === 'vencida' ? 'de retraso' : foco.state === 'curso' ? (foco.to > Date.now() ? 'para devolver' : 'es hora de devolver') : 'para retirar'}</span></div>`}
       <div class="acts"><a class="btn" href="${href('reserva', foco.id)}">Ver la reserva</a>${['aprobada', 'curso'].includes(foco.state) ? `<button class="btn-3" data-act="receipt" data-id="${foco.id}">Ver comprobante</button>` : ''}</div></div></section>`;
   const kp = `<div class="mini-kpis">${mk('Por aprobar', cuenta(['revision']), href('mis', null, { estado: 'revision' }))}${mk('Por retirar', cuenta(['aprobada']), href('mis', null, { estado: 'aprobada' }))}${mk('En curso', cuenta(['curso']), href('mis', null, { estado: 'curso,vencida' }))}${mk('Vencidas', cuenta(['vencida']), href('mis', null, { estado: 'vencida' }), cuenta(['vencida']) ? 'alert' : '')}${mk('Historial', cuenta(['devuelta', 'rechazada', 'cancelada', 'noretiro']), href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
-  const d = { id: 'mis', titulo: 'Mis reservas', archivo: 'mis-reservas', filas: mine, clave: r => r.id, href: r => href('reserva', r.id), tam: 10, orden: 'retiro', placeholder: 'Buscar en mis reservas', vacio: 'Nada con esos filtros.',
+  const d = { id: 'mis', titulo: 'Mis reservas', archivo: 'mis-reservas', filas: mine, clave: r => r.id, href: r => href('reserva', r.id), tam: 10, orden: porImportancia, placeholder: 'Buscar en mis reservas', vacio: 'Nada con esos filtros.',
     buscar: r => `${r.code} ${lineasLargo(r).join(' ')} ${r.motivo}`,
     cols: [{ k: 'codigo', t: 'Reserva', fija: true, v: r => `<a class="mono" href="${href('reserva', r.id)}">${r.code}</a>`, s: numCodigo, x: r => r.code }, { k: 'estado', t: 'Estado', v: r => tag(r.state), s: r => ORDEN.indexOf(r.state), x: r => STATES[r.state][0] },
       { k: 'que', t: 'Qué pediste', v: r => esc(lineasTxt(r).join(' · ')), s: r => lineasTxt(r)[0] || '', x: r => lineasLargo(r).join('; ') },

@@ -126,5 +126,5 @@ reservar lo que de verdad hay y no una lista de ejemplo.
 | 8 | el calendario de rango | uso las flechas, Inicio, Fin, RePág y AvPág, y Enter | elijo las fechas sin el mouse |
 | 9 | soy estudiante y tengo el laboratorio en mi reserva | toco una computadora y después otra | queda elegida solo la última: una por estudiante |
 | 10 | soy profesor y tengo el laboratorio en mi reserva | pulso «Todo el espacio» | quedan elegidas todas las computadoras libres |
-| 11 | soy estudiante | miro el Aula H104 | dice «Lo reservan los profesores», sin botón para añadirlo |
+| 11 | soy estudiante | miro el Sala de cine H104 | dice «Lo reservan los profesores», sin botón para añadirlo |
 | 12 | envié mi reserva | miro «Recibimos tu reserva» | dice que queda por aprobar y que llega un correo al aprobarla, sin cuánto tiempo pasó, y muestra el QR para aprobar en persona con el candado rojo |

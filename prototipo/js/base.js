@@ -3,6 +3,15 @@
 // No sabe nada de reservas ni de inventario: app.js le pasa lo que necesita (las páginas de cada cuenta, cómo deshacer).
 import { AUTOR, contactos } from './autor.js';
 
+// Cuánto tiempo, como lo diría una persona: «45 min», «2 h 13 min», «1 día», «3 días». Un solo lugar para todo el portal.
+export function duracion(ms) {
+  const m = Math.max(1, Math.round(Math.abs(ms) / 60e3));
+  if (m < 60) return `${m} min`;
+  if (m < 1440) { const h = Math.floor(m / 60), r = m % 60; return `${h} h${r && h < 6 ? ` ${r} min` : ''}`; }
+  const d = Math.round(m / 1440); return `${d} ${d === 1 ? 'día' : 'días'}`;
+}
+export const hace = t => (Date.now() - t < 60e3 ? 'ahora' : `hace ${duracion(Date.now() - t)}`);
+
 // ---------- ajustes: se guardan en este navegador y se aplican antes de dibujar (ver el script del <head>) ----------
 const CLAVE = 'bc-ajustes';
 export const PRED = { tema: 'sistema', letra: 100, movimiento: 'sistema', subrayar: false, espaciado: false, foco: false, idioma: 'es' };

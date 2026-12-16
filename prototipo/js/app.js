@@ -18,6 +18,8 @@ import * as EV from './eventos.js';
 import * as G from './graficas.js';
 import * as RP from './reportes.js';
 import { historial } from './historial-demo.js';
+import { feriado } from './periodos.js';
+import { transiciones } from './reloj.js';
 import { mesRango, isoDia } from './disponibilidad.js';
 
 // N: la sesión de una cuenta real (Firebase). Sin N, el portal es la demo en localStorage.
@@ -94,7 +96,7 @@ const isToday = t => iso(new Date(t)) === iso(new Date());
 const day = t => { const d = new Date(t); if (isToday(t)) return 'hoy'; if (iso(d) === iso(new Date(Date.now() + 864e5))) return 'mañana'; return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`; };
 const dayLong = t => { const d = new Date(t); return `${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]} de ${d.getFullYear()}`; };
 const when = t => `${day(t)} ${hm(t)}`;
-const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+const ago = BA.hace;
 
 const tag = s => `<span class="st st-${s}"><i aria-hidden="true"></i><b>${STATES[s][0]}</b></span>`;
 function stars(v) {
@@ -344,7 +346,9 @@ function studentView() {
   if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
       <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
-      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div>
+      <dl class="kv done-res"><div><dt>Retiro</dt><dd>${esc(day(r.from))}, ${hm(r.from)}</dd></div><div><dt>Devolución</dt><dd>${esc(day(r.to))}, ${hm(r.to)}</dd></div>
+        <div><dt>Qué</dt><dd>${[...r.lines.map(l => `${esc(item(l.itemId).name)} × ${l.qty}`), ...(r.spaces || []).map(x => `${esc(item(x.itemId).name)}${x.pcs?.length ? ` (${x.pcs.join(', ')})` : ''}`)].join(' · ')}</dd></div></dl>
+      <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button><button class="btn-3" data-act="again">Hacer otra reserva</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div>
       ${qrAprobar(r)}</div></div>`; }
   const d = catalogoDatos(), { f } = d, list = d.lista.slice(0, f.n);
   const inCart = id => c.lines.find(l => l.itemId === id);
@@ -439,7 +443,7 @@ function cartView() {
 }
 
 // Lo que impide unas fechas (o '' si sirven): lo usan validate() y el calendario de rango
-const habil = d => d.getDay() !== 0 && d.getDay() !== 6;
+const habil = d => d.getDay() !== 0 && d.getDay() !== 6 && !feriado(d);
 const soloLab = (lines = S.cart.lines) => lines.length > 0 && lines.every(l => item(l.itemId).anyReturn);
 function errorFechas(from, to, lines = S.cart.lines) {
   const now = Date.now(), d1 = new Date(from), d2 = new Date(to), lab = soloLab(lines);
@@ -447,7 +451,7 @@ function errorFechas(from, to, lines = S.cart.lines) {
   if (from < now + 2 * 36e5) return 'El retiro debe ser al menos 2 horas después de enviar la reserva, para que la bodega la apruebe y la prepare.';
   if (from > now + 30 * 864e5) return 'Puedes reservar hasta 30 días antes del retiro.';
   if (to <= from) return 'La devolución debe ser después del retiro.';
-  if (!habil(d1) || !enHorario(d1) || (!lab && (!habil(d2) || !enHorario(d2)))) return 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
+  if (!habil(d1) || !enHorario(d1) || (!lab && (!habil(d2) || !enHorario(d2)))) return [d1, d2].map(feriado).find(Boolean) ? `Ese día es feriado (${[d1, d2].map(feriado).find(Boolean)}): la bodega no atiende. Elige otro día.` : 'La bodega atiende retiros y devoluciones de lunes a viernes, de 08:30 a 17:20.';
   const e = EV.cierreEn(from) || (!lab && EV.cierreEn(to));
   if (e) return `La bodega está cerrada ${day(e.desde)} de ${hm(e.desde)} a ${hm(e.hasta)} (${e.titulo}). Elige otra hora de retiro o devolución.`;
   if (dateIn(to) > finSemestre()) return `El préstamo puede durar como máximo hasta el último día del semestre, el ${dayLong(new Date(`${finSemestre()}T12:00`)).replace(/^\S+ /, '').replace(/ de \d{4}$/, '')}.`;
@@ -459,9 +463,10 @@ function errorFechas(from, to, lines = S.cart.lines) {
 function validate() {
   const c = S.cart, u = me(); errors = { esp: {} };
   const fechas = errorFechas(c.from, c.to); if (fechas) errors.dates = fechas;
-  for (const l of c.lines) { const it = item(l.itemId); if (it.type !== 'espacio') continue;
-    if (soloProf(it)) errors.esp[it.id] = `${it.name} lo reservan los profesores. Quítalo para enviar; si lo necesitas para una clase, pídeselo a tu profesor.`;
-    else if (it.pcs && !l.pcs.length) errors.esp[it.id] = topePcs(it, u) === 1 ? 'Elige la computadora que vas a usar: el espacio se reserva con la computadora exacta.' : 'Elige al menos una computadora: el espacio se reserva con la computadora exacta.';
+  for (const l of c.lines) { const it = item(l.itemId);
+    if (soloProf(it)) { errors.esp[it.id] = `${it.name} lo reservan los profesores. Quítalo para enviar; si lo necesitas para una clase, pídeselo a tu profesor.`; continue; }
+    if (it.type !== 'espacio') continue;
+    if (it.pcs && !l.pcs.length) errors.esp[it.id] = topePcs(it, u) === 1 ? 'Elige la computadora que vas a usar: el espacio se reserva con la computadora exacta.' : 'Elige al menos una computadora: el espacio se reserva con la computadora exacta.';
     else if (it.pcs && l.pcs.length > topePcs(it, u)) errors.esp[it.id] = `Como estudiante reservas ${topePcsTxt(it).toLowerCase().replace(' por estudiante', '')} en ${it.name}. Deja ${topePcs(it, u) === 1 ? 'solo una' : `hasta ${topePcs(it, u)}`}.`; }
   const short = c.lines.find(l => item(l.itemId).type !== 'espacio' && l.qty > freeCount(item(l.itemId), c.from, c.to));
   const primero = errors.dates || Object.values(errors.esp)[0] || (short && `No quedan suficientes de ${item(short.itemId).name} para tus fechas.`);
@@ -502,7 +507,7 @@ function diaRango(d) {
   const t = +d, hoy = medianoche(Date.now()), lab = soloLab(), fin = new Date(`${finSemestre()}T00:00`).getTime();
   const retiroOk = t >= hoy && habil(d) && conHora(t, '17:20') >= Date.now() + 2 * 36e5 && t <= Date.now() + 30 * 864e5 && t <= fin;
   const devOk = RG.paso === 'devolucion' && t >= RG.a && t <= fin && (lab || habil(d));
-  if (!retiroOk && !devOk) return { ok: false, txt: t < hoy ? 'ya pasó' : !habil(d) ? 'la bodega no atiende' : t > fin ? 'después del fin del semestre' : 'fuera de plazo' };
+  if (!retiroOk && !devOk) return { ok: false, txt: t < hoy ? 'ya pasó' : feriado(d) ? `feriado: ${feriado(d)}` : !habil(d) ? 'la bodega no atiende' : t > fin ? 'después del fin del semestre' : 'fuera de plazo' };
   const lines = S.cart.lines; if (!lines.length) return { ok: true, txt: 'se puede elegir' };
   const f = conHora(t, '08:30'), h = conHora(t, '17:20');
   const falta = lines.some(l => { const it = item(l.itemId);
@@ -635,6 +640,9 @@ function alCambiarRuta() {
 }
 addEventListener('hashchange', alCambiarRuta);
 document.addEventListener('change', e => { if (e.target.matches('[data-cat-libres]')) { Rt.poner({ libres: e.target.checked ? 1 : '', n: '' }); const dl = $('#filtros-panel'); if (dl?.open) BA.cerrar(dl); } });
+// Desde la confirmación, la pestaña del catálogo o «Volver» vuelven al catálogo (la dirección no cambia: se quita la confirmación)
+document.addEventListener('click', e => { const a = e.target.closest('a[href], .volver'); if (!sent || !a) return;
+  if (a.classList.contains('volver') || a.getAttribute('href') === location.hash) { e.preventDefault(); sent = null; update('big'); } }, true);
 document.addEventListener('click', e => { if (e.target.closest('[data-cerrar-filtros]')) { const dl = $('#filtros-panel'); if (dl?.open) BA.cerrar(dl); } });
 function loginView() {
   // Sin fotos de stock: los dibujos de lo que se presta, en blanco sobre negro, con el bloque rojo de la frase
@@ -688,6 +696,13 @@ async function iniciar(c) {
 // cambiar una cantidad) solo redibuja. No se usa la captura de la página entera: en las tablas grandes era lo que trababa.
 let entrando = false, entrandoResaltado = '';
 function update(kind = 'small') { entrando = kind === 'big'; render(); }
+// Las pestañas que no caben se desplazan de lado: la actual se ve siempre, y un degradado dice hacia dónde hay más
+function ajustarPestanas() {
+  const t = $('.pnav .tabs'); if (!t) return;
+  const marca = () => { t.classList.toggle('mas-der', t.scrollLeft + t.clientWidth < t.scrollWidth - 4); t.classList.toggle('mas-izq', t.scrollLeft > 4); };
+  const act = t.querySelector('[aria-current="page"]'); if (act && t.scrollWidth > t.clientWidth) t.scrollLeft = Math.max(0, act.offsetLeft - 16);
+  if (!t.dataset.vigila) { t.dataset.vigila = 1; t.addEventListener('scroll', marca, { passive: true }); addEventListener('resize', marca); } marca();
+}
 let agendaVista = '';
 // La barra de páginas nunca se parte ni se sale: si no cabe, cede en orden lo menos usado (cambiar de cuenta, quién
 // soy, el texto de la búsqueda). Todo eso sigue en el menú ☰ y en Mi perfil.
@@ -750,7 +765,9 @@ function volverBoton() {
 }
 function render() {
   const root = $('#portal'); if (!root) return;
-  const focus = document.activeElement && document.activeElement.name ? { n: document.activeElement.name, s: document.activeElement.selectionStart } : null;
+  // El foco sobrevive al redibujo: el mismo campo (por su nombre) o el mismo botón (por su acción y su artículo); si ese
+  // botón ya no está (Añadir se vuelve un contador, × quita la línea), el primer control del mismo artículo
+  const ae = document.activeElement, focus = ae && ae !== document.body ? { n: ae.name, s: ae.selectionStart, act: ae.dataset?.act || ae.dataset?.adm, id: ae.dataset?.id, item: ae.dataset?.item } : null;
   if (!S.view) { root.innerHTML = loginView(); document.body.classList.remove('adm'); animarEntrada(root); return; }
   const blocked = S.view !== 'bodega' && me().state !== 'activo', adm = S.view === 'bodega';
   const body = S.page === 'perfil' ? perfilView() : adm ? adminView() : S.page === 'mis' ? myView() : S.page === 'reserva' ? PG.reservaView(Rt.R.id) : S.page === 'avisos' ? GE.avisosView(true) : studentView();
@@ -769,7 +786,12 @@ function render() {
   ajustarNav(); ajustarCalendario(); ajustarCarrito(); animarEntrada(root);
   const res = root.querySelector('.ev.resaltado'); if (res && entrandoResaltado !== location.hash) { entrandoResaltado = location.hash; requestAnimationFrame(() => res.scrollIntoView({ block: 'center' })); }
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
-  if (focus) { const el = root.querySelector(`[name="${focus.n}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
+  if (focus && !root.contains(document.activeElement)) {
+    const q = s => { try { return root.querySelector(s); } catch { return null; } }, id = focus.id || focus.item;
+    const el = (focus.n && q(`[name="${focus.n}"]`)) || (focus.act && id && q(`[data-act="${focus.act}"][data-id="${id}"]:not(:disabled), [data-adm="${focus.act}"][data-id="${id}"]:not(:disabled)`))
+      || (id && (q(`[data-act][data-id="${id}"]:not(:disabled)`) || q(`[data-item="${id}"]:is(button, input):not(:disabled)`) || q(`[data-id="${id}"]:is(button, a, input, select):not(:disabled)`))) || (focus.act === 'rm' && q('.cart [data-act]:not(:disabled)'));
+    if (el) { el.focus({ preventScroll: true }); if (focus.n) try { el.setSelectionRange(focus.s, focus.s); } catch {} } }
+  ajustarPestanas();
   // La agenda abre en lo que importa: la hora actual o, si no cae en el horario, la primera reserva. Solo al llegar a la
   // vista (no en cada redibujo), para no quitarle a nadie el lugar donde estaba mirando.
   const sc = root.querySelector('.ag-scroll:not(.cv-fit), .cv-scroll'), obj = sc && (sc.querySelector('.ag-row.now .ev, .ag-row.now') || sc.querySelector('.ev'));
@@ -940,11 +962,23 @@ const q = new URLSearchParams(location.search).get('cuenta');
 if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
 // Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
-A.init({ foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
+A.init({ errorFechas, soloProf, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
   update, save, nube, $, HOLDING, STATES, me, spaceTaken, pcsTaken });
-const CX = { A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
+const CX = { errorFechas, soloProf, A, EV, save, asignar: assign, prefijo: B.prefix, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, CAT, esc, user, item, hm, day, dayLong, when, ago, tag, stars, photo, usable, freeCount, spaceTaken, pcsTaken, wa, HOLDING, STATES, me, receipt, toast, update, render,
   rejecting: () => rejecting, scanning: () => scanning, errors: () => errors, aprobarLote, qrAprobar, serieDe: (code, r) => N?.series?.get(code) || r.lines.map(l => item(l.itemId).units?.find(u => u.code === code)?.serial).find(Boolean) };
 P.init(CX); PG.init(CX); GE.init(CX); T.init(CX); EV.init(CX); G.init(CX); RP.init(CX);
+// Las reglas del reloj (18, 23 y 25, reloj.js) también corren en la demostración, como en el servidor: al abrir y cada
+// minuto. Lo que vence mientras miras se ve vencer, con su correo y el bloqueo de la cuenta.
+function relojDemo() {
+  if (N || !S.res) return 0; const hechos = transiciones(S.res, Date.now());
+  for (const t of hechos) { const r = S.res.find(x => x.id === t.id), u = user(r.userId);
+    r.state = t.a; r.history = [...(r.history || []), { t: Date.now(), text: t.texto }];
+    if (t.incidencia) u.incidents = [...(u.incidents || []), { d: 0, type: t.incidencia.type, text: `${t.incidencia.nombre} (${r.code})` }];
+    if (t.bloquea && u.state === 'activo') Object.assign(u, { state: 'bloqueado', estadoPor: 'Bloqueo automático de la bodega', estadoCuando: Date.now(), estadoMotivo: `Su devolución ${r.code} venció: se desbloquea al devolver.` });
+    if (t.a === 'vencida') A.avisos.vencida(r); }
+  if (hechos.length) save(); return hechos.length;
+}
+relojDemo(); setInterval(() => { if (relojDemo() && S.view) update(); }, 60e3);
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));
