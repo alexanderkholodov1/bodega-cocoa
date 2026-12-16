@@ -24,3 +24,12 @@
   de esas fechas en «Reservas».
 - `#/reportes?periodo=propio&de=2026-12-10&a=2026-12-01`: el encabezado dice «Del 1/12/2026 al 10/12/2026».
 - «PDF» de «Qué más salió» descarga `reporte-cosas-<periodo>.pdf`.
+
+## Revisión del autor del 16 de diciembre
+
+- **El periodo se elige con botones a la vista**, nunca con una lista desplegable: los tres últimos periodos de la
+  USFQ, los últimos 7 y 30 días, todo el tiempo y «Elegir fechas» (desde y hasta).
+- **Reporte completo del periodo:** «Descargar en Excel» (una hoja de resumen con las cifras y una hoja por tabla) y
+  «Descargar en PDF» (el resumen y cada tabla desde una hoja nueva). `xlsxLibro` y `pdfLibro` en `js/exportar.js`.
+  Cada tabla se sigue descargando sola en Excel, CSV o PDF.
+- En el teléfono cada tabla se recorre a lo ancho dentro de su recuadro; los nombres no se parten letra por letra.

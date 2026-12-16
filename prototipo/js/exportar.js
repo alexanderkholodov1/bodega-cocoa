@@ -39,24 +39,28 @@ export function zip(archivos) { // [{ nombre, datos: Uint8Array }]: sin compresi
 }
 const xml = s => txt(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const colLetra = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
-export function xlsx(cols, filas, hoja = 'Datos') {
-  const nombre = xml(txt(hoja).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31) || 'Datos');
-  const anchos = cols.map((c, i) => Math.max(8, Math.min(60, Math.max(txt(c).length, ...filas.slice(0, 500).map(r => txt(r[i]).length)) + 2)));
+export function xlsx(cols, filas, hoja = 'Datos') { return xlsxLibro([{ hoja, cols, filas }]); }
+// Un libro con varias hojas: [{ hoja, cols, filas }] (el reporte completo de un periodo)
+export function xlsxLibro(hojas) {
+  const usados = new Set();
+  const nombreDe = h => { let n = txt(h).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim() || 'Datos', k = 2; while (usados.has(n.toLowerCase())) n = `${n.slice(0, 28)} ${k++}`; usados.add(n.toLowerCase()); return xml(n); };
   const cel = (v, i, j, estilo) => { const ref = colLetra(j) + (i + 1);
     if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${estilo ? ` s="${estilo}"` : ''}><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"${estilo ? ` s="${estilo}"` : ''}><is><t xml:space="preserve">${xml(v)}</t></is></c>`; };
-  const filasXml = [cols, ...filas].map((r, i) => `<row r="${i + 1}">${r.map((v, j) => cel(v, i, j, i === 0 ? 1 : 0)).join('')}</row>`).join('');
-  const ult = colLetra(Math.max(0, cols.length - 1)) + (filas.length + 1);
-  const hojaXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${ult}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${filasXml}</sheetData><autoFilter ref="A1:${ult}"/></worksheet>`;
-  const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-  const e = s => enc.encode(s);
+  const hojaXml = ({ cols, filas }) => {
+    const anchos = cols.map((c, i) => Math.max(8, Math.min(60, Math.max(txt(c).length, ...filas.slice(0, 500).map(r => txt(r[i]).length)) + 2)));
+    const filasXml = [cols, ...filas].map((r, i) => `<row r="${i + 1}">${r.map((v, j) => cel(v, i, j, i === 0 ? 1 : 0)).join('')}</row>`).join('');
+    const ult = colLetra(Math.max(0, cols.length - 1)) + (filas.length + 1);
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${ult}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${filasXml}</sheetData><autoFilter ref="A1:${ult}"/></worksheet>`; };
+  const estilos = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FFFFFFFF\"/><name val=\"Calibri\"/></font></fonts><fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF000000\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\"/></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
+  const e = s => enc.encode(s), nombres = hojas.map(h => nombreDe(h.hoja)), n = hojas.length;
   return zip([
-    { nombre: '[Content_Types].xml', datos: e('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>') },
+    { nombre: '[Content_Types].xml', datos: e(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`) },
     { nombre: '_rels/.rels', datos: e('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
-    { nombre: 'xl/workbook.xml', datos: e(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${nombre}" sheetId="1" r:id="rId1"/></sheets></workbook>`) },
-    { nombre: 'xl/_rels/workbook.xml.rels', datos: e('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') },
+    { nombre: 'xl/workbook.xml', datos: e(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nombres.map((nm, i) => `<sheet name="${nm}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`) },
+    { nombre: 'xl/_rels/workbook.xml.rels', datos: e(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`) },
     { nombre: 'xl/styles.xml', datos: e(estilos) },
-    { nombre: 'xl/worksheets/sheet1.xml', datos: e(hojaXml) },
+    ...hojas.map((h, i) => ({ nombre: `xl/worksheets/sheet${i + 1}.xml`, datos: e(hojaXml(h)) })),
   ]);
 }
 
@@ -108,7 +112,14 @@ export function pdfDoc({ ancho: W = 297, alto: H = 210, titulo = '' } = {}) {
 
 // Una tabla en PDF: horizontal, con el encabezado repetido en cada hoja y el pie con la fecha y la página
 export function pdfTabla(cols, filas, { titulo = 'Bodega COCOA', subtitulo = '', pie = '' } = {}) {
-  const d = pdfDoc({ titulo }), W = d.W, H = d.H, mx = 10, top = 28, fila = 6.4, util = W - mx * 2;
+  const d = pdfDoc({ titulo }); dibujarTabla(d, cols, filas, { titulo, subtitulo, pie }); return d.blob();
+}
+// Varias tablas en un solo PDF, cada una desde una hoja nueva: [{ titulo, cols, filas }] (el reporte completo)
+export function pdfLibro(secciones, { titulo = 'Bodega COCOA', subtitulo = '' } = {}) {
+  const d = pdfDoc({ titulo }); for (const s of secciones) dibujarTabla(d, s.cols, s.filas, { titulo: s.titulo, subtitulo, vacio: s.vacio }); return d.blob();
+}
+function dibujarTabla(d, cols, filas, { titulo = 'Bodega COCOA', subtitulo = '', pie = '', vacio = 'Sin datos.' } = {}) {
+  const W = d.W, H = d.H, mx = 10, top = 28, fila = 6.4, util = W - mx * 2;
   const lens = cols.map((c, i) => Math.max(ancho(c, 8, true), ...filas.slice(0, 300).map(r => ancho(cortar(r[i], 90 * 72 / 25.4, 8), 8)))) , tot = lens.reduce((a, b) => a + b, 0);
   const min = 14, w = lens.map(l => Math.max(min, l / tot * util)), esc = util / w.reduce((a, b) => a + b, 0), ws = w.map(v => v * esc);
   const porHoja = Math.floor((H - top - 14) / fila) - 1, hojas = Math.max(1, Math.ceil(filas.length / porHoja));
@@ -119,13 +130,13 @@ export function pdfTabla(cols, filas, { titulo = 'Bodega COCOA', subtitulo = '',
     p.texto(W - mx, 14, 'USFQ · Bodega COCOA', { size: 9, neg: true, alinear: 'r' });
     let y = top; p.caja(mx, y - 4.6, util, fila, { relleno: '#000000' }); let x = mx;
     cols.forEach((c, i) => { p.texto(x + 1.5, y, c, { size: 8, neg: true, color: '#FFFFFF', max: ws[i] - 3 }); x += ws[i]; });
+    if (!filas.length) p.texto(mx + 1.5, y + fila, vacio, { size: 8, color: '#4F555B' });
     filas.slice(h * porHoja, (h + 1) * porHoja).forEach((r, k) => { y += fila; if (k % 2) p.caja(mx, y - 4.6, util, fila, { relleno: '#F0F0F0' }); x = mx;
       r.forEach((v, i) => { const num = typeof v === 'number'; p.texto(num ? x + ws[i] - 1.5 : x + 1.5, y, txt(v), { size: 8, max: ws[i] - 3, alinear: num ? 'r' : 'l' }); x += ws[i]; }); });
     p.linea(mx, H - 10, W - mx, H - 10, { color: '#A9ADB1' });
     p.texto(mx, H - 6, pie || `Exportado el ${fechaArchivo()} · ${filas.length} ${filas.length === 1 ? 'fila' : 'filas'}`, { size: 7.5, color: '#4F555B' });
     p.texto(W - mx, H - 6, `Hoja ${h + 1} de ${hojas}`, { size: 7.5, color: '#4F555B', alinear: 'r' });
   }
-  return d.blob();
 }
 
 // ---------- calendario (.ics) ----------

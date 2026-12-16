@@ -56,3 +56,9 @@ computadoras) y `maxPcsEstudiante` (cuántas elige un estudiante; 1 si falta). E
   computadoras y «Todo el espacio».
 - Retiro dentro de una hora: aparece el error 1 y no se envía.
 - Mateo Salazar (bloqueado) ve el aviso y no puede enviar.
+
+## Revisión del autor del 16 de diciembre
+
+- El **QR del comprobante** (con el candado de lo que viene) sale en la página de la reserva del estudiante mientras
+  está por aprobar y también aprobada («Para retirar»), y al enviarla. Es grande (220 px), centrado en su recuadro y con
+  su texto debajo. En la confirmación, retiro y devolución van en una fila y «Qué» debajo, a todo el ancho.

@@ -55,3 +55,16 @@ Recorrida con Playwright en Chromium, Firefox y WebKit, a 1463×746 y 390×844 (
 - Con `?catalogo=demo`: Meta Quest 2 tiene 17 unidades, una en mantenimiento (QST-09) y una dañada (QST-14), y nunca
   muestra más de 15 libres; buscar «zoom» deja solo la Grabadora Zoom H6; con la cuenta de estudiante, el Estudio de
   TV y la Sala de sonido no tienen botón de añadir, y con la de profesor, sí.
+
+## Revisión del autor del 16 de diciembre
+
+- **Espacios «Solo profesores»:** el estudiante no los ve (ni en la lista, ni en la cifra de la pestaña Espacios, ni en «Buscar en todo») y su
+  filtro «Quién lo reserva» desaparece; el profesor los sigue viendo con su etiqueta.
+- **Las computadoras se eligen en la tarjeta del espacio:** «Elegir mi computadora» lo añade a la reserva y abre en la
+  misma tarjeta la grilla de computadoras, libres y ocupadas en tus fechas (`elegirPcs` en `js/app.js`). «Mi reserva»
+  muestra solo las elegidas, o «Falta elegir la computadora», con un enlace que lleva a la tarjeta.
+- **«Mi reserva» se queda quieta** al recorrer el catálogo: mide lo que queda de pantalla; el título y las fechas
+  arriba, la lista en medio (se recorre dentro si es larga) y «Enviar reserva» siempre abajo (`css/reserva.css`).
+  Cada línea es compacta: − / + con cuántas quedan libres en la misma fila. En el teléfono no cambia.
+- **Verificación:** con diez artículos y el laboratorio, a 1463 × 746, «Enviar reserva» no se mueve al bajar por el
+  catálogo; como estudiante, Espacios muestra 2 espacios y el profesor 5.

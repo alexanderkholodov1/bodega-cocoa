@@ -29,3 +29,9 @@
 
 - Camila Ortega empieza con una reserva en curso, una devuelta y una rechazada con su motivo.
 - Enviar una reserva y cancelarla desde aquí la deja en *cancelada* y la disponibilidad del catálogo vuelve a subir.
+
+## Revisión del autor del 16 de diciembre
+
+- Al entrar se ven las **activas y pendientes** (por aprobar, aprobadas, en curso y vencidas). «Historial» y «Todas»,
+  con su cifra, están a un toque (`?ver=historial`, `?ver=todas`); las cifras de arriba siguen filtrando por estado.
+- En el menú, «Mis reservas» lleva solo la cifra de las activas; «activas» se lee en voz y en el título.

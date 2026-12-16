@@ -107,7 +107,7 @@ export function reservasView() {
       { t: 'Calendario (.ics)', s: 'retiros y devoluciones para Outlook o Google', fn: rs => { const n = `reservas-${E.fechaArchivo()}.ics`; E.bajar(n, E.ics(eventosDe(rs.filter(quedan)), 'Bodega COCOA · reservas')); X.toast(`Descargado: ${n}.`); } }],
   };
   const n = (e) => res.filter(r => e.includes(r.state)).length;
-  const kp = `<div class="mini-kpis">${mk('Reservas en total', res.length, href('reservas'))}${mk('Por aprobar', n(['revision']), href('reservas', null, { estado: 'revision' }))}${mk('Para retirar', n(['aprobada']), href('reservas', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso']), href('reservas', null, { estado: 'curso' }))}${mk('Vencidas', n(['vencida']), href('reservas', null, { estado: 'vencida' }), n(['vencida']) ? 'alert' : '')}${mk('Cerradas', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), href('reservas', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
+  const kp = `<div class="mini-kpis">${mk('Reservas en total', res.length, href('reservas'))}${mk('Por aprobar', n(['revision']), href('reservas', null, { estado: 'revision' }), n(['revision']) ? 'urge' : '')}${mk('Para retirar', n(['aprobada']), href('reservas', null, { estado: 'aprobada' }))}${mk('En curso', n(['curso']), href('reservas', null, { estado: 'curso' }))}${mk('Vencidas', n(['vencida']), href('reservas', null, { estado: 'vencida' }), n(['vencida']) ? 'alert' : '')}${mk('Cerradas', n(['devuelta', 'rechazada', 'cancelada', 'noretiro']), href('reservas', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
   return cabeza('Reservas', 'Todo lo que se pidió, se aprobó y se devolvió. Filtra, ordena y exporta lo que estás viendo.', `<button class="btn" data-nueva-reserva>Nueva reserva</button><a class="btn-3" href="${href('calendario')}">Ver en el calendario</a>`) + `<div class="dt-main">${kp}${tabla(d)}</div>`;
 }
 // Las acciones de una reserva a un clic, según su estado. La usan el panel y la lista.
@@ -161,7 +161,7 @@ export function reservaView(id) {
   return `<nav class="crumbs">${migas}</nav><header class="big pg"><h1>Reserva <span class="mono">${r.code}</span></h1>${tag(r.state)}${r.modified ? '<span class="pill pend">Modificada por la bodega</span>' : ''}<p>${admin ? `<a href="${href('cuenta', u.id)}">${esc(u.name)}</a> · ` : ''}${lineasTxt(r).length} ${lineasTxt(r).length === 1 ? 'artículo' : 'artículos'}</p></header>
     ${aviso}${rechazo}<div class="dt"><div class="dt-main"><section class="dc"><header><h2>Qué se presta</h2></header><div class="dc-b">${lineas}</div></section>${A.editing(r.id) ? `<section class="dc"><div class="dc-b">${A.editView(r)}</div></section>` : ''}${entrega}
       <section class="dc"><header><h2>Cuándo</h2></header><div class="dc-b">${cuando}</div></section></div>
-    <aside class="dt-side">${!admin && r.state === 'revision' ? X.qrAprobar(r) : ''}${acts}${persona}${motivo}${hist}${admin ? '' : contactoBodega(r)}</aside></div>`;
+    <aside class="dt-side">${!admin && ['revision', 'aprobada'].includes(r.state) ? X.qrAprobar(r) : ''}${acts}${persona}${motivo}${hist}${admin ? '' : contactoBodega(r)}</aside></div>`;
 }
 
 // ---------- calendario ----------
@@ -232,7 +232,7 @@ function pintar(q) {
   const { S, esc, user, item, STATES } = X, admin = S().view === 'bodega', t = quitaAcentos(q).split(/\s+/).filter(Boolean), pasa = s => t.every(x => quitaAcentos(s).includes(x));
   const grupos = [];
   // Las cosas para estudiantes y profesores: lo que se presta, abre su ficha
-  if (!admin) { const vis = S().items.filter(i => !i.hidden && t.length), porNombre = vis.filter(i => pasa(`${i.name} ${i.area} ${i.brand || ''}`));
+  if (!admin) { const vis = S().items.filter(i => !i.hidden && t.length && !X.soloProf(i)), porNombre = vis.filter(i => pasa(`${i.name} ${i.area} ${i.brand || ''}`));
     const ar = [...porNombre, ...vis.filter(i => !porNombre.includes(i) && pasa(i.desc || ''))].slice(0, 8);
     if (ar.length) grupos.push(['Para reservar', ar.map(i => ({ h: '#', d: `data-adm="ficha" data-id="${esc(i.id)}"`, a: i.name, b: i.type === 'espacio' ? 'Espacio' : i.area, c: '' }))]); }
   const paginas = (admin ? [['Panel del día', 'panel'], ['Reservas', 'reservas'], ['Calendario', 'calendario'], ['Inventario', 'inventario'], ['Etiquetas QR', 'inventario', { etiquetas: 1 }], ['Unidades', 'unidades'], ['Cuentas', 'cuentas'], ['Reportes', 'reportes'], ['Avisos', 'avisos'], ['Mi perfil', 'perfil']]
@@ -282,7 +282,12 @@ export function misReservasView() {
       ${foco.state === 'revision' ? X.qrAprobar(foco) : `<div class="foco-n"><b class="fig">${foco.state === 'vencida' ? lapso(Date.now() - foco.to) : foco.state === 'curso' ? (foco.to > Date.now() ? lapso(foco.to - Date.now()) : 'Ya') : lapso(foco.from - Date.now())}</b><span>${foco.state === 'vencida' ? 'de retraso' : foco.state === 'curso' ? (foco.to > Date.now() ? 'para devolver' : 'es hora de devolver') : 'para retirar'}</span></div>`}
       <div class="acts"><a class="btn" href="${href('reserva', foco.id)}">Ver la reserva</a>${['aprobada', 'curso'].includes(foco.state) ? `<button class="btn-3" data-act="receipt" data-id="${foco.id}">Ver comprobante</button>` : ''}</div></div></section>`;
   const kp = `<div class="mini-kpis">${mk('Por aprobar', cuenta(['revision']), href('mis', null, { estado: 'revision' }))}${mk('Por retirar', cuenta(['aprobada']), href('mis', null, { estado: 'aprobada' }))}${mk('En curso', cuenta(['curso']), href('mis', null, { estado: 'curso' }))}${mk('Vencidas', cuenta(['vencida']), href('mis', null, { estado: 'vencida' }), cuenta(['vencida']) ? 'alert' : '')}${mk('Historial', cuenta(['devuelta', 'rechazada', 'cancelada', 'noretiro']), href('mis', null, { estado: 'devuelta,rechazada,cancelada,noretiro' }))}</div>`;
-  const d = { id: 'mis', titulo: 'Mis reservas', archivo: 'mis-reservas', filas: mine, clave: r => r.id, href: r => href('reserva', r.id), tam: 10, orden: porImportancia, placeholder: 'Buscar en mis reservas', vacio: 'Nada con esos filtros.',
+  // Al entrar se ven las activas y pendientes; el historial y todas, con su botón (revisión del autor del 16 de diciembre)
+  const ACTIVAS = ['revision', 'aprobada', 'curso', 'vencida'], HIST = ['devuelta', 'rechazada', 'cancelada', 'noretiro'];
+  const ver = R.q.get('estado') ? 'todas' : ['historial', 'todas'].includes(R.q.get('ver')) ? R.q.get('ver') : 'activas';
+  const filasVer = ver === 'activas' ? mine.filter(r => ACTIVAS.includes(r.state)) : ver === 'historial' ? mine.filter(r => HIST.includes(r.state)) : mine;
+  const verSeg = `<div class="mis-ver"><span class="seg2" role="group" aria-label="Qué reservas ver">${[['activas', 'Activas y pendientes', cuenta(ACTIVAS)], ['historial', 'Historial', cuenta(HIST)], ['todas', 'Todas', mine.length]].map(([k, t, c]) => `<a href="${href('mis', null, k === 'activas' ? {} : { ver: k })}" ${ver === k ? 'aria-current="true"' : ''}>${t} <small>${c}</small></a>`).join('')}</span></div>`;
+  const d = { id: 'mis', titulo: 'Mis reservas', archivo: 'mis-reservas', filas: filasVer, clave: r => r.id, href: r => href('reserva', r.id), tam: 10, orden: porImportancia, placeholder: 'Buscar en mis reservas', vacio: ver === 'activas' ? 'No tienes reservas activas ni pendientes. Mira el historial, o reserva en el catálogo.' : 'Nada con esos filtros.',
     buscar: r => `${r.code} ${lineasLargo(r).join(' ')} ${r.motivo}`,
     cols: [{ k: 'codigo', t: 'Reserva', fija: true, v: r => `<a class="mono" href="${href('reserva', r.id)}">${r.code}</a>`, s: numCodigo, x: r => r.code }, { k: 'estado', t: 'Estado', v: r => tag(r.state), s: r => ORDEN.indexOf(r.state), x: r => STATES[r.state][0] },
       { k: 'que', t: 'Qué pediste', v: r => esc(lineasTxt(r).join(' · ')), s: r => lineasTxt(r)[0] || '', x: r => lineasLargo(r).join('; ') },
@@ -291,5 +296,5 @@ export function misReservasView() {
     facets: [{ k: 'estado', t: 'Estado', f: r => r.state, opts: () => ORDEN.map(v => ({ v, t: STATES[v][0] })) }],
     acciones: r => { const late = r.from - Date.now() < 36e5; return `${['aprobada', 'curso'].includes(r.state) ? `<button class="btn-3 sm" data-act="receipt" data-id="${r.id}">Comprobante</button>` : ''}${['revision', 'aprobada'].includes(r.state) && !late ? `<button class="btn-2 sm" data-act="cancel" data-id="${r.id}">Cancelar</button>` : ''}`; },
     exportes: [{ t: 'Calendario (.ics)', s: 'mis retiros y devoluciones', fn: rs => { const n = `mis-reservas-${E.fechaArchivo()}.ics`; E.bajar(n, E.ics(eventosDe(rs.filter(r => HOLDING.includes(r.state))), 'Mis reservas · Bodega COCOA')); X.toast(`Descargado: ${n}.`); } }] };
-  return cabeza('Mis reservas', `Hola, ${esc(u.name.split(' ')[0])}. Aquí ves qué sigue y todo lo que has reservado.`, `<a class="btn" href="${href('catalogo')}">Nueva reserva</a>`) + `<div class="dt-main">${hero}${kp}${tabla(d)}${contactoBodega()}</div>`;
+  return cabeza('Mis reservas', `Hola, ${esc(u.name.split(' ')[0])}. Aquí ves qué sigue y todo lo que has reservado.`, `<a class="btn" href="${href('catalogo')}">Nueva reserva</a>`) + `<div class="dt-main">${hero}${kp}${verSeg}${tabla(d)}${contactoBodega()}</div>`;
 }

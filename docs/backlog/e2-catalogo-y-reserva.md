@@ -120,7 +120,7 @@ reservar lo que de verdad hay y no una lista de ejemplo.
 | 2 | algo que impide enviar | pulso «Enviar reserva» | veo el error junto a su campo y, resumido, junto al botón: nunca un envío que no hace nada |
 | 3 | un artículo en «Mi reserva» | pulso + | sube la cantidad; al llegar a lo libre el + se desactiva y dice cuántas hay |
 | 4 | un artículo con cantidad 1 en «Mi reserva» | pulso − | sale de mi reserva y el aviso ofrece «Deshacer», que lo devuelve |
-| 5 | una reserva con varios artículos y el laboratorio, a 1463 × 746 o a 390 × 844 | recorro el catálogo | «Enviar reserva» sigue a la vista, sin cajas con su propia barra |
+| 5 | una reserva con varios artículos y el laboratorio, a 1463 × 746 o a 390 × 844 | recorro el catálogo | «Enviar reserva» sigue a la vista; a 1463 × 746 «Mi reserva» se queda quieta y su lista se recorre por dentro (revisión del autor del 16 de diciembre) |
 | 6 | el catálogo abierto | pulso «Retiro y devolución» y toco dos días | quedan marcados como retiro y devolución, con los días entre ambos, y elijo las horas de 08:30 a 17:20 cada 10 minutos |
 | 7 | el calendario de rango y algo en mi reserva | miro un día en que algo no está libre | lo marca y lo dice; un sábado o un día pasado no se puede elegir y dice por qué |
 | 8 | el calendario de rango | uso las flechas, Inicio, Fin, RePág y AvPág, y Enter | elijo las fechas sin el mouse |

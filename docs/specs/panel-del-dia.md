@@ -62,3 +62,10 @@ reparte en dos y en el celular, en una). Se lee de izquierda a derecha: el día,
 - Entrar como Administrador: a los 7 segundos aparece una solicitud nueva arriba, resaltada.
 - Con dos pestañas (estudiante y administrador), enviar una reserva en la primera la hace aparecer en la segunda.
 - «Registrar devolución» en la vencida de Mateo Salazar lo desbloquea: ya puede enviar reservas como estudiante.
+
+## Revisión del autor del 16 de diciembre
+
+- Entre 861 y 1280 px de ancho (una laptop con la pantalla al 125 %) la **agenda va a todo el ancho**, alineada con
+  «Trabajo de la bodega»; antes quedaba sola en la mitad izquierda.
+- En el menú, «Reservas» lleva solo la cifra de las que esperan aprobación; dentro de Reservas, la cifra «Por aprobar»
+  se pinta de rojo cuando hay alguna.

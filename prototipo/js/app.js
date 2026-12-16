@@ -323,21 +323,23 @@ function libreEnFechas(it) {
 }
 function catalogoDatos() {
   const f = filtrosCat(), t = sinTildes(f.texto).trim();
-  const enVista = S.items.filter(i => !i.hidden && (f.vista === 'espacios' ? i.type === 'espacio' : i.type !== 'espacio'));
+  const enVista = S.items.filter(i => !i.hidden && !soloProf(i) && (f.vista === 'espacios' ? i.type === 'espacio' : i.type !== 'espacio'));
   const porTexto = enVista.filter(i => !t || t.split(/\s+/).every(p => sinTildes(`${i.name} ${i.area} ${i.brand || ''} ${(i.units || []).map(u => u.code).join(' ')}`).includes(p)));
   const base = f.libres ? porTexto.filter(libreEnFechas) : porTexto;
   // Primero lo que tiene foto: se reconoce de un vistazo; el resto sigue en su orden (sort es estable)
   const lista = base.filter(i => f.vista === 'espacios' ? (!f.quien || (i.who === 'profesores' ? 'profesores' : 'todos') === f.quien) : (!f.cat || i.cat === f.cat)).sort((a, b) => !a.src - !b.src);
   const cuenta = new Map(); for (const i of base) { const k = f.vista === 'espacios' ? (i.who === 'profesores' ? 'profesores' : 'todos') : i.cat; cuenta.set(k, (cuenta.get(k) || 0) + 1); }
   const nLibres = (f.vista === 'espacios' ? porTexto : porTexto.filter(i => !f.cat || i.cat === f.cat)).filter(libreEnFechas).length;
-  return { f, enVista, base, lista, cuenta, nLibres, totales: { equipos: S.items.filter(i => !i.hidden && i.type !== 'espacio').length, espacios: S.items.filter(i => !i.hidden && i.type === 'espacio').length } };
+  return { f, enVista, base, lista, cuenta, nLibres, totales: { equipos: S.items.filter(i => !i.hidden && i.type !== 'espacio').length, espacios: S.items.filter(i => !i.hidden && !soloProf(i) && i.type === 'espacio').length } };
 }
 function filtrosView(d) {
   const { f, base, cuenta } = d;
   const opciones = f.vista === 'espacios'
-    ? [{ id: '', name: 'Todos', n: base.length, k: 'quien' }, ...Object.entries(QUIEN).map(([id, name]) => ({ id, name, n: cuenta.get(id) || 0, k: 'quien' }))]
+    ? [{ id: '', name: 'Todos', n: base.length, k: 'quien' }, ...Object.entries(QUIEN).filter(([id]) => me().role === 'profesor' || id !== 'profesores').map(([id, name]) => ({ id, name, n: cuenta.get(id) || 0, k: 'quien' }))]
     : [{ id: '', name: 'Todas', n: base.length, k: 'cat' }, ...CAT.categorias.filter(k => k.id !== 'espacios').map(k => ({ id: k.id, name: k.name, n: cuenta.get(k.id) || 0, k: 'cat' }))];
   const actual = f.vista === 'espacios' ? f.quien : f.cat;
+  // el estudiante solo ve los espacios que puede reservar: «Quién lo reserva» no le dice nada
+  if (f.vista === 'espacios' && me().role !== 'profesor') return `<label class="f-ck"><input type="checkbox" data-cat-libres ${f.libres ? 'checked' : ''}><span>Solo lo libre en tus fechas</span><b>${d.nLibres.toLocaleString('es-EC')}</b></label>`;
   return `<h2>${f.vista === 'espacios' ? 'Quién lo reserva' : 'Categorías'}</h2>
     <ul class="f-lista">${opciones.map(o => `<li><a href="${hrefCat({ [o.k]: o.id })}" ${o.id === actual ? 'aria-current="true"' : ''} class="${o.n ? '' : 'cero'}" data-cerrar-filtros>${esc(o.name)}<span>${o.n.toLocaleString('es-EC')}</span></a></li>`).join('')}</ul>
     <label class="f-ck"><input type="checkbox" data-cat-libres ${f.libres ? 'checked' : ''}><span>Solo lo libre en tus fechas</span><b>${d.nLibres.toLocaleString('es-EC')}</b></label>`;
@@ -361,13 +363,13 @@ function studentView() {
       const taken = !it.pcs && spaceTaken(it, c.from, c.to);
       const pcsT = it.pcs ? pcsTaken(it, c.from, c.to) : null;
       const freePcs = it.pcs ? it.pcs.length - pcsT.size : 0;
-      return `<article class="card${it.who === 'profesores' ? ' prof' : ''}">${photo(it)}<div class="card-b">${it.who === 'profesores' ? '<span class="solo-prof">Solo profesores</span>' : ''}<h4>${esc(it.name)}</h4>
+      return `<article class="card${it.who === 'profesores' ? ' prof' : ''}${line && it.pcs ? ' eligiendo' : ''}" id="card-${esc(it.id)}">${photo(it)}<div class="card-b">${it.who === 'profesores' ? '<span class="solo-prof">Solo profesores</span>' : ''}<h4>${esc(it.name)}</h4>
         <p class="who">${it.who === 'profesores' ? 'Para clases y producciones' : it.pcs && who.role !== 'profesor' ? esc(topePcsTxt(it)) : 'Estudiantes y profesores'}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
         <p class="avail">${it.pcs ? `${squares(freePcs, it.pcs.length)}<span>${freePcs} de ${it.pcs.length} computadoras libres</span>` : taken ? '<span>Ocupado en ese horario</span>' : '<span>Libre en ese horario</span>'}</p>
         ${prof ? `<p class="hint">Si lo necesitas para una clase, pide a tu profesor que lo reserve.</p>`
-          : line ? `<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
+          : line ? `${it.pcs ? elegirPcs(it, line) : ''}<button class="btn-2" data-act="rm" data-id="${it.id}">Quitar de mi reserva</button>`
           : taken ? `<button class="btn-2" data-act="later">Ver otras fechas</button>`
-          : `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>`}</div></article>`;
+          : `<button class="btn" data-act="add" data-id="${it.id}">${it.pcs ? (topePcs(it) === 1 ? 'Elegir mi computadora' : 'Elegir computadoras') : 'Añadir a mi reserva'}</button>`}</div></article>`;
     }
     const total = usable(it), free = freeCount(it, c.from, c.to);
     return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4><p class="who">${esc(it.area)}${it.type === 'kit' ? ' · kit' : ''}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
@@ -392,7 +394,7 @@ function studentView() {
     <nav class="cat-tabs" aria-label="Qué buscas"><a href="${Rt.href('catalogo')}" ${f.vista === 'equipos' ? 'aria-current="page"' : ''}>Equipos <span>${d.totales.equipos.toLocaleString('es-EC')}</span></a><a href="${Rt.href('catalogo', null, { vista: 'espacios' })}" ${f.vista === 'espacios' ? 'aria-current="page"' : ''}>Espacios <span>${d.totales.espacios}</span></a></nav>
     <div class="cat-cuerpo"><aside class="filtros" aria-label="Filtros del catálogo">${filtrosView(d)}</aside>
     <div class="cat-lista"><div class="cat-barra"><button class="btn-3 sm f-abrir" data-act="filtros" aria-haspopup="dialog">Filtros${nActivos ? ` (${nActivos})` : ''}</button>
-      ${f.vista === 'espacios' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
+      ${f.vista === 'espacios' && me().role === 'profesor' ? '<p class="small source">Los marcados «Solo profesores» los reservan los profesores, para una clase o un proyecto.</p>' : ''}</div>
     ${cards ? `<div class="grid">${cards}</div>${pie}` : vacio}</div></div>${barraEnvio()}</div>
     <aside class="cart" aria-label="Mi reserva">${cartView()}</aside></div>`;
 }
@@ -403,10 +405,20 @@ const topePcs = (it, u = me()) => u.role === 'profesor' ? Infinity : Math.max(1,
 const topePcsTxt = it => { const n = topePcs(it, { role: 'estudiante' }); return n === 1 ? 'Una computadora por estudiante' : `Hasta ${n} computadoras por estudiante`; };
 const soloProf = it => it.who === 'profesores' && me().role !== 'profesor';
 
+// Las computadoras de un espacio, en su tarjeta del catálogo: libres y ocupadas en tus fechas; el estudiante cambia la
+// suya con un toque. «Mi reserva» muestra solo lo elegido.
+function elegirPcs(it, l) {
+  const c = S.cart, taken = pcsTaken(it, c.from, c.to), tope = topePcs(it), libres = it.pcs.filter(p => !taken.has(p)), todas = libres.length && libres.every(p => l.pcs.includes(p)), errE = errors.esp?.[it.id];
+  return `<div class="elige-pc"><p class="small"><b>${tope === Infinity ? 'Elige las computadoras, o todo el espacio' : tope === 1 ? 'Elige la computadora que vas a usar' : `Elige hasta ${tope} computadoras`}</b> · ${libres.length} de ${it.pcs.length} libres</p>
+    <div class="pcs" role="group" aria-label="Computadoras de ${esc(it.name)}">${it.pcs.map(p => `<button class="code" name="pc-${esc(it.id)}-${p}" data-act="pc" data-sp="${it.id}" data-id="${p}" aria-pressed="${l.pcs.includes(p)}" aria-label="Computadora ${p}${taken.has(p) ? ', ocupada' : ''}" ${taken.has(p) ? 'disabled title="Ocupada"' : ''}>${p.slice(3)}</button>`).join('')}</div>
+    ${tope === Infinity && libres.length ? `<div class="grupo"><button class="btn-3 sm" name="pcs-todas-${esc(it.id)}" data-act="pcs-todas" data-sp="${it.id}">${todas ? 'Quitar todas' : 'Todo el espacio'}</button></div>` : ''}
+    <p class="small" aria-live="polite">${l.pcs.length ? `Elegiste ${l.pcs.join(', ')}` : 'Todavía no eliges ninguna.'}</p>${errE ? `<p class="err" role="alert">${esc(errE)}</p>` : ''}</div>`;
+}
+
 // El QR del comprobante: la bodega lo escanea y aprueba la reserva ahí mismo. Llega en la versión completa (candado).
 // Lo usa también paginas.js (Mis reservas y la página de la reserva) por X.qrAprobar.
 const qrAprobar = r => `<figure class="qr-recibo"><div class="candado qr-c"><img class="qr-futuro" src="img/qr-autor.svg" alt="Código QR de la reserva ${esc(r.code)}" width="140" height="140"></div>
-  <figcaption><b>¿Vas en persona?</b><span>Muestra este código en la bodega: lo escanean y aprueban tu reserva ahí mismo.</span><button type="button" class="btn-3 sm" data-completa="Aprobar con el QR del comprobante" data-completa-d="El estudiante muestra este código en la bodega; el administrador lo escanea con su celular y aprueba y entrega la reserva en ese momento.">Cómo se usa</button></figcaption></figure>`;
+  <figcaption>${r.state === 'aprobada' ? '<b>Para retirar</b><span>Muestra este código en la bodega: lo escanean y te entregan tu reserva.</span>' : '<b>¿Vas en persona?</b><span>Muestra este código en la bodega: lo escanean y aprueban tu reserva ahí mismo.</span>'}<button type="button" class="btn-3 sm" data-completa="Aprobar con el QR del comprobante" data-completa-d="El estudiante muestra este código en la bodega; el administrador lo escanea con su celular y aprueba y entrega la reserva en ese momento.">Cómo se usa</button></figcaption></figure>`;
 
 // Quitar de «Mi reserva» (con × o bajando a 0) se deshace desde el aviso: la línea vuelve a su lugar, con su cantidad
 function quitarLinea(l) {
@@ -424,24 +436,20 @@ function cartView() {
   if (!c.lines.length) return `<h3>Mi reserva</h3><p class="empty-s">Todavía no añadiste nada. Elige del catálogo; todo va en una sola reserva.</p>`;
   const lines = c.lines.map(l => { const it = item(l.itemId), errE = errors.esp?.[it.id];
     if (it.type === 'espacio') {
-      const taken = it.pcs ? pcsTaken(it, c.from, c.to) : null, tope = it.pcs ? topePcs(it, u) : 0;
-      const libres = it.pcs ? it.pcs.filter(p => !taken.has(p)) : [], todas = it.pcs && libres.length && libres.every(p => l.pcs.includes(p));
       return `<li class="${errE ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
-        ${soloProf(it) ? '' : it.pcs ? `<p class="small">${tope === Infinity ? 'Elige las computadoras, o todo el espacio:' : tope === 1 ? 'Elige la computadora que vas a usar (una por estudiante):' : `Elige hasta ${tope} computadoras:`}</p>
-          <div class="pcs" role="group" aria-label="Computadoras de ${esc(it.name)}">${it.pcs.map(p => `<button class="code" name="pc-${esc(it.id)}-${p}" data-act="pc" data-sp="${it.id}" data-id="${p}" aria-pressed="${l.pcs.includes(p)}" aria-label="Computadora ${p}${taken.has(p) ? ', ocupada' : ''}" ${taken.has(p) ? 'disabled title="Ocupada"' : ''}>${p.slice(3)}</button>`).join('')}</div>
-          ${tope === Infinity && libres.length ? `<div class="grupo"><button class="btn-3 sm" name="pcs-todas-${esc(it.id)}" data-act="pcs-todas" data-sp="${it.id}">${todas ? 'Quitar todas' : 'Todo el espacio'}</button></div>` : ''}` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}
+        ${soloProf(it) ? '' : it.pcs ? `<p class="small">${l.pcs.length ? `${l.pcs.length === 1 ? 'Computadora' : 'Computadoras'} ${l.pcs.join(', ')}` : 'Falta elegir la computadora'} · <a href="#card-${esc(it.id)}" data-act="ir-pcs" data-id="${esc(it.id)}">${l.pcs.length ? 'Cambiar' : 'Elegir'}</a></p>` : `<p class="small">${hm(c.from)}–${hm(c.to)}</p>`}
         ${errE ? `<p class="err" role="alert">${esc(errE)}</p>` : ''}</li>`; }
     const free = freeCount(it, c.from, c.to), short = l.qty > free;
     return `<li class="${short ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
       <div class="l-q"><span class="stepper sm"><button name="dec-r-${esc(it.id)}" data-act="dec" data-id="${it.id}" aria-label="Uno menos de ${esc(it.name)}">−</button><b aria-label="${l.qty} en tu reserva">${l.qty}</b><button name="inc-r-${esc(it.id)}" data-act="inc" data-id="${it.id}" aria-label="Uno más de ${esc(it.name)}" ${l.qty >= free ? 'disabled' : ''}>+</button></span>
-        <span class="small">${short ? '' : l.qty >= free ? (free === 1 ? 'Es la única libre en tus fechas' : `Son las ${free} libres en tus fechas`) : `de ${free} libres en tus fechas`}</span></div>
+        <span class="small" title="Libres en tus fechas">${short ? '' : l.qty >= free ? (free === 1 ? 'la única libre' : `las ${free} libres`) : `de ${free} libres`}</span></div>
       ${short ? `<p class="err" role="alert">${free ? `Solo quedan ${free} para estas fechas.` : 'Mientras armabas tu reserva, otra persona apartó la última unidad para estas fechas.'} Baja la cantidad, quítala o cambia las fechas; lo demás sigue guardado.</p>` : ''}</li>`;
   }).join('');
-  return `<h3 id="mi-reserva" tabindex="-1">Mi reserva</h3><p class="small">Retiro ${when(c.from)} · devolución ${when(c.to)} <button type="button" class="link" data-act="fechas">Cambiar</button></p><ul class="lines">${lines}</ul>
+  return `<h3 id="mi-reserva" tabindex="-1">Mi reserva <small>${c.lines.length} ${c.lines.length === 1 ? 'artículo' : 'artículos'}</small></h3><p class="small">Retiro ${when(c.from)} · devolución ${when(c.to)} <button type="button" class="link" data-act="fechas">Cambiar</button></p><div class="cart-cuerpo"><ul class="lines">${lines}</ul>
     <label>Motivo <small>opcional</small><input name="motivo" value="${esc(c.motivo)}" placeholder="Para qué la usas: clase, tesis, producción"></label>
-    <label>Nota <small>opcional</small><textarea name="nota" rows="2" placeholder="Quién retira, para qué producción…">${esc(c.nota)}</textarea></label>
+    <label>Nota <small>opcional</small><textarea name="nota" rows="2" placeholder="Quién retira, para qué producción…">${esc(c.nota)}</textarea></label></div>
     <div class="cart-pie">${errors.envio ? `<p class="err" role="alert">${esc(errors.envio)}</p>` : ''}<button class="btn wide" data-act="send" ${busy ? 'disabled' : ''}>${busy ? 'Enviando…' : 'Enviar reserva'}</button>
-    <p class="small">La bodega la revisa. Puedes cancelarla hasta una hora antes del retiro.</p></div>`;
+    <p class="small">La bodega la revisa. Cancelas hasta 1 h antes del retiro.</p></div>`;
 }
 
 // Lo que impide unas fechas (o '' si sirven): lo usan validate() y el calendario de rango
@@ -727,17 +735,6 @@ function ajustarUno(c) {
 }
 addEventListener('resize', () => { clearTimeout(ajustarCalendario.t); ajustarCalendario.t = setTimeout(ajustarCalendario, 80); });
 addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCalendario));
-// «Mi reserva» se queda a la vista mientras se recorre el catálogo. Si es más alta que la pantalla (el laboratorio con
-// sus computadoras y varios artículos), deja de quedarse fija para poder recorrerla entera, y su pie con «Enviar
-// reserva» es el que se queda abajo (reserva.css). Nunca una caja con su propia barra de desplazamiento.
-function ajustarCarrito() {
-  const c = $('.shop > .cart'); if (!c) return;
-  c.classList.remove('alta');
-  const top = parseFloat(getComputedStyle(c).top) || 0;
-  c.classList.toggle('alta', c.offsetHeight > innerHeight - top - 8);
-}
-addEventListener('resize', () => { clearTimeout(ajustarCarrito.t); ajustarCarrito.t = setTimeout(ajustarCarrito, 80); });
-addEventListener('bc-ajustes', () => requestAnimationFrame(ajustarCarrito));
 const PLIEGUES = ['sin-salir', 'sin-quien', 'sin-texto'];
 function ajustarNav() {
   const w = $('.pnav .wrap'); if (!w) return;
@@ -787,7 +784,7 @@ function render() {
   const fechas = root.querySelector('.cat > .when');
   if (migas) top.append(migas); else if (titulo && top.firstElementChild) titulo.prepend(top.firstElementChild); else if (fechas && top.firstElementChild) fechas.prepend(top.firstElementChild);
   if (!top.children.length) top.remove();
-  ajustarNav(); ajustarCalendario(); ajustarCarrito(); animarEntrada(root);
+  ajustarNav(); ajustarCalendario(); animarEntrada(root);
   const res = root.querySelector('.ev.resaltado'); if (res && entrandoResaltado !== location.hash) { entrandoResaltado = location.hash; requestAnimationFrame(() => res.scrollIntoView({ block: 'center' })); }
   if (blocked) root.querySelectorAll('[data-act=send]').forEach(b => { b.disabled = true; });
   if (focus && !root.contains(document.activeElement)) {
@@ -880,6 +877,7 @@ document.addEventListener('click', e => {
     case 'pcs-todas': { const lab = c.lines.find(l => l.itemId === b.dataset.sp), it = item(b.dataset.sp), taken = pcsTaken(it, c.from, c.to);
       const libres = it.pcs.filter(p => !taken.has(p)); lab.pcs = libres.every(p => lab.pcs.includes(p)) ? [] : libres; errors.esp = { ...errors.esp, [it.id]: '' }; delete errors.envio; break; }
     case 'fechas': abrirFechas(); return;
+    case 'ir-pcs': e.preventDefault(); { const k = $(`#card-${CSS.escape(id)}`); if (k) { k.scrollIntoView({ block: 'center', behavior: BA.quieto() ? 'instant' : 'smooth' }); k.querySelector('.pcs button:not([disabled])')?.focus({ preventScroll: true }); } else Rt.ir(Rt.href('catalogo', null, { vista: 'espacios' })); } return;
     case 'ver-reserva': e.preventDefault(); $('#mi-reserva')?.scrollIntoView({ block: 'start', behavior: BA.quieto() ? 'instant' : 'smooth' }); $('#mi-reserva')?.focus({ preventScroll: true }); return;
     case 'later': abrirFechas(); return;
     case 'rival': S.res.push({ id: 'r-rival', code: `${B.prefix}-${S.seq++}`, userId: 'u-val', state: 'revision', created: Date.now(), from: c.from, to: c.to, motivo: 'Entrevista urgente', nota: '',

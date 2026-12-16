@@ -59,9 +59,13 @@ let ultimo = null;
 export function reportesView(cabeza) {
   const { esc } = X, pe = periodo(), d = calcular(pe); ultimo = { pe, d };
   const min = m => BA.duracion(m * 60e3);
-  const opcion = (v, t) => `<option value="${v}" ${pe.k === v ? 'selected' : ''}>${t}</option>`;
-  const elegir = `<form class="rep-p" onsubmit="return false"><label>Periodo<select data-rep-p="periodo">${ultimos(6).map(p => opcion(p.codigo, p.nombre)).join('')}${opcion('d7', 'Últimos 7 días')}${opcion('d14', 'Últimos 14 días')}${opcion('d30', 'Últimos 30 días')}${opcion('propio', 'Un intervalo propio…')}${opcion('todo', 'Todo el tiempo')}</select></label>
-    ${pe.k === 'propio' ? `<label>Desde<input type="date" data-rep-p="de" value="${iso(pe.desde)}"></label><label>Hasta<input type="date" data-rep-p="a" value="${iso(new Date(pe.hasta.getTime() - 864e5))}"></label>` : ''}</form>`;
+  // El periodo con botones a la vista, nunca una lista desplegable (revisión del autor del 16 de diciembre): los tres
+  // últimos periodos de la USFQ, los últimos días, todo y un intervalo propio con sus dos fechas
+  const boton = (v, t) => `<a href="${href('reportes', null, { periodo: v })}" ${pe.k === v ? 'aria-current="true"' : ''}>${t}</a>`;
+  const elegir = `<div class="rep-p"><div class="rep-fila"><span class="rep-et">Periodo</span><span class="seg2">${ultimos(3).map(p => boton(p.codigo, p.nombre)).join('')}</span></div>
+    <div class="rep-fila"><span class="rep-et" aria-hidden="true"></span><span class="seg2">${boton('d7', 'Últimos 7 días')}${boton('d30', 'Últimos 30 días')}${boton('todo', 'Todo el tiempo')}${boton('propio', 'Elegir fechas')}</span></div>
+    ${pe.k === 'propio' ? `<form class="rep-fila rep-fechas" onsubmit="return false"><span class="rep-et" aria-hidden="true"></span><label>Desde<input type="date" data-rep-p="de" value="${iso(pe.desde)}"></label><label>Hasta<input type="date" data-rep-p="a" value="${iso(new Date(pe.hasta.getTime() - 864e5))}"></label></form>` : ''}
+    <div class="rep-fila rep-todo"><span class="rep-et">Reporte completo</span><span class="grupo"><button class="btn" data-rep="todo" data-f="xlsx">Descargar en Excel</button><button class="btn-2" data-rep="todo" data-f="pdf">Descargar en PDF</button></span><small>Las cifras y las cinco tablas de ${esc(pe.nombre)}, completas. Cada tabla de abajo se descarga también sola.</small></div></div>`;
   const piezasDan = d.danos.length;
   const kp = `<div class="mini-kpis"><span class="mk"><b>${n(d.salieron.length)}</b><span>Préstamos que salieron</span></span><span class="mk"><b>${n(d.salieron.reduce((a, r) => a + r.lines.reduce((x, l) => x + l.qty, 0) + r.spaces.length, 0))}</b><span>Piezas prestadas</span></span><span class="mk"><b>${n(d.personas.length)}</b><span>Personas</span></span><span class="mk ${d.tarde.length ? 'alert' : ''}"><b>${n(d.tarde.length)}</b><span>Devoluciones tarde</span></span><span class="mk ${piezasDan ? 'alert' : ''}"><b>${n(piezasDan)}</b><span>Piezas dañadas o a mantenimiento</span></span></div>`;
   return cabeza('Reportes', `${esc(pe.nombre)}. Cuenta las reservas aprobadas cuyo retiro cae en el periodo; lo que espera aprobación no entra.`, '') + `<div class="dt-main">${elegir}${kp}<div class="rep-g">
@@ -80,9 +84,24 @@ function filas(id) {
   if (id === 'faltas') return [['Reserva', 'Persona', 'Qué faltó'], d.faltas.map(x => [x.r.code, user(x.r.userId).name, x.que])];
   return [['Unidad', 'Artículo', 'Cómo volvió', 'Reserva', 'Persona'], d.danos.map(x => [x.code, x.it?.name || '', x.tipo, x.r.code, user(x.r.userId).name])];
 }
+const ORDEN_REP = ['personas', 'cosas', 'tarde', 'danos', 'faltas'];
+// Excel corta el nombre de una hoja a 31 letras
+const HOJA = { personas: 'Quién más rentó', cosas: 'Qué más salió', tarde: 'Volvió tarde', danos: 'Daños y mantenimiento', faltas: 'Faltó al devolver' };
+const VACIO = { personas: 'Nadie se llevó nada en este periodo.', cosas: 'Nada salió de la bodega en este periodo.', tarde: 'Todo volvió a tiempo en este periodo.', danos: 'Nada volvió dañado en este periodo.', faltas: 'A ningún kit le faltó nada en este periodo.' };
+// Las cifras de arriba, como la primera hoja del reporte completo
+function resumen() {
+  const { pe, d } = ultimo;
+  return [['Cifra', 'Valor'], [['Periodo', pe.nombre], ['Préstamos que salieron', d.salieron.length], ['Piezas prestadas', d.salieron.reduce((a, r) => a + r.lines.reduce((x, l) => x + l.qty, 0) + r.spaces.length, 0)], ['Personas', d.personas.length], ['Devoluciones tarde', d.tarde.length], ['Piezas dañadas o a mantenimiento', d.danos.length], ['Reservas aprobadas en el periodo', d.res.length], ['Exportado el', E.fechaArchivo()]]];
+}
 const TITULO = { personas: 'Quién más rentó', cosas: 'Qué más salió', tarde: 'Qué volvió tarde', danos: 'Qué se dañó o fue a mantenimiento', faltas: 'Qué faltó al devolver' };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rep]'); if (!b || !X || !ultimo) return;
+  if (b.dataset.rep === 'todo') { // todo el periodo en un archivo: una hoja (o una sección del PDF) por tabla
+    const nom = `reporte-completo-${E.nombreSeguro(ultimo.pe.nombre)}.${b.dataset.f}`, [rc, rf] = resumen();
+    const partes = ORDEN_REP.map(id => { const [cols, fs] = filas(id); return { hoja: HOJA[id], titulo: TITULO[id], cols, filas: fs, vacio: VACIO[id] }; });
+    E.bajar(nom, b.dataset.f === 'pdf' ? E.pdfLibro([{ titulo: 'Resumen', cols: rc, filas: rf }, ...partes], { titulo: 'Reporte de la bodega', subtitulo: ultimo.pe.nombre }) : E.xlsxLibro([{ hoja: 'Resumen', cols: rc, filas: rf }, ...partes]));
+    X.toast(`Descargado: ${nom}, con el resumen y las cinco tablas.`); return;
+  }
   const [cols, fs] = filas(b.dataset.rep), base = `reporte-${b.dataset.rep}-${E.nombreSeguro(ultimo.pe.nombre)}`, nom = `${base}.${b.dataset.f}`;
   E.bajar(nom, b.dataset.f === 'csv' ? E.csv(cols, fs) : b.dataset.f === 'pdf' ? E.pdfTabla(cols, fs, { titulo: TITULO[b.dataset.rep], subtitulo: ultimo.pe.nombre }) : E.xlsx(cols, fs, 'Reporte')); X.toast(`Descargado: ${nom}.`);
 });

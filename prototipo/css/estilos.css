@@ -900,7 +900,7 @@ h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
    texto queda para lectores de pantalla y al pasar el puntero). */
 .count-q { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .count { position: relative; }
-@media (min-width: 1100px) { .pnav .count-q { position: static; width: auto; height: auto; clip-path: none; } }
+/* en el menú, solo la cifra (revisión del autor del 16 de diciembre); «por aprobar» o «activas» se leen en voz y en el título */
 .count { display: inline-flex; align-items: center; justify-content: center; gap: .3em; white-space: nowrap; }
 /* Entrega: el campo del código y «Escanear con la cámara» en una fila, sin apretar el botón en tres líneas */
 .scanrow { grid-template-columns: 11rem minmax(0, 30rem) 1fr; }
