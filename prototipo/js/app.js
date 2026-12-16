@@ -675,7 +675,7 @@ function loginView() {
       ${activando ? '<label>Repite la contraseña<input name="pass2" type="password" autocomplete="new-password"></label>' : ''}
       ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${forgotSent ? `<p class="ok" role="status">Te enviamos un enlace a tu correo para crear una contraseña nueva.</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
       <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
-      ${PRODUCCION ? `<p class="small">Tu cuenta y su contraseña inicial te las da la bodega.</p><button type="button" class="link" data-completa="Recuperar la contraseña por correo" data-completa-d="Mientras tanto, escríbele a la bodega para que te dé una contraseña nueva.">¿Olvidaste tu contraseña?</button>`
+      ${PRODUCCION ? `<p class="small">Tu cuenta y su contraseña inicial te las da la bodega.</p><button type="button" class="link" data-completa="Recuperar la contraseña por correo" data-completa-d="Mientras tanto, escríbele a la bodega: el responsable técnico de la plataforma te asigna una contraseña nueva.">¿Olvidaste tu contraseña?</button>`
         : `${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
       ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}`}</form>` : `<p class="or"><span>o con tu correo institucional</span></p>
     <form data-form="login-demo" class="login-real" novalidate><p class="small">En la plataforma de la bodega cada persona entra con su correo institucional y, si olvida la contraseña, la cambia sola desde aquí. Pruébalo con el correo de una cuenta de ejemplo, como camila.ortega@estud.usfq.edu.ec.</p>
@@ -692,7 +692,7 @@ function portalNav() {
   const u = me(), admin = S.view === 'bodega', pages = paginasDe(u, admin), grupo = grupoDe(S.page);
   return `<nav class="pnav" aria-label="Tu cuenta"><div class="wrap"><div class="tabs">${pages.map(([k, t, n, q]) => `<a href="${Rt.href(k)}" ${grupo === k ? 'aria-current="page"' : ''}>${t}${n ? ` <span class="count" title="${n} ${q}">${n}<span class="count-q"> ${q}</span></span>` : ''}</a>`).join('')}</div>
     <button class="buscar" data-paleta type="button" aria-label="Buscar en todo (Ctrl K)"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg><span>Buscar en todo</span><kbd>Ctrl K</kbd></button>
-    <a class="who-me" href="${Rt.href('perfil')}" ${S.page === 'perfil' ? 'aria-current="page"' : ''}><b>${esc(u.name)}</b> ${admin ? 'administradora' : u.role}</a>
+    <a class="who-me" href="${Rt.href('perfil')}" ${S.page === 'perfil' ? 'aria-current="page"' : ''}><b>${esc(u.name)}</b> ${admin ? 'administración' : u.role}</a>
     <button class="link salir" data-act="logout">Cambiar de cuenta</button></div></nav>`;
 }
 
