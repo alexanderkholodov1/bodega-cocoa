@@ -11,11 +11,12 @@ decide; lo que dijo pesa más que cualquier otro documento. Todo en español; la
 
 - **Stack:** HTML, CSS y JavaScript de módulos, sin framework ni compilación; sin librerías de terceros en el navegador
   (Excel, PDF e imágenes los arma `prototipo/js/exportar.js`). Datos en Firebase (Firestore y Authentication) en el
-  proyecto `bodega-cocoa`, plan gratuito; con `CUENTAS_REALES = false` el portal usa cuentas demo y `localStorage`.
+  proyecto `bodega-cocoa`, plan gratuito. `PRODUCCION` (`prototipo/js/firebase.js`) decide por el sitio: en
+  `bodega-cocoa.web.app`, solo cuentas reales; en el enlace temporal y en el equipo local, cuentas demo y `localStorage`.
   Avisos por correo: Apps Script (`servidor/`), sin plan Blaze. Node 20+ para servir, verificar y los scripts.
-- **Publicación:** lo que está en avance se publica en el canal de vista previa de Firebase Hosting (`npm run
-  vista-previa`, una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial
-  `bodega-cocoa.web.app` es para lo terminado y nunca se publica ahí sin la palabra del autor.
+- **Publicación:** la demostración se publica en el canal de vista previa de Firebase Hosting (`npm run vista-previa`,
+  una URL temporal `bodega-cocoa--avance-….web.app` que vence a los 30 días). El dominio oficial `bodega-cocoa.web.app`
+  es la producción (publicada el 16 de diciembre) y nunca se publica ahí sin la palabra del autor.
 
 ## Estructura
 

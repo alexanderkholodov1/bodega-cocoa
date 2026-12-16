@@ -46,4 +46,4 @@ etapa.
 | Lo que no entra, completo y con candado rojo («Trabajo a futuro») | Hecho (PRD D33) |
 | Contacto del autor en la portada y como soporte técnico | Hecho: correo, LinkedIn y portafolio |
 | La presentación final | Hecha: `prototipo/presentacion-nueva.html` |
-| Producción con la cuenta de Santiago | Después, con su aprobación (D-15, D-23) |
+| Producción con cuentas reales | Publicada el 16 de diciembre con la cuenta de administrador de la bodega (D-15 y D-23 saldadas) |

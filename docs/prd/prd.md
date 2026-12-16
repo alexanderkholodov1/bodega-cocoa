@@ -1,6 +1,6 @@
 # PRD · Bodega COCOA
 
-- **Versión:** 1.2 · 15 de diciembre de 2026, para la entrega final: alcance priorizado con su estado (§3), catálogo
+- **Versión:** 1.3 · 16 de diciembre de 2026: la producción con cuentas reales (D34, D35). v1.2 del 15 de diciembre, para la entrega final: alcance priorizado con su estado (§3), catálogo
   completo del curso y decisiones del autor (§6). v1.1 del 2 de diciembre, con las decisiones de la presentación del
   prototipo; v1.0 aprobada el 25 de noviembre
 - **Autor:** Alexander Kholodov
@@ -229,6 +229,8 @@ prototipo, el 2 de diciembre de 2026 (V). D27 a D33 son de la segunda reunión c
 | D31 | 15 dic 2026 | Los periodos son los de la USFQ: primer semestre (agosto a diciembre), segundo semestre (enero a mayo) y verano | Calendario académico oficial de la USFQ |
 | D32 | 15 dic 2026 | «Por revisar» pasa a llamarse «Por aprobar», y una reserva se edita solo con «Guardar cambios», que avisa a la persona | Pedido del cliente |
 | D33 | 15 dic 2026 | Lo que no entra en esta versión aparece completo con un candado rojo, que invita a seguir trabajando con el autor; nunca «no funciona» ni «en construcción» | Decisión del autor |
+| D34 | 16 dic 2026 | La producción (`bodega-cocoa.web.app`) se publica con cuentas reales, sin cuentas demo ni datos de ejemplo; la demostración sigue a la vez en el enlace temporal | Decisión del autor |
+| D35 | 16 dic 2026 | Los correos de cuenta (confirmar el correo, recuperar la contraseña) quedan con candado: Outlook de la USFQ filtra los de Firebase. La bodega da de alta con una contraseña inicial que entrega en mano | Decisión del autor |
 
 ### Decisiones del autor
 
@@ -296,7 +298,8 @@ Decisiones técnicas o de entrega, tomadas por mí; no cambian lo que pidió el 
   demo del curso llega armado para Supabase; el modelo de datos copia sus tablas y nombres (`products`, `assets`,
   `stock_items`, `kits`, `kit_items`, `categories`, `product_images`), de modo que pasar a Supabase sea cambiar el
   adaptador y no el modelo, si el profesor lo pide y una vez creado el proyecto. Lo que está en avance se publica en una
-  URL temporal de vista previa; el dominio oficial `bodega-cocoa.web.app` queda para lo terminado.
+  URL temporal de vista previa (la demostración); el dominio oficial `bodega-cocoa.web.app` es la producción, publicada el
+  16 de diciembre (D34).
 - **El catálogo del curso (C)** trae datos reales de la bodega: números de serie, precios y fechas de compra. Nunca
   entra al repositorio público y los precios, fechas de compra y proveedores no se cargan donde los lea un estudiante.
 

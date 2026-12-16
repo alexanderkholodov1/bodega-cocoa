@@ -14,7 +14,7 @@ el trabajo: eso vive en `app.html`. · **Código:** `prototipo/index.html` y `js
 - Cabecera fija con la marca, las secciones (Qué hay, Cómo se reserva, Funciones, Horario), **Entrar** (a la vista
   al bajar, también en el teléfono) y el menú ☰ con su botón Ajustes.
 - Inicio: «Préstamo de equipos y espacios», «Reserva con certeza.», qué hay y cómo se usa en una línea, «Entrar», «Ver
-  qué hay» y las tres cuentas de demostración; a la derecha, la foto del estudio de televisión a sangre.
+  qué hay» y las tres cuentas de demostración (solo en la demostración: en la producción no salen, `.solo-demo`); a la derecha, la foto del estudio de televisión a sangre.
 - Bloque rojo: **todo tu rodaje en una sola reserva**.
 - **Qué hay en la bodega:** nueve grupos, cada uno con su foto y su nombre en una franja negra; «Ver el catálogo
   completo». En el teléfono las columnas se miden en rem (dos a 100 %, una a 200 %) y el nombre va bajo la foto.

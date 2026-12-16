@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar · Entrega final: el catálogo completo, el panel del administrador y la identidad 2026
+## v1.0.0 · 16 de diciembre de 2026 · Entrega final: el catálogo completo, el panel del administrador y la identidad 2026
 
 ### Novedades
 - **Producción con cuentas reales:** `bodega-cocoa.web.app` entra solo con cuentas reales, sin cuentas demo ni datos inventados; el enlace temporal sigue siendo la demostración. Al dar de alta una cuenta, la persona recibe un correo para crear su contraseña.

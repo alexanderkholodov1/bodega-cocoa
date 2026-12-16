@@ -22,3 +22,5 @@ se edita después.
 | G10 | Catálogo del estudiante | Los espacios «Solo profesores» no deben salir; en el laboratorio no se puede elegir el puesto | Resuelta: ocultos; la computadora se elige en la tarjeta |
 | G11 | Reserva del estudiante | El QR no sale en la reserva; el de la confirmación está desalineado y es pequeño | Resuelta: sale (con candado), grande y centrado |
 | G12 | Mis reservas | Por omisión, las activas o pendientes; el historial con otro botón | Resuelta |
+| G13 | Producción | Publicar la producción con cuentas reales, sin acceso demo ni datos de ejemplo, junto a la demostración | Resuelta: `bodega-cocoa.web.app` (D34) |
+| G14 | Correos de cuenta | Outlook filtra los correos de Firebase: la confirmación por correo no entra en esta versión (candado) | Resuelta: alta con contraseña inicial y cambio en «Mi perfil» (D35, D-24) |

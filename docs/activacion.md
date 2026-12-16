@@ -1,15 +1,15 @@
 # Activación: qué falta para que todo funcione de verdad
 
-Estado al 15 de diciembre de 2026. Hoy el portal es una demostración con tres cuentas de un clic, sobre el catálogo
-completo de la bodega. Esto es lo que hay que
-hacer, en orden, para que lo use la bodega con cuentas reales, con quién y cuándo se decide cada cosa, y qué lo bloquea.
+Estado al 16 de diciembre de 2026. La producción (`bodega-cocoa.web.app`) funciona con cuentas reales sobre el catálogo
+completo de la bodega; la demostración sigue en el enlace temporal. Esto es lo que se hizo y lo que falta,
+en orden, para que la bodega la use del todo, con quién y cuándo se decide cada cosa, y qué lo bloquea.
 Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya está construido y probado donde se pudo.
 
 ## Lo que ya está listo
 
 | Pieza | Estado |
 |---|---|
-| Cuentas con correo institucional, activación, recuperación de contraseña | Funciona en el proyecto real, detrás de `CUENTAS_REALES = false` |
+| Cuentas con correo institucional | **En producción desde el 16 de diciembre.** La bodega da de alta con una contraseña inicial; la persona la cambia en «Mi perfil». Los correos de confirmación y de recuperar la contraseña no entran en esta versión (candado): Outlook de la USFQ filtra los de Firebase |
 | Reservas, aprobación, retiro, devolución, estados | Funciona con cuentas reales |
 | Inventario del administrador | Se guarda en Firebase (`inventario/actual`, `inventario-fotos/`): probado de punta a punta en el emulador, reglas **desplegadas al proyecto real el 14 de diciembre** |
 | Redacción de los 8 correos (reglas 26 a 29) | Hecha: `prototipo/js/correos.js`, la misma que usa el servidor; cada aviso trae enlaces para aprobar (con confirmación), ver detalles y rechazar |
@@ -107,22 +107,9 @@ el portal. Lo que se construyó está en `servidor/` y `scripts/` (`npm run cons
 
 ## Cuenta de revisión para el docente
 
-El curso pide entregar en D2L el correo y la contraseña de un administrador creado solo para la revisión: nunca una
-cuenta personal, y nunca escritos en el repositorio. Todo está listo; falta lo que es decisión del autor.
-
-1. **Un buzón institucional real solo para la revisión** (por ejemplo, un alias o una cuenta de servicio de la USFQ).
-   Tiene que recibir correo: la cuenta se activa verificando el correo (`nube.js`), y solo se aceptan direcciones
-   `@usfq.edu.ec` o `@estud.usfq.edu.ec`.
-2. **Encender las cuentas reales** (paso 3 de arriba). Mientras `CUENTAS_REALES = false`, el portal solo ofrece las
-   cuentas demo y ninguna contraseña sirve.
-3. **Darla de alta como administrador:**
-   `npm run crear-cuenta -- <correo de revisión> "Revisión Desarrollo Web 3" admin --llave "<llave>.json"`.
-4. **Activarla** en el portal con «Primera vez: activar mi cuenta», con una contraseña generada solo para esto, y abrir
-   el enlace de verificación que llega al buzón.
-5. **Entregar** el correo y la contraseña solo por D2L. Después de la calificación, archivarla desde «Cuentas».
-
-Mientras las cuentas reales sigan apagadas, el docente entra como administrador con el botón «Administrador» de la
-demo, sin contraseña.
+**Resuelta el 16 de diciembre.** La cuenta de administrador de la bodega, creada para la plataforma y no personal, es la
+que se entrega en D2L (correo y contraseña, nunca en el repositorio). Se creó con la cuenta del dueño del proyecto, ya
+verificada, y entra en `bodega-cocoa.web.app`. Desde ella la bodega da de alta a los demás administradores.
 
 ## Preguntas abiertas (decisión del cliente)
 1. ¿Cuál es el correo del cliente para la primera cuenta de administrador, y quién es el segundo administrador?
