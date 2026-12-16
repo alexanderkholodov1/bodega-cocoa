@@ -33,7 +33,7 @@ export function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], bas
     case 'recordatorioRetiro': return { tipo: 'recordatorio', destino: 'usuario', asunto: `Mañana retiras tu reserva ${r.code}`,
       cuerpo: `Hola ${yo}: mañana ${hora(r.from)} retiras ${todo}.\nLa bodega atiende de 08:30 a 17:20. Trae tu comprobante.` };
     case 'recordatorioDevolucion': return { tipo: 'recordatorio', destino: 'usuario', asunto: `En 2 horas vence la devolución de ${r.code}`,
-      cuerpo: `Hola ${yo}: devuelves ${todo} hoy a las ${hora(r.to)}. Pasada la tolerancia de 15 minutos, la reserva se marca vencida y tu cuenta se bloquea.` };
+      cuerpo: `Hola ${yo}: devuelves ${todo} hoy a las ${hora(r.to)}. Pasados 15 minutos de margen, la reserva se marca vencida y tu cuenta se bloquea.` };
     case 'faltante': return { tipo, destino: 'usuario', asunto: `Faltó algo al devolver ${r.code}`,
       cuerpo: `Hola ${yo}: al revisar lo que devolviste faltó:\n${faltantes.map(f => `· ${f}`).join('\n')}\nHabla con la bodega para resolverlo.` };
   }

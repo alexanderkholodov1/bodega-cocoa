@@ -173,7 +173,7 @@ export function seedReservations(prefix, items, cast = DEMO_CAST) {
     { id: 'r-mat', code: code(), userId: 'u-mat', state: 'vencida', created: A(-3, '11:02'), from: A(-1, '09:00'), to: venceMat,
       motivo: 'Reportaje para Periodismo Audiovisual', nota: '', approvedBy: 'Paula Andrade',
       lines: [{ itemId: I('foto'), qty: 1, units: U('foto', 1) }, { itemId: I('audio'), qty: 1, units: U('audio', 0) }], spaces: [],
-      history: [H(A(-3, '11:02'), 'Enviada'), H(A(-3, '12:15'), 'Aprobada por Paula Andrade'), H(A(-1, '09:04'), `Retirada: ${[...U('foto', 1), ...U('audio', 0)].join(', ')}`), H(venceMat + 15 * 60e3, 'Vencida: pasó la tolerancia de 15 min')] },
+      history: [H(A(-3, '11:02'), 'Enviada'), H(A(-3, '12:15'), 'Aprobada por Paula Andrade'), H(A(-1, '09:04'), `Retirada: ${[...U('foto', 1), ...U('audio', 0)].join(', ')}`), H(venceMat + 15 * 60e3, 'Vencida: pasaron los 15 minutos de margen')] },
     { id: 'r-val1', code: code(), userId: 'u-val', state: 'revision', created: mins(-25), from: A(0, '16:00'), to: A(1, '12:00'),
       motivo: 'Cortometraje de Cine II', nota: 'Retira mi compañera Sofía; yo firmo el comprobante.',
       lines: [{ itemId: I('cam'), qty: 1, units: [] }, { itemId: I('estab'), qty: 1, units: [] }, { itemId: I('lote'), qty: 2, units: [] }], spaces: [],

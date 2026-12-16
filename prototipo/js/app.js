@@ -151,7 +151,7 @@ const ROADMAP = [ // lo mismo que lleva el candado en el portal (data-completa),
   ['Entregar y devolver con la cámara', 'El celular lee la etiqueta: la plataforma sabe qué pieza exacta sale y vuelve, aunque dos equipos se llamen igual.'],
   ['Aprobar con el QR del comprobante', 'Quien llega en persona muestra su código y la bodega aprueba y entrega en el momento.'],
   ['Asistente de WhatsApp', 'Reservar, ver tus reservas y recibir los recordatorios desde WhatsApp.'],
-  ['Panel avanzado de la bodega', 'Plazos, tolerancias, horarios, límites por rol y cierres se ajustan sin tocar código.'],
+  ['Panel avanzado de la bodega', 'Plazos, minutos de margen, horarios, límites por rol y cierres se ajustan sin tocar código.'],
   ['Migración en un paso', 'El inventario, las cuentas y el historial del sistema actual pasan a la plataforma de una sola vez.'],
   ['Entrar con la cuenta USFQ', 'Con Microsoft, coordinado con Tecnología.'],
   ['Mantenimiento preventivo y compras', 'Avisos por horas de uso, y estadísticas para invertir donde más se pide.'],
@@ -229,7 +229,7 @@ function showcase() {
       <li><b class="code">08:30–17:20</b><span>Retiros y devoluciones, de lunes a viernes. Se reserva a cualquier hora.</span></li>
       <li><b class="code">24 h</b><span>Todas las horas en formato de 24 horas: nadie confunde la mañana con la tarde.</span></li>
       <li><b class="code">1 h</b><span>Puedes cancelar hasta una hora antes del retiro.</span></li>
-      <li><b class="code">15 min</b><span>Tolerancia de la devolución, que la bodega ajusta hasta 30.</span></li>
+      <li><b class="code">15 min</b><span>De margen para devolver, que la bodega ajusta hasta 30.</span></li>
       <li><b class="code">1 semestre</b><span>Duración máxima, según el motivo de cada reserva.</span></li>
       <li><b class="code">kits</b><span>Cada kit lleva su lista de pilas, cables y accesorios, que se revisa al volver.</span></li>
       <li><b class="code">mantenimiento</b><span>Una unidad en mantenimiento o dañada sale del catálogo hasta que la bodega la libere.</span></li></ul>`;

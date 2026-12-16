@@ -22,6 +22,8 @@ function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], base = '' 
   switch (tipo) {
     case 'nueva': return { tipo, destino: 'admins', asunto: `Nueva reserva ${r.code} de ${u.name}`,
       cuerpo: `${u.name} pidió ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nMotivo: ${r.motivo || '—'}\n\nAprobarla: ${ver('?accion=aprobar')}\nVer los detalles: ${ver()}\nRechazarla: ${ver('?accion=rechazar')}` };
+    case 'recibida': return { tipo, destino: 'usuario', asunto: `Recibimos tu reserva ${r.code}`,
+      cuerpo: `Hola ${yo}: recibimos tu reserva de ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nSus unidades ya están apartadas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.\n\nVer la reserva: ${ver()}` };
     case 'aprobada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} fue aprobada`,
       cuerpo: `Hola ${yo}: la bodega aprobó tu reserva.\nRetiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.\n${unidades}\n\nPresenta tu comprobante al retirar: ábrelo aquí ${ver()}. Aprobó ${r.approvedBy || 'la bodega'}.` };
     case 'rechazada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} no fue aprobada`,
@@ -33,9 +35,23 @@ function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], base = '' 
     case 'recordatorioRetiro': return { tipo: 'recordatorio', destino: 'usuario', asunto: `Mañana retiras tu reserva ${r.code}`,
       cuerpo: `Hola ${yo}: mañana ${hora(r.from)} retiras ${todo}.\nLa bodega atiende de 08:30 a 17:20. Trae tu comprobante.` };
     case 'recordatorioDevolucion': return { tipo: 'recordatorio', destino: 'usuario', asunto: `En 2 horas vence la devolución de ${r.code}`,
-      cuerpo: `Hola ${yo}: devuelves ${todo} hoy a las ${hora(r.to)}. Pasada la tolerancia de 15 minutos, la reserva se marca vencida y tu cuenta se bloquea.` };
+      cuerpo: `Hola ${yo}: devuelves ${todo} hoy a las ${hora(r.to)}. Pasados 15 minutos de margen, la reserva se marca vencida y tu cuenta se bloquea.` };
     case 'faltante': return { tipo, destino: 'usuario', asunto: `Faltó algo al devolver ${r.code}`,
       cuerpo: `Hola ${yo}: al revisar lo que devolviste faltó:\n${faltantes.map(f => `· ${f}`).join('\n')}\nHabla con la bodega para resolverlo.` };
+  }
+  throw new Error(`Correo desconocido: ${tipo}`);
+}
+
+// Correos de la cuenta (no de una reserva): la bienvenida con el enlace para crear la contraseña. base: la dirección del
+// portal. Lo redacta igual el portal (para verlo en «Avisos») y el servidor que lo envíe.
+function redactarCuenta(tipo, u, { base = '' } = {}) {
+  const yo = (u?.name || 'Hola').split(' ')[0];
+  switch (tipo) {
+    case 'bienvenida': return { tipo, destino: 'usuario', asunto: 'Tu cuenta de la Bodega COCOA',
+      cuerpo: `Hola ${yo}: la Bodega COCOA te creó una cuenta con este correo.\nCrea tu contraseña aquí: ${base}#/activar?correo=${encodeURIComponent(u.email)}\n\nDespués podrás reservar equipos y espacios. Si olvidas tu contraseña, en «Entrar» pulsa «¿Olvidaste tu contraseña?» y te llega un enlace para cambiarla.` };
+
+    case 'clave': return { tipo, destino: 'usuario', asunto: 'Crea una contraseña nueva para la Bodega COCOA',
+      cuerpo: `Hola ${yo}: pediste cambiar tu contraseña.\nCrea una nueva aquí: ${base}#/activar?correo=${encodeURIComponent(u.email)}\n\nSi no lo pediste tú, ignora este correo: tu contraseña sigue igual.` };
   }
   throw new Error(`Correo desconocido: ${tipo}`);
 }
