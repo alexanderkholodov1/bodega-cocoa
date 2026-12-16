@@ -50,3 +50,19 @@ escribirlo a mano.
 | 2 | el catálogo demo del curso (C) y la llave de administrador | ejecuto `npm run importar` con su carpeta | se cargan sus 7 tablas y el portal muestra sus 30 productos, sus kits y sus 34 fotos |
 | 3 | una unidad con precio, fecha de compra, tarifa y proveedor | se carga | esos cuatro datos no se cargan: ninguna pantalla los necesita y un estudiante no debe leerlos |
 | 4 | vuelvo a ejecutar la carga | termina | el catálogo queda como el original, sin duplicados (restaurar es volver a cargar) |
+
+## H4.5 · Etiquetas QR del inventario
+
+**Como** administrador, **quiero** preparar etiquetas QR de todo el inventario, por tandas o de una unidad, y saber
+cuáles ya imprimí **para** que cada pieza se reconozca sin confundir el trípode FX6 con la cámara FX6 (reunión del 15
+de diciembre).
+
+- Alcance D33 (imprimir lleva el candado de lo que viene) · Spec [`etiquetas.md`](../specs/etiquetas.md) · **Estado:**
+  hecha la preparación y el registro de impresas; imprimir las hojas, en la siguiente etapa
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | abro «Etiquetas QR» | elijo todo, una tanda (categoría, tipo, solo las que faltan) o una unidad | veo cuántas etiquetas son, cuántas ya se imprimieron y la vista previa |
+| 2 | una tanda en pantalla | pulso «Marcar como impresas» | quedan con la fecha de hoy, salen de «Solo las que faltan» y puedo deshacerlo |
+| 3 | una etiqueta se dañó | la marco «sin imprimir» | vuelve a la lista de las que faltan |
+| 4 | pulso «Imprimir» | — | se abre la ventana de trabajo a futuro con lo que hará |

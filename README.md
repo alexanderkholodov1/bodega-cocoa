@@ -10,7 +10,7 @@ de la USFQ: varios artículos en una sola reserva, disponibilidad real y la unid
   (ver «Cuentas»).
 - **Aplicación desplegada:** https://bodega-cocoa--avance-5xx4dgul.web.app/app.html (Firebase Hosting, canal de vista
   previa; vence el 14 de enero de 2027). Portada: https://bodega-cocoa--avance-5xx4dgul.web.app/ · Presentación:
-  https://bodega-cocoa--avance-5xx4dgul.web.app/presentacion.html. El dominio oficial `https://bodega-cocoa.web.app`
+  https://bodega-cocoa--avance-5xx4dgul.web.app/presentacion-nueva.html. El dominio oficial `https://bodega-cocoa.web.app`
   se publica cuando el autor lo decida.
 
 ## Cómo ejecutarlo
@@ -73,7 +73,7 @@ prototipo/            lo que se publica, tal cual
   index.html          portada pública: qué es, para quién, cómo se reserva, qué hay, horario y «Entrar»
   funcionalidades.html  las funciones de la plataforma, cada una con una pieza que se toca, y la compatibilidad
   app.html            entrar, el portal de cada cuenta y el panel del administrador
-  presentacion.html   la presentación final
+  presentacion-nueva.html   la presentación final (presentacion.html, la de la reunión del 15 de diciembre)
   css/                tokens.css (la identidad USFQ en variables), estilos.css y admin.css (componentes)
   js/                 app.js (portal), admin.js, paginas.js, panel.js, tabla.js, gestion.js (panel del administrador),
                       nube.js (Firestore y Auth), catalogo.js (el catálogo del curso), correos.js y reloj.js (avisos y

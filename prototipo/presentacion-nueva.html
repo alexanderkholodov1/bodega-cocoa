@@ -53,8 +53,8 @@
   .tachado b { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
 
   /* Lo pedido en la reunión, hecho */
-  .hechos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .hechos span { display: flex; gap: 10px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); padding: min(14px, 1.7vh) 14px; font-weight: 700; font-size: min(.98rem, 2.3vh); }
+  .hechos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .hechos span { display: flex; gap: 10px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); padding: min(11px, 1.3vh) 12px; font-weight: 700; font-size: min(.95rem, 2.2vh); }
   .hechos .i { color: var(--white); background: var(--red); padding: 4px; font-size: 1.5rem; stroke-width: 2.6; }
 
   /* Flujos con pasos y flechas */
@@ -267,9 +267,13 @@
 </section>
 
 <section class="slide" id="pedido">
-  <p class="kicker">Segunda reunión</p>
-  <h2>Cada observación, construida</h2>
+  <p class="kicker">Desde el 2 de diciembre</p>
+  <h2>Lo que pidieron, construido</h2>
   <div class="hechos">
+    <span><svg class="i"><use href="#i-check"/></svg>El catálogo completo, real</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Inventario y cuentas en el panel</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Puntaje e incidencias</span>
+    <span><svg class="i"><use href="#i-check"/></svg>Ficha con sus días libres</span>
     <span><svg class="i"><use href="#i-check"/></svg>Fechas en un calendario</span>
     <span><svg class="i"><use href="#i-check"/></svg>+ y − en la reserva</span>
     <span><svg class="i"><use href="#i-check"/></svg>Motivo opcional</span>
@@ -329,7 +333,7 @@
     <div class="paso"><span class="bola"><svg class="i"><use href="#i-volver"/></svg></span><b>Recibe</b><span class="chips"><span class="chip">Bien</span><span class="chip dano">Con daño</span><span class="chip mant">Mantenimiento</span></span></div>
     <div class="paso"><span class="bola"><svg class="i"><use href="#i-estrella"/></svg></span><b>Califica</b><span><span class="estrellas" style="color:var(--red-on-dark)">★★★★☆</span></span></div>
   </div>
-  <p class="lead">Si vence, la cuenta se bloquea sola; al devolver, se desbloquea.</p>
+  <p class="lead">Si vence, la cuenta se bloquea sola.</p>
   <div class="foot"><span></span><span data-n></span></div>
 </section>
 
@@ -419,6 +423,32 @@
   <a class="demo-url" href="https://bodega-cocoa--avance-5xx4dgul.web.app/app.html">bodega-cocoa--avance-5xx4dgul.web.app</a>
   <div class="accounts"><span>Estudiante</span><span>Profesor</span><span>Bodega</span></div>
     <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="construccion">
+  <p class="kicker">Cómo se construyó · una historia de punta a punta</p>
+  <h2>Nunca dos personas con la misma última unidad</h2>
+  <div class="flujo">
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-personas"/></svg></span><b>1 · La historia</b><span><b style="font:inherit;text-transform:none">Dado</b> que tengo la última unidad, <b style="font:inherit;text-transform:none">cuando</b> otra persona envía antes, <b style="font:inherit;text-transform:none">entonces</b> me avisa y no la pierdo sin saber.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-papel"/></svg></span><b>2 · La spec</b><span>Al enviar, nada supera lo libre; las unidades quedan apartadas.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-teclado"/></svg></span><b>3 · El código</b><span>Todo o nada, en una sola operación de la base de datos.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-escudo"/></svg></span><b>4 · La prueba</b><span>33 casos automáticos, antes de cada cambio.</span></div>
+  </div>
+  <p class="soft">Así salió cada pantalla: del PRD a la historia, a su spec, al código y a la prueba.</p>
+  <div class="foot"><span></span><span data-n></span></div>
+</section>
+
+<section class="slide" id="pendiente">
+  <p class="kicker">Qué queda pendiente, y por qué</p>
+  <h2>Lo que falta encender, a la vista</h2>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><svg class="i"><use href="#i-personas"/></svg><b>Cuentas reales</b><span>Listas: se encienden cuando la bodega apruebe la demo.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-enviar"/></svg><b>Correos automáticos</b><span>Probados: salen con las cuentas reales.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-caja"/></svg><b>Datos del catálogo</b><span>298 sin foto: los sube la bodega.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-candado"/></svg><b>Lo del candado</b><span>La siguiente etapa.</span></div>
+  </div>
+  <p class="soft">Cada uno, con su razón, en el registro de deuda técnica.</p>
+  <div class="foot"><span></span><span data-n></span></div>
 </section>
 
 <!-- ============ ACTO 3 · LO QUE VIENE ============ -->
@@ -566,10 +596,10 @@
   <p class="kicker">Siempre en pie</p>
   <h2>Un sistema que alguien cuida</h2>
   <div class="tiles t4">
-    <div class="tile"><svg class="i"><use href="#i-monitor"/></svg><b>Monitoreo</b><span>Me entero antes.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-monitor"/></svg><b>Monitoreo</b></div>
     <div class="tile"><svg class="i"><use href="#i-copias"/></svg><b>Copias diarias</b></div>
-    <div class="tile"><svg class="i"><use href="#i-campus"/></svg><b>Soporte en el campus</b><span>Quien la conoce.</span></div>
-    <div class="tile"><svg class="i"><use href="#i-mejora"/></svg><b>Mejoras continuas</b><span>Lo que pidan.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-campus"/></svg><b>Soporte en el campus</b></div>
+    <div class="tile"><svg class="i"><use href="#i-mejora"/></svg><b>Mejoras continuas</b></div>
   </div>
   <div class="foot"><span></span><span data-n></span></div>
 </section>

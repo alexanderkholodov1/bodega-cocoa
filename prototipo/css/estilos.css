@@ -305,9 +305,9 @@ a.acct { display: inline-flex; align-items: center; text-decoration: none; }
 .login-card form .link { justify-self: start; }
 .demo-accts { display: grid; gap: .6rem; border-top: 1px solid var(--rule); padding-top: 1.2rem; }
 .demo-accts > p { font-weight: 700; font-size: var(--t-small); }
-.acct-card { display: grid; grid-template-columns: auto 1fr; gap: .1rem 1rem; text-align: left; padding: .9rem 1.1rem; border-radius: var(--r-card); border: 1.5px solid var(--rule); background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer;
+.acct-card { display: grid; grid-template-columns: auto minmax(0, 1fr); min-width: 0; gap: .1rem 1rem; text-align: left; padding: .9rem 1.1rem; border-radius: var(--r-card); border: 1.5px solid var(--rule); background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer;
   transition: transform var(--d-base) var(--ease), border-color var(--d-fast), box-shadow var(--d-base) var(--ease); }
-.acct-card b { font: 800 1.1rem/1.2 var(--f-display); grid-row: span 2; align-self: center; min-width: 7.5rem; }
+.acct-card b { font: 800 1.1rem/1.2 var(--f-display); grid-row: span 2; align-self: center; min-width: min(7.5rem, 100%); overflow-wrap: anywhere; }
 .acct-card small { color: var(--ink-soft); }
 .acct-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
 @media (max-width: 860px) { .login { grid-template-columns: 1fr; } .login-art { min-height: 30svh; } .acct-card b { grid-row: auto; } .acct-card { grid-template-columns: 1fr; } }

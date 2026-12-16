@@ -139,3 +139,17 @@ ver, cambiar o borrar las calificaciones de cada cuenta **para** que el puntaje 
 | 3 | una calificación | la cambio o la borro | el promedio se recalcula y puedo deshacerlo |
 | 4 | una cuenta bloqueada o suspendida | la abro | veo quién lo hizo, cuándo y por qué |
 | 5 | los ajustes avanzados del panel | toco «Cambiar» | me dice que llega en la versión completa |
+
+## H5.8 · Reportes de cualquier periodo
+
+**Como** administrador, **quiero** ver quién más rentó, qué más salió, qué volvió tarde, qué se dañó y qué faltó en
+un periodo que yo elija **para** analizar la rotación y decidir compras (pedido de la reunión del 15 de diciembre).
+
+- Alcance D31 · Spec [`reportes.md`](../specs/reportes.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | abro «Reportes» | elijo un periodo de la USFQ, los últimos 7, 14 o 30 días, un intervalo propio o todo | las cifras y las cinco tablas cuentan solo las reservas aprobadas cuyo retiro cae en ese periodo |
+| 2 | un intervalo propio | pongo «hasta» antes de «desde» | se entiende al revés y el encabezado lo muestra ordenado |
+| 3 | una tabla con filas | pulso Excel, CSV o PDF | se descarga con todas las filas, no solo las 10 que se ven |
+| 4 | una unidad volvió dañada | miro «Qué se dañó» | veo la unidad, su artículo, si fue daño o mantenimiento y la reserva |

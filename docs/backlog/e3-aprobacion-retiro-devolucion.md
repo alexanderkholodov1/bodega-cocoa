@@ -59,3 +59,16 @@ comprobante que se sella y se firma.
 | --- | --- | --- | --- |
 | 1 | una reserva vencida de una persona bloqueada | pulso «Registrar devolución» | la reserva pasa a devuelta y la persona queda desbloqueada |
 | 2 | un kit que vuelve sin un accesorio | registro la devolución | queda una incidencia y baja el puntaje |
+
+## H3.6 · Crear una reserva desde la bodega
+
+**Como** administrador, **quiero** crear una reserva a nombre de quien llega, llama o escribe **para** no pedirle que
+la haga él (reunión del 15 de diciembre).
+
+- Spec [`nueva-reserva.md`](../specs/nueva-reserva.md) · **Estado:** hecha
+
+| # | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| 1 | pulso «Nueva reserva» en Reservas, el panel o una hora del calendario | elijo a la persona, las fechas y lo que lleva | se crea aprobada, con sus unidades asignadas, y la persona recibe el comprobante |
+| 2 | la persona tiene la cuenta bloqueada | la busco | aparece desactivada y dice que se desbloquea en Cuentas |
+| 3 | elijo un feriado, un cierre o una hora fuera de 08:30 a 17:20 | intento crearla | no se crea y dice por qué |

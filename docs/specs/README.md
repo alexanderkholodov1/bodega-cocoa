@@ -21,11 +21,14 @@ qué datos usa, en qué parte del código vive y cómo se verifica.
 | [ficha.md](ficha.md) | §3.4 | Catálogo, «Ver ficha y fechas» |
 | [portada.md](portada.md) | (la portada pública y las funciones) | `index.html`, `funcionalidades.html` |
 | [calendario.md](calendario.md) | «Agregar desde el calendario» | Calendario del administrador y eventos de la bodega |
+| [reportes.md](reportes.md) | H5.8 | Panel del administrador, «Reportes» |
+| [etiquetas.md](etiquetas.md) | H4.5 | «Inventario», «Etiquetas QR» |
+| [nueva-reserva.md](nueva-reserva.md) | H3.6 | «Nueva reserva» del administrador |
 | [base-comun.md](base-comun.md) | «Mi perfil y mis ajustes», «Confirmar y deshacer» | Todas: menú ☰, ajustes, Volver, botones, confirmar y deshacer |
 
 **Datos comunes a todas:** el catálogo sale de `prototipo/js/catalogo.js`: el catálogo completo del curso desde Firestore
 ([catalogo-del-curso.md](catalogo-del-curso.md)); si no responde, el portal lo dice y no inventa artículos. Lo demás (usuarios, reservas y
-la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v5:<fuente>`. Se siembra al primer
+la reserva en armado) vive en `localStorage`, con la clave `bodega-cocoa-prototipo-v7:<fuente>`. Se siembra al primer
 uso desde `prototipo/js/data.js`, con fechas relativas al día de hoy, y se reinicia con «Reiniciar la demostración». Dos pestañas
 del mismo navegador se actualizan entre sí con el evento `storage`. Las personas y las reservas son inventadas; los
 artículos, sus números de activo y sus series son los del catálogo del curso cuando sale de Firebase.
