@@ -963,7 +963,7 @@ document.addEventListener('input', e => {
 // el menú ☰: en el portal, las páginas de la cuenta; en la portada, sus secciones y entrar (base.js lo dibuja)
 BA.menuDe(() => {
   if (!$('#portal')) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }, { t: 'Entrar', h: 'app.html' }] };
-  if (!S.view) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }, { t: 'Funciones de la plataforma', h: 'funcionalidades.html' }] };
+  if (!S.view) return { titulo: 'Bodega COCOA', nav: [{ t: 'Inicio', h: './' }] };
   const u = me(), admin = S.view === 'bodega', g = grupoDe(S.page);
   return { titulo: esc(u.name), nav: paginasDe(u, admin).map(([k, t, n, q]) => ({ t, h: Rt.href(k), n, q, actual: g === k })),
     perfil: Rt.href('perfil'), cuenta: [{ t: 'Mi perfil', h: Rt.href('perfil'), actual: S.page === 'perfil' }, { t: 'Cambiar de cuenta', act: 'logout' }, { t: 'Inicio de la Bodega COCOA', h: './' }] };

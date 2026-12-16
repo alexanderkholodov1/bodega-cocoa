@@ -41,7 +41,7 @@
 - **Nada coincide:** la lista dice qué filtró («Ningún equipo con «lente», Grip, solo lo libre en tus fechas») y ofrece
   mirar todo.
 - Cambiar una fecha recalcula todas las tarjetas al instante y vuelve a validar la reserva en armado.
-- Sin fotos de stock: la entrada usa los mismos dibujos, en blanco sobre negro.
+- La entrada usa una foto libre de Wikimedia Commons, no los dibujos: es imagen de la plataforma, no un artículo (revisión del autor del 16 de diciembre, G1).
 
 ## Verificación
 

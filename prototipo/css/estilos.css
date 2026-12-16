@@ -824,7 +824,7 @@ dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }
 .cierre .wrap { flex-wrap: wrap; }
 /* en el teléfono: columnas medidas en rem, que crecen con la letra de cada persona (dos a 100 %, una a 200 %), y el nombre bajo la foto */
 @media (max-width: 760px) { .mosaico { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); } .mosaico li { aspect-ratio: auto; display: grid; } .mosaico img { position: static; aspect-ratio: 4 / 3; height: auto; } .mosaico span { position: static; max-width: none; font-size: .85rem; padding: .5rem .6rem; } .mosaico li:last-child:nth-child(odd) { grid-column: 1 / -1; } .mosaico li:last-child:nth-child(odd) img { aspect-ratio: 8 / 3; } .funciones { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .mosaico img { transition: none; } .mosaico li:hover img { transform: none; } }
+:root[data-motion="reducir"] .mosaico li:hover img { transform: none; }
 .horario { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g2, 16px); margin: 0; }
 .horario div { background: var(--sheet); border-left: 4px solid var(--red); padding: 1rem 1.2rem; } .horario dt { font-weight: 700; } .horario dd { margin: .3rem 0 0; color: var(--ink-soft); }
 .saltar { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--white); color: var(--black); padding: 10px 14px; font-weight: 700; } .saltar:focus { top: 8px; }
