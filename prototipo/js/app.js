@@ -326,7 +326,8 @@ function catalogoDatos() {
   const enVista = S.items.filter(i => !i.hidden && (f.vista === 'espacios' ? i.type === 'espacio' : i.type !== 'espacio'));
   const porTexto = enVista.filter(i => !t || t.split(/\s+/).every(p => sinTildes(`${i.name} ${i.area} ${i.brand || ''} ${(i.units || []).map(u => u.code).join(' ')}`).includes(p)));
   const base = f.libres ? porTexto.filter(libreEnFechas) : porTexto;
-  const lista = base.filter(i => f.vista === 'espacios' ? (!f.quien || (i.who === 'profesores' ? 'profesores' : 'todos') === f.quien) : (!f.cat || i.cat === f.cat));
+  // Primero lo que tiene foto: se reconoce de un vistazo; el resto sigue en su orden (sort es estable)
+  const lista = base.filter(i => f.vista === 'espacios' ? (!f.quien || (i.who === 'profesores' ? 'profesores' : 'todos') === f.quien) : (!f.cat || i.cat === f.cat)).sort((a, b) => !a.src - !b.src);
   const cuenta = new Map(); for (const i of base) { const k = f.vista === 'espacios' ? (i.who === 'profesores' ? 'profesores' : 'todos') : i.cat; cuenta.set(k, (cuenta.get(k) || 0) + 1); }
   const nLibres = (f.vista === 'espacios' ? porTexto : porTexto.filter(i => !f.cat || i.cat === f.cat)).filter(libreEnFechas).length;
   return { f, enVista, base, lista, cuenta, nLibres, totales: { equipos: S.items.filter(i => !i.hidden && i.type !== 'espacio').length, espacios: S.items.filter(i => !i.hidden && i.type === 'espacio').length } };

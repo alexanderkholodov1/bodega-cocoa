@@ -10,8 +10,8 @@
 .rango-p { display: grid; align-content: center; gap: .05rem; padding: .3rem .8rem; min-width: 0; }
 .rango-p + .rango-p { border-left: 1px solid var(--rule); }
 .rango-p small { font-size: .72rem; color: var(--ink-soft); font-weight: 400; }
-.rango-p b { font-size: .95rem; white-space: nowrap; }
-@media (max-width: 720px) { .rango-b { width: 100%; } .rango-p { flex: 1 1 50%; } }
+.rango-p b { font-size: .95rem; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .rango-b { width: 100%; max-width: 100%; } .rango-p { flex: 1 1 50%; min-width: 0; } }
 
 /* ---------- el calendario de rango (ventana #fechas) ---------- */
 dialog#fechas { width: min(30rem, 94vw); }
