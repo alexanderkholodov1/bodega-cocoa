@@ -259,7 +259,7 @@
   <div class="tiles t4">
     <div class="tile"><svg class="i"><use href="#i-base"/></svg><b>Base de datos real</b><span>Usuarios, reservas y archivos.</span></div>
     <div class="tile"><svg class="i"><use href="#i-personas"/></svg><b>Cuentas USFQ</b><span>Con correo institucional.</span></div>
-    <div class="tile"><svg class="i"><use href="#i-caja"/></svg><b>El catálogo real</b><span>550 artículos de la bodega.</span></div>
+    <div class="tile"><svg class="i"><use href="#i-caja"/></svg><b>El catálogo real</b><span>Los 508 productos de la bodega.</span></div>
     <div class="tile"><svg class="i"><use href="#i-mundo"/></svg><b>En internet</b><span>Sin instalar nada.</span></div>
   </div>
   <p>Para la bodega: se crea la cuenta del administrador, y listo.</p>
@@ -355,10 +355,10 @@
   <h2>La bodega entera, adentro y ordenada</h2>
   <div class="split" style="grid-template-columns:1fr 1.2fr">
     <div class="tiles" style="grid-template-columns:1fr 1fr">
-      <div class="tile"><span class="num">550</span><span>artículos</span></div>
-      <div class="tile"><span class="num">1 039</span><span>unidades con código</span></div>
-      <div class="tile"><span class="num">39</span><span>kits</span></div>
-      <div class="tile"><span class="num">162</span><span>consumibles</span></div>
+      <div class="tile"><span class="num">508</span><span>productos</span></div>
+      <div class="tile"><span class="num">965</span><span>unidades con serie</span></div>
+      <div class="tile"><span class="num">81</span><span>kits</span></div>
+      <div class="tile"><span class="num">179</span><span>lotes de consumibles</span></div>
     </div>
     <div class="stack" style="gap:10px">
       <p class="ej">Por categoría · catálogo real</p>
@@ -426,13 +426,13 @@
 </section>
 
 <section class="slide" id="construccion">
-  <p class="kicker">Cómo se construyó · una historia de punta a punta</p>
+  <p class="kicker">Cómo se construyó · la historia H2.4, de punta a punta</p>
   <h2>Nunca dos personas con la misma última unidad</h2>
   <div class="flujo">
-    <div class="paso"><span class="bola"><svg class="i"><use href="#i-personas"/></svg></span><b>1 · La historia</b><span><b style="font:inherit;text-transform:none">Dado</b> que tengo la última unidad, <b style="font:inherit;text-transform:none">cuando</b> otra persona envía antes, <b style="font:inherit;text-transform:none">entonces</b> me avisa y no la pierdo sin saber.</span></div>
-    <div class="paso"><span class="bola"><svg class="i"><use href="#i-papel"/></svg></span><b>2 · La spec</b><span>Al enviar, nada supera lo libre; las unidades quedan apartadas.</span></div>
-    <div class="paso"><span class="bola"><svg class="i"><use href="#i-teclado"/></svg></span><b>3 · El código</b><span>Todo o nada, en una sola operación de la base de datos.</span></div>
-    <div class="paso"><span class="bola"><svg class="i"><use href="#i-escudo"/></svg></span><b>4 · La prueba</b><span>33 casos automáticos, antes de cada cambio.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-personas"/></svg></span><b>1 · La historia</b><span><b style="font:inherit;text-transform:none">Dado</b> que tengo en mi reserva la última unidad libre, <b style="font:inherit;text-transform:none">cuando</b> otra persona la envía para mis fechas, <b style="font:inherit;text-transform:none">entonces</b> mi reserva marca que no quedan y no me deja enviar.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-papel"/></svg></span><b>2 · La spec</b><span>reserva.md: al enviar, se apartan las unidades, todo o nada.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-teclado"/></svg></span><b>3 · El código</b><span>enviar() en nube.js: una sola transacción de la base de datos.</span></div>
+    <div class="paso"><span class="bola"><svg class="i"><use href="#i-escudo"/></svg></span><b>4 · La prueba</b><span>Las reglas, en 33 casos automáticos; el flujo, recorrido en dos pestañas.</span></div>
   </div>
   <p class="soft">Así salió cada pantalla: del PRD a la historia, a su spec, al código y a la prueba.</p>
   <div class="foot"><span></span><span data-n></span></div>
