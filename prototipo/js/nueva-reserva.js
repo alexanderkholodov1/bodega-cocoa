@@ -32,7 +32,7 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function dibujar(foco) {
   const { esc, S, item, user } = X, u = d.persona && user(d.persona);
   const personas = S().users.filter(p => p.role !== 'admin' && !p.archivada).sort((a, b) => a.name.localeCompare(b.name, 'es'))
-    .map(p => ({ v: p.id, t: p.name, d: `${p.role === 'profesor' ? 'Profesor' : 'Estudiante'} · ${p.email || p.id}${p.state !== 'activo' ? ` · cuenta ${p.state}` : ''}`, off: p.state !== 'activo' }));
+    .map(p => ({ v: p.id, t: p.name, d: `${p.role === 'profesor' ? 'Profesor' : 'Estudiante'} · ${p.email || p.id}${p.state !== 'activo' ? ` · cuenta ${p.state === 'bloqueado' ? 'bloqueada: desbloquéala en Cuentas para reservar a su nombre' : p.state === 'suspendido' ? 'suspendida' : 'inactiva'}` : ''}`, off: p.state !== 'activo' }));
   const dentro = new Set([...d.lines.map(l => l.itemId), ...d.spaces.map(s => s.itemId)]);
   const cosas = S().items.filter(i => !i.hidden && !dentro.has(i.id)).sort((a, b) => a.name.localeCompare(b.name, 'es')).map(i => {
     const n = libres(i), esp = i.type === 'espacio';

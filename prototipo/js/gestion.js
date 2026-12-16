@@ -264,12 +264,12 @@ export function cuentaView(id) {
 }
 
 // ================= avisos =================
-const TIPO_MAIL = { bienvenida: 'Bienvenida', nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
+const TIPO_MAIL = { bienvenida: 'Bienvenida', clave: 'Contraseña', nueva: 'Nueva reserva', recibida: 'Recibida', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
 export function avisosView(propios) {
   const { S, esc, ago, user } = X, s = S(), yo = X.me(), box = (s.outbox || []).filter(m => !propios || m.para.some(p => p.includes(`<${yo.email}>`)));
   const sel = box.find(m => m.id === R.q.get('m'));
   const d = {
-    id: 'avisos', titulo: propios ? 'Mis avisos' : 'Avisos', archivo: 'avisos', filas: box, clave: m => m.id, href: m => href('avisos', null, { m: m.id }), tam: 10, orden: '-t', placeholder: 'Buscar en los avisos', vacio: 'Todavía no se envió ningún aviso. Aparecen aquí cuando llega una reserva o la bodega decide algo.',
+    id: 'avisos', titulo: propios ? 'Mis avisos' : 'Avisos', archivo: 'avisos', filas: box, clave: m => m.id, href: m => href('avisos', null, { m: m.id }), tam: 10, orden: '-t', placeholder: 'Buscar en los avisos', vacio: propios ? 'Todavía no tienes avisos. Te llegan aquí y a tu correo cuando la bodega aprueba, cambia o rechaza tu reserva, y para recordarte cuándo retirar y devolver.' : 'Todavía no se envió ningún aviso. Aparecen aquí cuando llega una reserva o la bodega decide algo.',
     buscar: m => `${m.asunto} ${m.para.join(' ')} ${TIPO_MAIL[m.tipo] || ''}`,
     cols: [{ k: 't', t: 'Cuándo', fija: true, v: m => `<span class="nm"><b>${ago(m.t)}</b></span>`, s: m => m.t, x: m => new Date(m.t).toISOString().slice(0, 16).replace('T', ' ') }, { k: 'tipo', t: 'Tipo', v: m => `<span class="pill">${TIPO_MAIL[m.tipo] || m.tipo}</span>`, s: m => m.tipo, x: m => TIPO_MAIL[m.tipo] || m.tipo },
       { k: 'asunto', t: 'Asunto', v: m => `<a href="${href('avisos', null, { m: m.id })}">${esc(m.asunto)}</a>`, s: m => m.asunto }, { k: 'para', t: 'Para', v: m => esc(m.para.map(p => p.replace(/<.*>/, '').trim()).join(', ')), s: m => m.para.join(), x: m => m.para.join('; ') }, { k: 'cuerpo', t: 'Texto', solo: true, x: m => m.cuerpo }],
@@ -277,9 +277,9 @@ export function avisosView(propios) {
   };
   const gente = m => m.para.map(p => s.users.find(u => p.includes(`<${u.email}>`))).filter(u => u && u.role !== 'admin' && /\d{9,}/.test((u.wa || '').replace(/\D/g, '')));
   const rid = m => (m.cuerpo.match(/#\/reserva\/([\w-]+)/) || [])[1];
-  const vista = sel ? `<aside class="dc"><header><h2>${TIPO_MAIL[sel.tipo] || sel.tipo}</h2><a class="d-all" href="${href('avisos')}">Cerrar</a></header><div class="dc-b"><div class="nm"><b>${esc(sel.asunto)}</b><small>Para: ${esc(sel.para.join(', '))} · ${ago(sel.t)}</small></div><pre class="mail-body">${esc(sel.cuerpo)}</pre>
+  const vista = sel ? `<aside class="dc"><header><h2>${TIPO_MAIL[sel.tipo] || sel.tipo}</h2><a class="d-all" href="${href('avisos')}">Cerrar</a></header><div class="dc-b"><div class="nm"><b>${esc(sel.asunto)}</b><small>Para: ${esc(sel.para.join(', '))} · ${ago(sel.t)}</small></div><pre class="mail-body">${esc(sel.cuerpo).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre>
       <div class="acts">${rid(sel) ? `<a class="btn" href="${href('reserva', rid(sel))}">Abrir la reserva</a>` : ''}${propios ? '' : gente(sel).map(u => `<a class="btn-2" target="_blank" rel="noopener" href="https://wa.me/${u.wa.replace(/\D/g, '')}?text=${encodeURIComponent(`${sel.asunto}\n\n${sel.cuerpo}`)}">Enviar a ${esc(u.name.split(' ')[0])} por WhatsApp</a>`).join('')}</div></div></aside>` : '';
-  const nota = X.isN() ? 'Con cuentas reales estos avisos todavía no salen solos: aquí ves lo que cada persona recibiría y puedes mandarlo por WhatsApp con un clic.' : 'Es una demostración: los correos no salen de verdad. Aquí ves exactamente lo que recibiría cada persona, y puedes mandarlo por WhatsApp con un clic.';
+  const nota = propios ? 'Lo que la bodega te envió por correo, en un solo lugar: aprobaciones, cambios, recordatorios y avisos de tu cuenta.' : X.isN() ? 'Con cuentas reales estos avisos todavía no salen solos: aquí ves lo que cada persona recibiría y puedes mandarlo por WhatsApp con un clic.' : 'Es una demostración: los correos no salen de verdad. Aquí ves exactamente lo que recibiría cada persona, y puedes mandarlo por WhatsApp con un clic.';
   return cabeza(propios ? 'Mis avisos' : 'Avisos', nota, !propios && !X.isN() ? `<button class="btn-2" data-adm="sim-recordar">Simular: recordatorios del día</button><button class="btn-2" data-adm="sim-vence">Simular: una devolución vence</button>` : '') + `<div class="${sel ? 'mail-pv' : ''}"><div class="dt-main">${tabla(d)}</div>${vista}</div>`;
 }
 

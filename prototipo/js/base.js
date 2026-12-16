@@ -172,11 +172,14 @@ function redibujarAjustes() {
 // lleva (lo dibuja el CSS) y abre esta ventana: se desbloquea si se sigue trabajando con el autor. Nunca «no funciona».
 // data-completa-d agrega una línea sobre qué hacer mientras tanto.
 let dCompleta;
+// Invitar a seguir con el autor es para la bodega (el administrador) y para quien lee las páginas públicas; no para un
+// estudiante que usa el portal
+const paraLaBodega = () => !document.getElementById('portal') || document.body.classList.contains('adm');
 export function versionCompleta(que, mientras = '') {
   if (!dCompleta) { dCompleta = document.createElement('dialog'); dCompleta.id = 'completa'; dCompleta.className = 'ventana'; document.body.append(dCompleta); }
   dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et"><span class="candado-i" aria-hidden="true"></span>Trabajo a futuro</p><h3>${que}</h3>
     ${mientras ? `<p>${mientras}</p>` : ''}<p class="small">Está prevista para la siguiente etapa de la plataforma. Lo que ves aquí muestra cómo se verá y cómo se usará.</p>
-    <div class="row grupo"><button type="button" class="btn" data-abrir-soporte>Contactar al autor</button><button class="btn-3" value="ok">Entendido</button></div></form>`;
+    <div class="row grupo">${paraLaBodega() ? '<button type="button" class="btn" data-abrir-soporte>Contactar al autor</button>' : ''}<button class="${paraLaBodega() ? 'btn-3' : 'btn'}" value="ok">Entendido</button></div></form>`;
   abrir(dCompleta); dCompleta.querySelector('.btn').focus();
 }
 // Soporte técnico: quién hizo la plataforma y cómo pedirle ayuda (pasar los datos del sistema anterior, ajustes, algo
@@ -197,7 +200,7 @@ for (const el of document.querySelectorAll('[data-autor-contacto]')) el.innerHTM
 document.addEventListener('click', e => {
   if (e.target.closest('[data-abrir-soporte]')) { e.preventDefault(); return abrirSoporte(); }
   const c = e.target.closest('[data-completa]'); if (c) { e.preventDefault(); return versionCompleta(c.dataset.completa, c.dataset.completaD || ''); }
-  if (e.target.closest('[data-abrir-ajustes]')) return abrirAjustes();
+  if (e.target.closest('[data-abrir-ajustes]')) { e.preventDefault(); return abrirAjustes(); }
   if (e.target.closest('[data-cerrar-ajustes]')) return cerrar(dAjustes);
   if (e.target.closest('[data-ajustes-pred]')) { guardar({ ...PRED }); return redibujarAjustes(); }
   const p = e.target.closest('[data-letra-paso]'); if (p) { const n = +p.dataset.letraPaso; guardar({ letra: n ? letraDe(ajustes().letra + n) : 100 }); return redibujarAjustes(); }

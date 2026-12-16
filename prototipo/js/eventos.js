@@ -76,8 +76,8 @@ function guardar(f) {
   if (v.que === 'mantenimiento' && !cosa) return err('Elige el equipo o espacio que entra a mantenimiento.');
   const e = { id: 'ev-' + Date.now(), tipo: v.que, titulo: v.titulo.trim(), itemId: cosa?.id || '', desde, hasta, nota: v.nota.trim(), por: me().name, creado: Date.now() };
   (s.eventos ||= []).push(e); X.save(); BA.cerrar(f.closest('dialog')); X.update();
-  const n = s.res.filter(r => X.HOLDING.includes(r.state) && choques(r).includes(e)).length;
-  X.toast(`${TIPOS[e.tipo]} agregado al calendario.${n ? ` Choca con ${n === 1 ? 'una reserva' : `${n} reservas`}: se marca en la cola.` : ''}`, antes);
+  const cs = s.res.filter(r => X.HOLDING.includes(r.state) && choques(r).includes(e)).map(r => r.code);
+  X.toast(`${TIPOS[e.tipo]} agregado al calendario.${cs.length ? ` Choca con ${cs.length === 1 ? 'la reserva' : 'las reservas'} ${cs.join(', ')}: quedan marcadas en Reservas para que las cambies o avises. Si no querías, deshazlo.` : ''}`, antes);
 }
 
 document.addEventListener('submit', e => { const f = e.target.closest('[data-ev-form]'); if (f && X) { e.preventDefault(); guardar(f); } });

@@ -898,3 +898,12 @@ footer.site .link { font: inherit; color: inherit; text-decoration: underline; p
 .soporte .contacto dd { margin: 0; overflow-wrap: anywhere; }
 .roadmap .candado-i { margin-right: .4em; vertical-align: -.1em; }
 .offer .link { font: inherit; color: inherit; padding: 0; background: none; border: 0; text-decoration: underline; cursor: pointer; letter-spacing: inherit; text-transform: inherit; }
+
+/* «opcional» y las pistas van junto al nombre del campo, no en una línea suelta */
+label:has(> small) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5em; row-gap: .35rem; }
+label:has(> small) > :not(small) { flex: 1 1 100%; } label > small { color: var(--ink-soft); }
+/* campo de archivo en español: el input queda accesible pero invisible; se ve nuestro botón y el nombre elegido */
+.archivo input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.archivo-b { display: flex; align-items: center; gap: 12px; cursor: pointer; } .archivo-n { font-weight: 400; color: var(--ink-soft); overflow-wrap: anywhere; }
+.archivo:focus-within .archivo-b .btn-3 { outline: 3px solid var(--focus, var(--red)); outline-offset: 2px; }
+.archivo { position: relative; }

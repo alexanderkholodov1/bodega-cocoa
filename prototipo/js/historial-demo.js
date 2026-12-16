@@ -27,7 +27,7 @@ export function historial({ prefix, items, users, ahora = Date.now() }) {
     const y = r(), tarde = y < 0.8 ? -Math.floor(r() * 40) : y < 0.95 ? 20 + Math.floor(r() * 160) : (1 + Math.floor(r() * 3)) * 1440;
     const danadas = state === 'devuelta' && r() < 0.05 ? [lines[0].units[0]] : [];
     out.push({ id: `h-${k}`, code: `${prefix}-${1900 + k}`, userId: u.id, state, created: from - (1 + Math.floor(r() * 5)) * 864e5, from, to, motivo: pick(MOTIVOS), nota: '', lines, spaces: [],
-      ...(state === 'devuelta' ? { devueltaEn: dentroDeHorario(to + tarde * 60e3), danadas, devueltas: lines.flatMap(l => l.units) } : {}), approvedBy: state === 'rechazada' ? '' : 'Paula Andrade',
+      ...(state === 'devuelta' ? { devueltaEn: dentroDeHorario(to + tarde * 60e3), danadas, danos: Object.fromEntries(danadas.map((c, i) => [c, (k + i) % 3 ? 'danada' : 'mant'])), devueltas: lines.flatMap(l => l.units) } : {}), approvedBy: state === 'rechazada' ? '' : 'Paula Andrade',
       ...(state === 'rechazada' ? { rejectReason: 'No hay unidades para esas fechas' } : {}), history: [{ t: from - 864e5, text: 'Enviada' }, ...(state === 'rechazada' ? [{ t: from - 36e5 * 20, text: 'Rechazada por Paula Andrade' }] : state === 'cancelada' ? [{ t: from - 36e5 * 20, text: 'Cancelada por la persona' }] : [{ t: from - 36e5 * 20, text: 'Aprobada por Paula Andrade' }]),
         ...(state === 'devuelta' ? [{ t: from + 5 * 60e3, text: `Retirada: ${lines.flatMap(l => l.units).join(', ')}` }, { t: dentroDeHorario(to + tarde * 60e3), text: tarde > 15 ? 'Devuelta con retraso' : 'Devuelta completa y a tiempo' }] : state === 'noretiro' ? [{ t: from + 30 * 60e3, text: 'No retirada: las unidades se liberaron' }] : [])] });
   }

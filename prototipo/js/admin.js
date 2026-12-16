@@ -75,7 +75,7 @@ export function articleForm() {
     <label data-for="cantidad">Cantidad<input name="qty" type="number" min="1" value="${esc(f.qty || '5')}"></label>
     <label class="wide-f" data-for="unidades">Lista de accesorios <small>una línea cada uno; se revisa al devolver</small><textarea name="includes" rows="3">${esc(f.includes || '')}</textarea></label>
     <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores">Solo profesores</option></select></label>
-    <label class="wide-f">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"></label>
+    <label class="wide-f archivo">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"><span class="archivo-b"><span class="btn-3 sm">Elegir una foto</span><span class="archivo-n">Ninguna elegida</span></span></label>
     ${ui.invErr ? `<p class="err wide-f" role="alert">${ui.invErr}</p>` : ''}
     <div class="row wide-f"><button class="btn">Guardar y publicar</button><a class="btn-3" href="#/inventario">Cancelar</a></div>
     <p class="small wide-f">Queda disponible para reservar en cuanto lo guardas.</p></form>`;
@@ -143,26 +143,47 @@ function puedeQuitarAdmin(u) {
 const ADMINS = 'Administradores de la bodega';
 const quien = u => `${u.name} <${u.email}>`;
 // El texto lo redacta correos.js: es el mismo que enviaría un servidor, así que aquí se ve exactamente lo que se mandaría.
+// Los avisos que la demostración trae al empezar: los que la bodega ya habría enviado por las reservas sembradas, con su
+// hora real, para que «Avisos» y «Mis avisos» muestren desde el primer momento cómo se ve cada tipo
+export function sembrarAvisos(res, users, items) {
+  const u = id => users.find(x => x.id === id), nombre = id => items.find(i => i.id === id)?.name || id, base = basePortal(), out = [];
+  const pon = (tipo, r, t, extra = {}) => { const p = u(r.userId); if (!p) return; const m = redactar(tipo, r, p, { nombre, base, ...extra });
+    out.push({ id: `m-s${out.length}`, t, tipo: m.tipo, para: m.destino === 'admins' ? [ADMINS] : m.destino === 'ambos' ? [quien(p), ADMINS] : [quien(p)], asunto: m.asunto, cuerpo: m.cuerpo }); };
+  const h = (r, re) => (r.history || []).find(x => re.test(x.text))?.t;
+  for (const r of res.filter(x => !x.id.startsWith('h-'))) {
+    const enviada = h(r, /^Enviada/) || r.created; if (enviada <= Date.now()) { pon('nueva', r, enviada); pon('recibida', r, enviada); }
+    const ap = h(r, /^Aprobada/); if (ap && ap <= Date.now()) pon('aprobada', r, ap);
+    const re = h(r, /^Rechazada/); if (re && re <= Date.now()) pon('rechazada', r, re);
+    if (r.state === 'vencida') pon('vencida', r, h(r, /^Vencida/) || r.to + 15 * 60e3);
+    if (r.state === 'aprobada' && r.from - Date.now() < 30 * 36e5) pon('recordatorioRetiro', r, Math.min(Date.now() - 30 * 60e3, r.from - 864e5 + 8 * 36e5));
+  }
+  for (const p of users.filter(x => x.clave?.estado === 'pendiente')) { const m = redactarCuenta('bienvenida', p, { base });
+    out.push({ id: `m-s${out.length}`, t: p.clave.enviada, tipo: 'bienvenida', para: [quien(p)], asunto: m.asunto, cuerpo: m.cuerpo }); }
+  return out.filter(m => m.t <= Date.now()).sort((a, b) => b.t - a.t);
+}
 export function mail(tipo, para, asunto, cuerpo) {
   const s = st(); s.outbox ||= [];
   s.outbox.unshift({ id: `m${Date.now()}${Math.floor(Math.random() * 1e3)}`, t: Date.now(), tipo, para: [].concat(para), asunto, cuerpo });
   if (s.outbox.length > 80) s.outbox.length = 80;
 }
+// La dirección del portal para los enlaces de cada correo (la que tendría el correo real)
+const basePortal = () => (typeof location === 'undefined' ? '' : `${location.origin}${location.pathname}`);
 const redacta = (tipo, r, extra) => {
-  const u = user(r.userId), m = redactar(tipo, r, u, { nombre: id => item(id).name, ...extra });
+  const u = user(r.userId), m = redactar(tipo, r, u, { nombre: id => item(id).name, base: basePortal(), ...extra });
   mail(m.tipo, m.destino === 'admins' ? ADMINS : m.destino === 'ambos' ? [quien(u), ADMINS] : quien(u), m.asunto, m.cuerpo);
 };
 export const avisos = {
-  nueva: r => redacta('nueva', r), aprobada: r => redacta('aprobada', r), rechazada: r => redacta('rechazada', r),
+  nueva: r => { redacta('nueva', r); redacta('recibida', r); }, aprobada: r => redacta('aprobada', r), rechazada: r => redacta('rechazada', r),
   modificada: (r, cambios) => redacta('modificada', r, { cambios }), vencida: r => redacta('vencida', r),
   recordatorioRetiro: r => redacta('recordatorioRetiro', r), recordatorioDevolucion: r => redacta('recordatorioDevolucion', r),
   faltante: (r, faltantes) => redacta('faltante', r, { faltantes }),
-  bienvenida: u => { const m = redactarCuenta('bienvenida', u, { base: location.href.split('#')[0] }); mail(m.tipo, quien(u), m.asunto, m.cuerpo); },
+  bienvenida: u => { const m = redactarCuenta('bienvenida', u, { base: basePortal() }); mail(m.tipo, quien(u), m.asunto, m.cuerpo); },
+  clave: u => { const m = redactarCuenta('clave', u, { base: basePortal() }); mail(m.tipo, quien(u), m.asunto, m.cuerpo); },
 };
 // Si la persona ya cambió la contraseña que le llegó al crear su cuenta. Las cuentas sin registro son anteriores a este
 // paso y ya entraron: cuentan como cambiadas.
 export const clave = u => u.clave || { estado: 'cambiada' };
-const TIPO_MAIL = { bienvenida: 'Bienvenida', nueva: 'Nueva reserva', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
+const TIPO_MAIL = { bienvenida: 'Bienvenida', clave: 'Contraseña', nueva: 'Nueva reserva', recibida: 'Recibida', aprobada: 'Aprobada', rechazada: 'Rechazada', modificada: 'Modificada', vencida: 'Vencida', recordatorio: 'Recordatorio', faltante: 'Faltante' };
 
 function simRecordar() {
   const s = st(), n = [];
@@ -170,7 +191,7 @@ function simRecordar() {
     if (r.state === 'aprobada' && day(r.from) === 'mañana' && !r.recRet) { avisos.recordatorioRetiro(r); r.recRet = true; n.push(r); }
     if (r.state === 'curso' && !r.recDev && r.to - Date.now() < 8 * 36e5 && r.to > Date.now()) { avisos.recordatorioDevolucion(r); r.recDev = true; n.push(r); }
   }
-  save(); update(); n.length ? hecho(`${n.length} ${n.length === 1 ? 'recordatorio enviado' : 'recordatorios enviados'}: míralos arriba.`) : toast('No hay nada que recordar ahora: ya se enviaron o no hay retiros mañana ni devoluciones hoy.');
+  save(); update(); n.length ? hecho(`${n.length} ${n.length === 1 ? 'recordatorio enviado' : 'recordatorios enviados'}: ${n.length === 1 ? 'míralo' : 'míralos'} arriba.`) : toast('No hay nada que recordar ahora: ya se enviaron o no hay retiros mañana ni devoluciones hoy.');
 }
 function simVence() {
   const s = st(), r = s.res.find(x => x.state === 'curso');
@@ -278,7 +299,7 @@ export function consejo(r, faltan = 0, danos = 0) {
   if (tarde > 15) { n -= tarde > 24 * 60 ? 2 : 1; cifras.push(`Devuelve ${BA.duracion(tarde * 60e3)} tarde`); } else cifras.push('Devuelve a tiempo');
   if (faltan) { n -= Math.min(2, faltan); cifras.push(`Falta${faltan === 1 ? '' : 'n'} ${faltan} ${faltan === 1 ? 'cosa' : 'cosas'}`); }
   if (danos) { n -= Math.min(2, danos); cifras.push(`${danos} ${danos === 1 ? 'unidad vuelve' : 'unidades vuelven'} con daño o para mantenimiento`); }
-  if (prev != null) cifras.push(`Su promedio hasta hoy: ${String(prev).replace('.', ',')} (${(u.calificaciones || []).length || 'sin'} calificaciones)`);
+  if (prev != null) cifras.push(`Su promedio hasta hoy: ${String(prev).replace('.', ',')} (${(n => n ? `${n} ${n === 1 ? 'calificación' : 'calificaciones'}` : 'sin calificaciones')((u.calificaciones || []).length)})`);
   return { n: Math.max(1, Math.min(5, n)), cifras };
 }
 export function devolver(id) {
@@ -329,7 +350,7 @@ function registrarDevolucion(r, fd) {
   const otra = s.res.some(x => x.userId === u.id && x.id !== r.id && x.state === 'vencida'), desbloquea = !pendiente && u.state === 'bloqueado' && !otra;
   if (desbloquea) Object.assign(patchU, { state: 'activo', estadoPor: yo, estadoCuando: Date.now(), estadoMotivo: `Devolvió ${r.code}` });
   const texto = [pendiente ? 'Devolución parcial' : 'Devuelta', vuelven.size ? `vuelve ${[...vuelven].join(', ')}` : '', faltanU.length || faltanC.length ? `falta ${[...faltanU, ...faltanC].join(', ')}` : '', marcadas.length ? `marcadas: ${marcadas.join(', ')}` : '', faltanKit.length ? `faltó del kit: ${faltanKit.join('; ')}` : '', `calificación ${nota} de 5, por ${yo}`].filter(Boolean).join(' · ');
-  const patchR = { devueltas: [...(r.devueltas || []), ...vuelven], devCant, danadas: [...(r.danadas || []), ...Object.keys(ustate)], ...(pendiente ? {} : { state: 'devuelta', devueltaEn: Date.now() }) };
+  const patchR = { devueltas: [...(r.devueltas || []), ...vuelven], devCant, danadas: [...(r.danadas || []), ...Object.keys(ustate)], danos: { ...(r.danos || {}), ...ustate }, ...(faltanKit.length ? { faltantes: [...(r.faltantes || []), ...faltanKit] } : {}), ...(pendiente ? {} : { state: 'devuelta', devueltaEn: Date.now() }) };
   const msg = `${pendiente ? `Devolución parcial: ${r.code} sigue en curso; falta devolver ${[...faltanU, ...faltanC].join(', ')}.` : `Devolución de ${r.code} registrada.`}${marcadas.length ? ` Marcadas en el inventario: ${marcadas.join(', ')}.` : ''}${desbloquea ? ` La cuenta de ${u.name} queda desbloqueada.` : ''} Calificación: ${nota} de 5.`;
   if (faltanKit.length) avisos.faltante(r, faltanKit);
   BA_cerrar();
@@ -592,8 +613,9 @@ async function articuloNuevo(f) {
   if (type === 'unidades' || type === 'kit') {
     const cs = codigos(String(f.get('codes') || ''), name);
     if (!cs.length) { ui.invErr = 'Escribe al menos un código de unidad (o un prefijo y cuántas: «FX6 ×3»).'; return update(); }
-    const ya = todosLosCodigos(), dup = cs.find(c => ya.has(c)) || cs.find((c, i) => cs.indexOf(c) !== i);
-    if (dup) { ui.invErr = `El código ${esc(dup)} ya existe. Cada unidad tiene el suyo: no se duplica.`; return update(); }
+    const ya = todosLosCodigos(), dup = cs.find(c => ya.has(c)), rep = cs.find((c, i) => cs.indexOf(c) !== i);
+    if (dup) { ui.invErr = `El código ${esc(dup)} ya existe en el inventario. Cada unidad tiene el suyo: elige otro.`; return update(); }
+    if (rep) { ui.invErr = `El código ${esc(rep)} está repetido en la lista. Cada unidad tiene el suyo.`; return update(); }
     nuevo.units = cs.map(code => ({ code, state: 'ok' }));
   } else if (type === 'cantidad') { nuevo.qty = Math.max(1, parseInt(f.get('qty'), 10) || 1); nuevo.units = undefined; }
   else if (type === 'espacio') nuevo.who = f.get('who');
@@ -644,7 +666,9 @@ document.addEventListener('input', e => {
 });
 // Lo elegido en un buscador del panel (buscador.js) entra como una acción más
 document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre === 'e-add') { antes = X.foto(); act('e-add', e.detail.valor, null); } });
-document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) { antes = X.foto(); act(b.dataset.adm, b.dataset.id, b); } });
+// El campo de archivo habla español: el botón y el nombre del archivo elegido son nuestros
+document.addEventListener('change', e => { if (e.target.matches('.archivo input[type=file]')) e.target.closest('.archivo').querySelector('.archivo-n').textContent = e.target.files?.[0]?.name || 'Ninguna elegida'; });
+document.addEventListener('click', e => { const b = e.target.closest('[data-adm]'); if (b && X) { if (b.matches('a[href="#"]')) e.preventDefault(); antes = X.foto(); act(b.dataset.adm, b.dataset.id, b); } });
 document.addEventListener('submit', e => { const f = e.target.closest('[data-adm-form]'); if (f && X) { e.preventDefault(); antes = X.foto(); form(f.dataset.admForm, f.dataset.id, new FormData(f), f); } });
 document.addEventListener('change', e => {
   const t = e.target; if (!X) return;

@@ -20,6 +20,8 @@ export function redactar(tipo, r, u, { nombre, cambios = [], faltantes = [], bas
   switch (tipo) {
     case 'nueva': return { tipo, destino: 'admins', asunto: `Nueva reserva ${r.code} de ${u.name}`,
       cuerpo: `${u.name} pidió ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nMotivo: ${r.motivo || '—'}\n\nAprobarla: ${ver('?accion=aprobar')}\nVer los detalles: ${ver()}\nRechazarla: ${ver('?accion=rechazar')}` };
+    case 'recibida': return { tipo, destino: 'usuario', asunto: `Recibimos tu reserva ${r.code}`,
+      cuerpo: `Hola ${yo}: recibimos tu reserva de ${todo}.\nRetiro ${fecha(r.from)} · devolución ${fecha(r.to)}.\nSus unidades ya están apartadas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.\n\nVer la reserva: ${ver()}` };
     case 'aprobada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} fue aprobada`,
       cuerpo: `Hola ${yo}: la bodega aprobó tu reserva.\nRetiras ${fecha(r.from)} y devuelves ${fecha(r.to)}.\n${unidades}\n\nPresenta tu comprobante al retirar: ábrelo aquí ${ver()}. Aprobó ${r.approvedBy || 'la bodega'}.` };
     case 'rechazada': return { tipo, destino: 'usuario', asunto: `Tu reserva ${r.code} no fue aprobada`,
@@ -45,6 +47,9 @@ export function redactarCuenta(tipo, u, { base = '' } = {}) {
   switch (tipo) {
     case 'bienvenida': return { tipo, destino: 'usuario', asunto: 'Tu cuenta de la Bodega COCOA',
       cuerpo: `Hola ${yo}: la Bodega COCOA te creó una cuenta con este correo.\nCrea tu contraseña aquí: ${base}#/activar?correo=${encodeURIComponent(u.email)}\n\nDespués podrás reservar equipos y espacios. Si olvidas tu contraseña, en «Entrar» pulsa «¿Olvidaste tu contraseña?» y te llega un enlace para cambiarla.` };
+
+    case 'clave': return { tipo, destino: 'usuario', asunto: 'Crea una contraseña nueva para la Bodega COCOA',
+      cuerpo: `Hola ${yo}: pediste cambiar tu contraseña.\nCrea una nueva aquí: ${base}#/activar?correo=${encodeURIComponent(u.email)}\n\nSi no lo pediste tú, ignora este correo: tu contraseña sigue igual.` };
   }
   throw new Error(`Correo desconocido: ${tipo}`);
 }

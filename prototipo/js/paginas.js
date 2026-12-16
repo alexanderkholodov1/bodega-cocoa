@@ -33,6 +33,14 @@ export const bucket = (t, hoy = Date.now()) => { const h0 = dia0(hoy).getTime(),
 const BUCKETS = [{ v: 'hoy', t: 'Hoy' }, { v: 'manana', t: 'Mañana' }, { v: 'sem', t: 'Próximos 7 días' }, { v: 'despues', t: 'Más adelante' }, { v: 'antes', t: 'Ya pasó' }];
 
 // ---------- comprobantes en PDF (una hoja por reserva), para la planta de seguridad ----------
+// Cómo hablar con la bodega, para estudiantes y profesores: su horario y el correo de sus administradores (de las cuentas
+// de la plataforma, nunca escrito a mano). Para cancelar una reserva aprobada, pedir un cambio o avisar de algo.
+export function contactoBodega(r) {
+  const { S, esc } = X, ad = S().users.filter(u => u.role === 'admin' && u.state === 'activo');
+  const asunto = encodeURIComponent(r ? `Mi reserva ${r.code}` : 'Bodega COCOA'), para = ad.map(u => u.email).join(',');
+  return `<section class="dc bodega-c"><header><h2>La bodega</h2></header><div class="dc-b"><p class="small">Atiende de lunes a viernes, de 08:30 a 17:20, salvo feriados. Escríbele para cancelar una reserva aprobada, pedir un cambio o avisar de algo.</p>
+    ${ad.length ? `<p class="small">${ad.map(u => esc(u.name)).join(' y ')}</p><div class="grupo"><a class="btn-2" href="mailto:${esc(para)}?subject=${asunto}">Escribir a la bodega</a></div>` : ''}</div></section>`;
+}
 // El orden por defecto de las reservas: primero lo que pide atención (vencidas, por aprobar, por retirar, en curso), de
 // lo más próximo a lo más lejano; después el historial, de lo más reciente a lo más antiguo
 const RANGO = { vencida: 0, revision: 1, aprobada: 2, curso: 3 };
@@ -153,7 +161,7 @@ export function reservaView(id) {
   return `<nav class="crumbs">${migas}</nav><header class="big pg"><h1>Reserva <span class="mono">${r.code}</span></h1>${tag(r.state)}${r.modified ? '<span class="pill pend">Modificada por la bodega</span>' : ''}<p>${admin ? `<a href="${href('cuenta', u.id)}">${esc(u.name)}</a> · ` : ''}${lineasTxt(r).length} ${lineasTxt(r).length === 1 ? 'artículo' : 'artículos'}</p></header>
     ${aviso}${rechazo}<div class="dt"><div class="dt-main"><section class="dc"><header><h2>Qué se presta</h2></header><div class="dc-b">${lineas}</div></section>${A.editing(r.id) ? `<section class="dc"><div class="dc-b">${A.editView(r)}</div></section>` : ''}${entrega}
       <section class="dc"><header><h2>Cuándo</h2></header><div class="dc-b">${cuando}</div></section></div>
-    <aside class="dt-side">${!admin && r.state === 'revision' ? X.qrAprobar(r) : ''}${acts}${persona}${motivo}${hist}</aside></div>`;
+    <aside class="dt-side">${!admin && r.state === 'revision' ? X.qrAprobar(r) : ''}${acts}${persona}${motivo}${hist}${admin ? '' : contactoBodega(r)}</aside></div>`;
 }
 
 // ---------- calendario ----------
@@ -217,14 +225,20 @@ export function abrirPaleta() {
     pal.addEventListener('input', e => { if (e.target.classList.contains('pal-in')) pintar(e.target.value); });
     pal.addEventListener('keydown', e => { if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return; const l = [...pal.querySelectorAll('a.pal-r')]; if (!l.length) return; let i = l.findIndex(a => a.classList.contains('on'));
       if (e.key === 'Enter') { e.preventDefault(); (l[Math.max(0, i)]).click(); return; } e.preventDefault(); l[i]?.classList.remove('on'); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l[i].classList.add('on'); l[i].scrollIntoView({ block: 'nearest' }); }); }
-  pal.innerHTML = `<input class="pal-in" type="search" placeholder="Busca una reserva, persona, equipo o página…" aria-label="Buscar en todo" autocomplete="off"><div class="pal-l" role="listbox"></div><div class="pal-f"><span>↑ ↓ para moverte</span><span>Enter para abrir</span><span>Esc para cerrar</span></div>`;
+  pal.innerHTML = `<input class="pal-in" type="text" placeholder="Busca una reserva, persona, equipo o página…" aria-label="Buscar en todo" autocomplete="off"><div class="pal-l" role="listbox"></div><div class="pal-f"><span>↑ ↓ para moverte</span><span>Enter para abrir</span><span>Esc para cerrar</span></div>`;
   pintar(''); pal.showModal(); pal.querySelector('.pal-in').focus();
 }
 function pintar(q) {
   const { S, esc, user, item, STATES } = X, admin = S().view === 'bodega', t = quitaAcentos(q).split(/\s+/).filter(Boolean), pasa = s => t.every(x => quitaAcentos(s).includes(x));
   const grupos = [];
-  const paginas = (admin ? [['Panel del día', 'panel'], ['Reservas', 'reservas'], ['Calendario', 'calendario'], ['Inventario', 'inventario'], ['Unidades', 'unidades'], ['Cuentas', 'cuentas'], ['Avisos', 'avisos']] : [['Catálogo', 'catalogo'], ['Mis reservas', 'mis'], ['Mis avisos', 'avisos']]).filter(([n]) => pasa(n));
-  if (paginas.length) grupos.push(['Páginas', paginas.map(([n, p]) => ({ h: href(p), a: n, b: '' }))]);
+  // Las cosas para estudiantes y profesores: lo que se presta, abre su ficha
+  if (!admin) { const vis = S().items.filter(i => !i.hidden && t.length), porNombre = vis.filter(i => pasa(`${i.name} ${i.area} ${i.brand || ''}`));
+    const ar = [...porNombre, ...vis.filter(i => !porNombre.includes(i) && pasa(i.desc || ''))].slice(0, 8);
+    if (ar.length) grupos.push(['Para reservar', ar.map(i => ({ h: '#', d: `data-adm="ficha" data-id="${esc(i.id)}"`, a: i.name, b: i.type === 'espacio' ? 'Espacio' : i.area, c: '' }))]); }
+  const paginas = (admin ? [['Panel del día', 'panel'], ['Reservas', 'reservas'], ['Calendario', 'calendario'], ['Inventario', 'inventario'], ['Etiquetas QR', 'inventario', { etiquetas: 1 }], ['Unidades', 'unidades'], ['Cuentas', 'cuentas'], ['Reportes', 'reportes'], ['Avisos', 'avisos'], ['Mi perfil', 'perfil']]
+    : [['Catálogo', 'catalogo'], ['Espacios', 'catalogo', { vista: 'espacios' }], ['Mis reservas', 'mis'], ['Mis avisos', 'avisos'], ['Mi perfil', 'perfil']]).filter(([n]) => pasa(n));
+  const acciones = [['Ajustes: tema, letra, movimiento', 'data-abrir-ajustes'], ['Soporte técnico', 'data-abrir-soporte']].filter(([n]) => pasa(`${n} ayuda contraste letra tamaño oscuro`));
+  if (paginas.length || acciones.length) grupos.push(['Páginas', [...paginas.map(([n, p, q]) => ({ h: href(p, null, q), a: n, b: '' })), ...acciones.map(([n, d]) => ({ h: '#', d, a: n, b: '' }))]]);
   const rs = S().res.filter(r => (admin || r.userId === S().me) && pasa(`${r.code} ${user(r.userId).name} ${lineasLargo(r).join(' ')} ${r.motivo}`)).slice(0, 6);
   if (rs.length && (t.length || true)) grupos.push(['Reservas', rs.map(r => ({ h: href('reserva', r.id), a: `${r.code} · ${user(r.userId).name}`, b: STATES[r.state][0], c: lineasTxt(r).join(' · ') }))]);
   if (admin) {
@@ -233,7 +247,7 @@ function pintar(q) {
     const us = S().users.filter(u => t.length && pasa(`${u.name} ${u.email}`)).slice(0, 6);
     if (us.length) grupos.push(['Cuentas', us.map(u => ({ h: href('cuenta', u.id), a: u.name, b: u.role, c: u.email }))]);
   }
-  pal.querySelector('.pal-l').innerHTML = grupos.map(([g, l]) => `<div class="pal-g">${g}</div>${l.map(x => `<a class="pal-r" role="option" href="${x.h}"><span><b>${esc(x.a)}</b>${x.c ? `<br><small>${esc(x.c)}</small>` : ''}</span><em>${esc(x.b || '')}</em></a>`).join('')}`).join('') || `<p class="pal-g">Nada coincide con «${esc(q)}»</p>`;
+  pal.querySelector('.pal-l').innerHTML = grupos.map(([g, l]) => `<div class="pal-g">${g}</div>${l.map(x => `<a class="pal-r" role="option" href="${x.h}" ${x.d || ''}><span><b>${esc(x.a)}</b>${x.c ? `<br><small>${esc(x.c)}</small>` : ''}</span><em>${esc(x.b || '')}</em></a>`).join('')}`).join('') || `<p class="pal-g">Nada coincide con «${esc(q)}»</p>`;
   pal.querySelector('a.pal-r')?.classList.add('on');
 }
 addEventListener('keydown', e => { if (X && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && X.S().view) { e.preventDefault(); abrirPaleta(); } });
@@ -277,5 +291,5 @@ export function misReservasView() {
     facets: [{ k: 'estado', t: 'Estado', f: r => r.state, opts: () => ORDEN.map(v => ({ v, t: STATES[v][0] })) }],
     acciones: r => { const late = r.from - Date.now() < 36e5; return `${['aprobada', 'curso'].includes(r.state) ? `<button class="btn-3 sm" data-act="receipt" data-id="${r.id}">Comprobante</button>` : ''}${['revision', 'aprobada'].includes(r.state) && !late ? `<button class="btn-2 sm" data-act="cancel" data-id="${r.id}">Cancelar</button>` : ''}`; },
     exportes: [{ t: 'Calendario (.ics)', s: 'mis retiros y devoluciones', fn: rs => { const n = `mis-reservas-${E.fechaArchivo()}.ics`; E.bajar(n, E.ics(eventosDe(rs.filter(r => HOLDING.includes(r.state))), 'Mis reservas · Bodega COCOA')); X.toast(`Descargado: ${n}.`); } }] };
-  return cabeza('Mis reservas', `Hola, ${esc(u.name.split(' ')[0])}. Aquí ves qué sigue y todo lo que has reservado.`, `<a class="btn" href="${href('catalogo')}">Nueva reserva</a>`) + `<div class="dt-main">${hero}${kp}${tabla(d)}</div>`;
+  return cabeza('Mis reservas', `Hola, ${esc(u.name.split(' ')[0])}. Aquí ves qué sigue y todo lo que has reservado.`, `<a class="btn" href="${href('catalogo')}">Nueva reserva</a>`) + `<div class="dt-main">${hero}${kp}${tabla(d)}${contactoBodega()}</div>`;
 }

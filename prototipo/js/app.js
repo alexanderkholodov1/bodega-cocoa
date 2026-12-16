@@ -43,7 +43,8 @@ const STATES = {
 // ---------- estado ----------
 function fresh() {
   const t1 = workday(1), inv = A.emptyInv();
-  return { items: A.buildItems(CAT.items, inv), inv, outbox: [], users: seedUsers(), res: [...seedReservations(B.prefix, CAT.items, CAT.cast), ...historial({ prefix: B.prefix, items: CAT.items, users: seedUsers() })], seq: 2700, eventos: EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }),
+  const users = seedUsers(), res = [...seedReservations(B.prefix, CAT.items, CAT.cast), ...historial({ prefix: B.prefix, items: CAT.items, users })];
+  return { items: A.buildItems(CAT.items, inv), inv, outbox: A.sembrarAvisos(res, users, CAT.items), users, res, seq: 2700, eventos: EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }),
     cart: { lines: [], from: at(t1, '09:00'), to: at(t1, '17:00'), motivo: '', nota: '' },
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
@@ -275,7 +276,7 @@ function perfilView() {
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
       <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
       <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button><button type="button" class="btn-3" data-completa="Reservar y recibir avisos por WhatsApp" data-completa-d="Un asistente en WhatsApp para reservar, ver tus reservas y recibir los recordatorios. Hoy los avisos llegan a tu correo.">Reservar por WhatsApp</button></div></form></div></section></div>
-    <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
+    <aside class="dt-side">${S.view === 'bodega' ? '' : PG.contactoBodega()}<section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
       ${admin ? `<section class="dc"><header><h2>Tu cuenta en el panel</h2></header><div class="dc-b"><p class="small">Ahí ves tu historial y lo que otros administradores ven de tu cuenta.</p><div class="grupo"><a class="btn-3" href="${Rt.href('cuenta', u.id)}">Ver en Cuentas</a></div></div></section>` : ''}</aside></div></div>`;
 }
 
@@ -369,9 +370,9 @@ function studentView() {
     }
     const total = usable(it), free = freeCount(it, c.from, c.to);
     return `<article class="card">${photo(it)}<div class="card-b"><h4>${esc(it.name)}</h4><p class="who">${esc(it.area)}${it.type === 'kit' ? ' · kit' : ''}</p><button class="link ficha" data-adm="ficha" data-id="${esc(it.id)}">Ver ficha y fechas</button>
-      <p class="avail">${free ? `${squares(free, total)}<span>${free} de ${total} libres</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
+      <p class="avail">${!total ? '<span>No está disponible para préstamo por ahora</span>' : free ? `${squares(free, total)}<span>${free} de ${total} ${total === 1 ? 'libre' : 'libres'}</span>` : '<span>Sin unidades libres para estas fechas</span>'}</p>
       ${line ? `<div class="stepper"><button name="dec-c-${esc(it.id)}" data-act="dec" data-id="${it.id}" aria-label="Uno menos de ${esc(it.name)}">−</button><b>${line.qty}</b><button name="inc-c-${esc(it.id)}" data-act="inc" data-id="${it.id}" aria-label="Uno más de ${esc(it.name)}" ${line.qty >= free ? 'disabled' : ''}>+</button><span>en tu reserva</span></div>`
-        : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
+        : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : total ? `<button class="btn-2" data-act="later">Ver otras fechas</button>` : ''}
       ${!N && it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
   }).join('');
   const nombreCat = f.vista === 'espacios' ? QUIEN[f.quien] : CAT.categorias.find(k => k.id === f.cat)?.name;
@@ -432,7 +433,7 @@ function cartView() {
     const free = freeCount(it, c.from, c.to), short = l.qty > free;
     return `<li class="${short ? 'conflict' : ''}"><div class="l-h"><b>${esc(it.name)}</b><button class="x" data-act="rm" data-id="${it.id}" aria-label="Quitar ${esc(it.name)}">×</button></div>
       <div class="l-q"><span class="stepper sm"><button name="dec-r-${esc(it.id)}" data-act="dec" data-id="${it.id}" aria-label="Uno menos de ${esc(it.name)}">−</button><b aria-label="${l.qty} en tu reserva">${l.qty}</b><button name="inc-r-${esc(it.id)}" data-act="inc" data-id="${it.id}" aria-label="Uno más de ${esc(it.name)}" ${l.qty >= free ? 'disabled' : ''}>+</button></span>
-        <span class="small">${short ? '' : l.qty >= free ? `Son ${free === 1 ? 'la única libre' : `las ${free} libres`} en tus fechas` : `de ${free} libres en tus fechas`}</span></div>
+        <span class="small">${short ? '' : l.qty >= free ? (free === 1 ? 'Es la única libre en tus fechas' : `Son las ${free} libres en tus fechas`) : `de ${free} libres en tus fechas`}</span></div>
       ${short ? `<p class="err" role="alert">${free ? `Solo quedan ${free} para estas fechas.` : 'Mientras armabas tu reserva, otra persona apartó la última unidad para estas fechas.'} Baja la cantidad, quítala o cambia las fechas; lo demás sigue guardado.</p>` : ''}</li>`;
   }).join('');
   return `<h3 id="mi-reserva" tabindex="-1">Mi reserva</h3><p class="small">Retiro ${when(c.from)} · devolución ${when(c.to)} <button type="button" class="link" data-act="fechas">Cambiar</button></p><ul class="lines">${lines}</ul>
@@ -661,9 +662,10 @@ function loginView() {
       <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
       ${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
       ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : `<p class="or"><span>o con tu correo institucional</span></p>
-    <div class="login-real"><p class="small">En la plataforma de la bodega cada persona entra con su correo institucional; si olvida la contraseña, la cambia sola desde aquí. En esta demostración se entra con las cuentas de arriba.</p>
-      <label>Correo<input type="email" disabled placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input type="password" disabled></label>
-      <button type="button" class="btn wide" disabled>Entrar</button><button type="button" class="link" disabled>¿Olvidaste tu contraseña?</button></div>`}
+    <form data-form="login-demo" class="login-real" novalidate><p class="small">En la plataforma de la bodega cada persona entra con su correo institucional y, si olvida la contraseña, la cambia sola desde aquí. Pruébalo con el correo de una cuenta de ejemplo, como camila.ortega@estud.usfq.edu.ec.</p>
+      <label>Correo<input name="email" type="email" autocomplete="off" placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input name="pass" type="password" autocomplete="off"></label>
+      ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
+      <button class="btn wide">Entrar</button><button type="button" class="link" data-act="forgot-demo">¿Olvidaste tu contraseña?</button></form>`}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();
@@ -843,6 +845,11 @@ document.addEventListener('click', e => {
     case 'view': signIn(id); break;
     case 'page': navegar(id); return;
     case 'logout': S.view = null; S.me = null; loginErr = ''; forgotSent = false; history.replaceState(null, '', location.pathname + location.search); Rt.sync(); scrollTo({ top: 0, behavior: 'instant' }); break;
+    case 'forgot-demo': { const email = String($('[name=email]')?.value || '').trim().toLowerCase(), u = S.users.find(x => x.email === email); loginOk = ''; loginErr = '';
+      if (!email) loginErr = 'Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».';
+      else if (!u) loginErr = 'No hay ninguna cuenta con ese correo. Revísalo, o pide a la bodega que te cree una.';
+      else { A.avisos.clave(u); save(); loginOk = `Te enviamos un enlace a ${esc(email)} para crear una contraseña nueva. En la demostración, el correo se ve en «Mis avisos» de esa cuenta.`; }
+      break; }
     case 'forgot': { const email = nube.correo($('[name=email]')?.value), demoU = S.users.some(u => u.email === email);
       if (CAT.fuente !== 'firebase' || demoU) { forgotSent = true; loginErr = ''; break; }
       if (!email) { loginErr = 'Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».'; break; }
@@ -920,6 +927,7 @@ document.addEventListener('submit', e => {
   if (e.target.dataset.form === 'perfil-wa') { e.preventDefault(); const w = String(new FormData(e.target).get('wa') || '').trim(), u = me();
     if (u.role !== 'admin' && !/^\+?[\d ]{9,}$/.test(w)) return toast('Escribe tu WhatsApp con el código del país, por ejemplo +593 99 000 0000.');
     const antes = foto(); u.wa = w; save(); update(); return toast('Guardado. La bodega usará este número.', antes); }
+  if (e.target.dataset.form === 'login-demo') { e.preventDefault(); loginOk = ''; loginErr = 'En la demostración se entra con las cuentas de arriba, con un clic. Con las cuentas de la bodega, aquí entras con tu correo y tu contraseña.'; return render(); }
   if (e.target.dataset.form !== 'login') return; e.preventDefault();
   const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), pass = String(f.get('pass') || '');
   const u = S.users.find(x => x.email === email);
