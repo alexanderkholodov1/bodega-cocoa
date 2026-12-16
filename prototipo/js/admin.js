@@ -65,16 +65,16 @@ export function articleForm() {
     <h3>Artículo nuevo</h3>
     <label>Nombre<input name="name" value="${esc(f.name || '')}" required placeholder="Sony FX6"></label>
     <label>Tipo<select name="type" data-adm-change="newtype">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label>Categoría<select name="cat">${cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+    <label data-for="unidades kit cantidad">Categoría<select name="cat">${cats.map(c => `<option value="${esc(c.id)}" ${(f.cat || (f.type === 'kit' ? 'kits' : '')) === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
     <label>Área <small>cine, audio, fotografía…</small><input name="area" value="${esc(f.area || '')}" placeholder="Cine"></label>
     <label class="wide-f">Descripción <small>opcional</small><textarea name="desc" rows="2">${esc(f.desc || '')}</textarea></label>
     <label class="wide-f" data-for="unidades kit">Códigos de las unidades <small>uno por línea, o un prefijo y cuántas: «FX6 ×3» crea FX6-01, FX6-02 y FX6-03</small><textarea name="codes" rows="3" placeholder="FX6 ×3">${esc(f.codes || '')}</textarea></label>
     <p class="cod-sug wide-f" data-for="unidades kit" aria-live="polite"></p>
     <div class="qr-reg wide-f candado-box" data-for="unidades kit"><img class="qr-futuro" src="img/qr-autor.svg" alt="" width="64" height="64"><div><b>Registro con etiqueta QR</b><small>Cada unidad recibe su etiqueta al guardarse; al retirar y devolver se lee la etiqueta, así el trípode FX6 nunca se confunde con la cámara FX6.</small></div><button type="button" class="btn-3 sm" data-completa="Registrar unidades con su etiqueta QR" data-completa-d="Cada unidad nueva recibe su etiqueta QR al guardarse. Al retirar y devolver, la cámara del celular la lee y la plataforma sabe exactamente qué pieza es, aunque dos equipos se llamen igual.">Imprimir sus etiquetas</button></div>
-    <div class="kit-arma wide-f" data-for="kit"><b>Qué trae el kit</b><small>Busca cada equipo y pon cuántos van; se revisa al devolver.</small>${buscador({ nombre: 'inv-kit', etiqueta: 'Añadir al kit', placeholder: 'Escribe el nombre del equipo…', opciones: st().items.filter(i => !i.hidden && i.type !== 'espacio' && i.type !== 'kit').map(i => ({ v: i.id, t: i.name, d: i.area })) })}<ul class="kit-lista"></ul></div>
+    <div class="kit-arma wide-f" data-for="kit"><b>Qué trae el kit</b><small>Busca cada equipo y pon cuántos van; se revisa al devolver.</small>${buscador({ nombre: 'inv-kit', etiqueta: 'Añadir al kit', placeholder: 'Escribe el nombre del equipo…', opciones: st().items.filter(i => !i.hidden && i.type !== 'espacio' && i.type !== 'kit').map(i => ({ v: i.id, t: i.name, d: i.area })) })}<ul class="kit-lista">${(f.kit || []).filter(k => item(k.id)).map(k => filaKit(item(k.id), k.n)).join('')}</ul></div>
     <label data-for="cantidad">Cantidad<input name="qty" type="number" min="1" value="${esc(f.qty || '5')}"></label>
     <label class="wide-f" data-for="unidades">Lista de accesorios <small>una línea cada uno; se revisa al devolver</small><textarea name="includes" rows="3">${esc(f.includes || '')}</textarea></label>
-    <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores">Solo profesores</option></select></label>
+    <label data-for="espacio">Quién lo reserva<select name="who"><option value="todos">Estudiantes y profesores</option><option value="profesores" ${f.who === 'profesores' ? 'selected' : ''}>Solo profesores</option></select></label>
     <label class="wide-f archivo">Foto <small>opcional; se reduce sola</small><input name="foto" type="file" accept="image/*"><span class="archivo-b"><span class="btn-3 sm">Elegir una foto</span><span class="archivo-n">Ninguna elegida</span></span></label>
     ${ui.invErr ? `<p class="err wide-f" role="alert">${ui.invErr}</p>` : ''}
     <div class="row wide-f"><button class="btn">Guardar y publicar</button><a class="btn-3" href="#/inventario">Cancelar</a></div>
@@ -611,18 +611,19 @@ document.addEventListener('input', e => {
   out.innerHTML = cs.length && !f.querySelector('[name=codes]').value.trim() ? `Código aconsejado: <b class="mono">${cs[0]}</b> <button type="button" class="btn-3 sm" data-usar-codigo="${cs[0]}">Usar este código</button>` : '';
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-usar-codigo]'); if (!b) return; const f = b.closest('form'); f.querySelector('[name=codes]').value = b.dataset.usarCodigo; b.closest('.cod-sug').innerHTML = ''; });
+const filaKit = (it, n) => `<li><input type="hidden" name="kit-item" value="${esc(it.id)}"><span>${esc(it.name)}</span><label class="kit-n">Cuántos<input type="number" name="kit-qty" value="${n}" min="1" max="50"></label><button type="button" class="x" data-kit-quitar aria-label="Quitar ${esc(it.name)}">×</button></li>`;
 // Lo que trae un kit nuevo: cada equipo elegido en el buscador entra como una fila con su cantidad, sin redibujar el formulario
 document.addEventListener('bc-elegir', e => {
   if (e.detail.nombre !== 'inv-kit' || !X) return;
   const ul = document.querySelector('form[data-adm-form="inv-new"] .kit-lista'); if (!ul || ul.querySelector(`[value="${CSS.escape(e.detail.valor)}"]`)) return;
-  const it = item(e.detail.valor);
-  ul.insertAdjacentHTML('beforeend', `<li><input type="hidden" name="kit-item" value="${esc(it.id)}"><span>${esc(it.name)}</span><label class="kit-n">Cuántos<input type="number" name="kit-qty" value="1" min="1" max="50"></label><button type="button" class="x" data-kit-quitar aria-label="Quitar ${esc(it.name)}">×</button></li>`);
+  ul.insertAdjacentHTML('beforeend', filaKit(item(e.detail.valor), 1));
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-kit-quitar]'); if (b) b.closest('li').remove(); });
 
 async function articuloNuevo(f) {
   const s = st(), name = String(f.get('name') || '').trim(), type = f.get('type'), cat = type === 'espacio' ? 'espacios' : f.get('cat');
-  ui.invDraft = { name, type, area: f.get('area'), desc: f.get('desc'), codes: f.get('codes'), qty: f.get('qty'), includes: f.get('includes') };
+  ui.invDraft = { name, type, cat: f.get('cat'), who: f.get('who'), area: f.get('area'), desc: f.get('desc'), codes: f.get('codes'), qty: f.get('qty'), includes: f.get('includes'),
+    kit: f.getAll('kit-item').map((id, i) => ({ id, n: Math.max(1, +f.getAll('kit-qty')[i] || 1) })) };
   if (!name) { ui.invErr = 'Escribe el nombre del artículo.'; return update(); }
   if (s.items.some(i => i.name.toLowerCase() === name.toLowerCase())) { ui.invErr = `Ya hay un artículo llamado «${esc(name)}». Si es otro modelo, cambia el nombre.`; return update(); }
   const nuevo = { id: `x-${Date.now().toString(36)}`, name, cat, area: String(f.get('area') || '').trim() || (type === 'espacio' ? 'Espacio' : 'General'), type: type === 'unidades' ? 'unidades' : type,
@@ -693,7 +694,8 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-adm
 document.addEventListener('change', e => {
   const t = e.target; if (!X) return;
   if (t.dataset?.admChange === 'ustate') { antes = X.foto(); return setUnit(t.dataset.id, t.dataset.code, t.value); }
-  if (t.dataset?.admChange === 'newtype') { const f = t.closest('form'); f.querySelectorAll('[data-for]').forEach(l => { l.hidden = !l.dataset.for.split(' ').includes(t.value); }); return; }
+  if (t.dataset?.admChange === 'newtype') { const f = t.closest('form'); f.querySelectorAll('[data-for]').forEach(l => { l.hidden = !l.dataset.for.split(' ').includes(t.value); });
+    const c = f.querySelector('[name=cat]'); if (t.value === 'kit' && c?.querySelector('option[value=kits]')) c.value = 'kits'; return; }
   if (t.name?.startsWith('e-') && t.name !== 'e-add') editChange(t);
 });
 // Al abrir el formulario del artículo, solo se ven los campos que su tipo necesita
