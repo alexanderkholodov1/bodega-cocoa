@@ -11,7 +11,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email != null; }
     function mail() { return request.auth.token.email.lower(); }
-    function verificado() { return signedIn() && request.auth.token.email_verified == true; }
+    // Sin correo de verificación en esta versión (Outlook filtra los de Firebase; candado): la cuenta la crea la bodega con
+    // una contraseña inicial y su usuario a la vez, así nadie más reclama ese correo. Sin cuentas/{correo}, no se entra.
+    function verificado() { return signedIn(); }
     function cuentaRef() { return /databases/$(database)/documents/cuentas/$(mail()); }
     function cuenta() { return get(cuentaRef()).data; }
     // Puede entrar: verificada, dada de alta y no de baja. Bloqueada o suspendida ve, pero no reserva.

@@ -24,7 +24,7 @@ const ERRORES = {
   'auth/wrong-password': 'El correo o la contraseña no coinciden.',
   'auth/user-not-found': 'Esa cuenta aún no está activada. Actívala con «Activar mi cuenta».',
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o crea una contraseña nueva.',
-  'auth/email-already-in-use': 'Tu cuenta ya existe: entra con tu contraseña. Si no la tienes, pulsa «¿Olvidaste tu contraseña?» y te llega un enlace para crearla.',
+  'auth/email-already-in-use': 'Ese correo ya tiene acceso a la plataforma.',
   'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
   'auth/network-request-failed': 'No hay conexión. Revisa tu internet e inténtalo otra vez.',
   'auth/configuration-not-found': 'La bodega todavía no activó el inicio de sesión. Usa una cuenta demo por ahora.',
@@ -40,11 +40,7 @@ export async function entrar(email, pass) {
   return cuentaDe(user, { auth, au, fs, db });
 }
 async function cuentaDe(user, { auth, au, fs, db }) {
-  if (!user.emailVerified) {
-    await auth.sendEmailVerification(user).catch(() => {});
-    await auth.signOut(au);
-    throw new Aviso('Falta verificar tu correo: te enviamos otra vez el enlace. Ábrelo y vuelve a entrar.');
-  }
+  // sin verificar el correo: los correos de confirmación no entran en esta versión (candado); la cuenta la creó la bodega
   const snap = await fs.getDoc(fs.doc(db, 'cuentas', correo(user.email))).catch(() => null);
   if (!snap?.exists()) { await auth.signOut(au); throw new Aviso('La bodega aún no creó tu cuenta. Escríbele para que te dé de alta.'); }
   const c = { id: snap.id, ...snap.data() };
@@ -59,20 +55,17 @@ export async function activar(email, pass) {
   await auth.sendEmailVerification(user);
   await auth.signOut(au);
 }
-// La bodega da de alta a alguien: se crea su usuario con una contraseña al azar que nadie conoce y Firebase le envía el
-// correo «crea tu contraseña» (el de restablecerla). Corre en una segunda instancia de Firebase: la sesión de la bodega
-// no se cierra. Al crear la contraseña desde ese enlace, el correo queda verificado.
-export async function invitar(email) {
+// La bodega da de alta a alguien con una contraseña inicial que le entrega en persona: su usuario se crea en ese momento
+// (nadie más puede reclamar ese correo) en una segunda instancia de Firebase, para no cerrar la sesión de la bodega.
+// Sin correos: la confirmación por correo no entra en esta versión (candado).
+export async function crearAcceso(email, clave) {
   const { auth, app } = await firebase();
   const otra = app.initializeApp(app.getApp().options, 'alta-' + Date.now()), au2 = auth.getAuth(otra);
-  au2.languageCode = 'es';
-  try {
-    const azar = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-    await auth.createUserWithEmailAndPassword(au2, correo(email), azar).catch(e => { if (e.code !== 'auth/email-already-in-use') throw e; });
-    await auth.sendPasswordResetEmail(au2, correo(email));
-  } finally { await auth.signOut(au2).catch(() => {}); await app.deleteApp(otra).catch(() => {}); }
+  try { await auth.createUserWithEmailAndPassword(au2, correo(email), clave); }
+  finally { await auth.signOut(au2).catch(() => {}); await app.deleteApp(otra).catch(() => {}); }
 }
 export async function recuperar(email) { const { auth, au } = await firebase(); await auth.sendPasswordResetEmail(au, correo(email)); }
+export async function cambiarClave(pass) { const { auth, au } = await firebase(); await auth.updatePassword(au.currentUser, pass); }
 export async function salir() { const { auth, au } = await firebase(); await auth.signOut(au); }
 
 // Si ya había una sesión abierta en este navegador, la retoma

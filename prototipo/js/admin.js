@@ -128,10 +128,11 @@ export function accountForm() {
     <p class="acct-ya wide-f" aria-live="polite"></p>
     <label>Rol<select name="role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${f.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>WhatsApp <small>obligatorio para estudiantes y profesores</small><input name="wa" type="tel" value="${esc(f.wa || '')}" placeholder="+593 99 000 0000"></label>
+    ${X.isN() ? '<label>Contraseña inicial <small>al menos 6 caracteres; dásela a la persona en mano</small><input name="clave" type="text" autocomplete="off" minlength="6"></label>' : ''}
     <label>Semestre de ingreso<select name="since">${semestres().map(([v, t], i) => `<option value="${v}" ${(f.since ? f.since === v : i === 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     ${ui.acctErr ? `<p class="err wide-f" role="alert">${ui.acctErr}</p>` : ''}
     <div class="row wide-f"><button class="btn">Crear cuenta</button><a class="btn-3" href="#/cuentas">Cancelar</a></div>
-    <p class="small wide-f">${X.isN() ? 'La persona entra con «Primera vez: activar mi cuenta»: crea su contraseña y verifica su correo.' : 'En la demo la cuenta se crea aquí mismo. Con cuentas reales, la persona la activa con su correo y su contraseña.'}</p></form>`;
+    <p class="small wide-f">${X.isN() ? 'La persona entra con su correo y esta contraseña. <span class="candado-i" aria-hidden="true"></span> El correo de confirmación y el de crear la contraseña no entran en esta versión.' : 'En la demo la cuenta se crea aquí mismo. Con cuentas reales, la persona la activa con su correo y su contraseña.'}</p></form>`;
 }
 
 function puedeQuitarAdmin(u) {
@@ -666,13 +667,14 @@ document.addEventListener('bc-elegir', e => { if (X && e.detail.nombre.startsWit
 
 function cuentaNueva(f) {
   const email = nube.correo(f.get('email')), name = String(f.get('name') || '').trim(), role = f.get('role'), w0 = String(f.get('wa') || '').trim(), w = BA.whatsapp(w0) || w0;
-  ui.acctErr = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.'
+  const clave = String(f.get('clave') || '');
+  ui.acctErr = !/@(estud\.)?usfq\.edu\.ec$/.test(email) ? 'Usa el correo institucional de la USFQ.' : !name ? 'Escribe el nombre.' : X.isN() && clave.length < 6 ? 'Escribe una contraseña inicial de al menos 6 caracteres.'
     : st().users.some(u => u.id === email || u.email === email) ? 'Esa cuenta ya existe.' : role !== 'admin' && !BA.whatsapp(w0) ? (w0 ? 'Ese WhatsApp no parece un celular: escríbelo como 099 123 4567 o con el código del país, +593 99 123 4567.' : 'El WhatsApp es obligatorio para estudiantes y profesores: la bodega escribe ahí si falta algo de un préstamo.') : '';
   if (ui.acctErr) { ui.acctDraft = { email: String(f.get('email') || ''), name, role, wa: w, since: f.get('since') }; return update(); }
   ui.acctDraft = null;
   const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now(), clave: { estado: 'pendiente', enviada: Date.now() } };
   ui.acctForm = false; ir(href('cuenta', email));
-  if (X.isN()) return X.enNube(nube.guardarCuenta(c).then(() => nube.invitar(email)), () => toast(`Cuenta creada. ${name} recibe en ${email} un correo para crear su contraseña; si no le llega, revisa el correo no deseado o que pulse «¿Olvidaste tu contraseña?» al entrar.`));
+  if (X.isN()) { delete c.clave; return X.enNube(nube.crearAcceso(email, clave).then(() => nube.guardarCuenta(c)), () => toast(`Cuenta creada. ${name} ya entra con ${email} y la contraseña inicial que le diste.`)); }
   const nu = { id: email, ...c, demo: true }; st().users.push(nu); avisos.bienvenida(nu); save(); update(); toast(`Cuenta creada. ${name.split(' ')[0]} recibe un correo para crear su contraseña (míralo en Avisos); aquí verás cuando la cambie.`);
 }
 
