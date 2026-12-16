@@ -764,12 +764,8 @@ dialog.cajon.izq[open] { animation-name: cajon-izq; } dialog.cajon.izq.cerrando 
 .leyenda .c-full { border-left: 4px solid var(--red); background: var(--sunk); } .leyenda .c-hoy { outline: 2px solid var(--red); outline-offset: -2px; }
 @media (max-width: 480px) { .calendario td { height: 52px; } .calendario .cd { padding: 4px 5px; } .calendario .cd-t { font-size: .66rem; } }
 
-/* la entrada, sin fotos de stock: los dibujos de lo que se presta, en blanco sobre negro */
-.login-art.arte { background: var(--dark); color: var(--white); }
-.arte-ico { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; gap: clamp(16px, 3vw, 40px); padding: clamp(24px, 5vw, 64px); opacity: .9; }
-.arte-ico svg { width: 100%; height: auto; max-width: 120px; justify-self: center; }
-.login-art.arte .login-quote { z-index: 1; }
-@media (max-width: 860px) { .arte-ico { grid-template-columns: repeat(6, 1fr); align-content: start; padding: 20px; } .arte-ico svg:nth-child(n + 7) { display: none; } }
+/* la entrada: el crédito de la foto, pequeño y arriba a la derecha */
+.login-credito { position: absolute; top: 0; right: 0; z-index: 1; background: var(--black); color: var(--on-dark-soft); font-size: .72rem; padding: .25rem .5rem; }
 /* «Volver» del catálogo, al principio de la fila de fechas y a su altura */
 .when:has(> .volver) { grid-template-columns: auto auto auto minmax(0, 1fr); }
 .when > .volver { min-height: 48px; align-self: end; }
@@ -802,13 +798,33 @@ dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }
 .pz-tinta { background: var(--tint); }
 .pz-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g2, 16px); }
 .pz-3 article { background: var(--sheet); border: 1px solid var(--rule); border-top: 4px solid var(--ink); padding: 1.2rem; display: grid; gap: .5rem; align-content: start; }
-.pz-ico, .que-hay span { display: block; width: 56px; height: 56px; color: var(--ink); } .pz-ico svg, .que-hay svg { width: 100%; height: 100%; } .pz-ico .al, .que-hay .al { stroke: var(--red); }
+.pz-3 article > img { width: calc(100% + 2.4rem); max-width: none; margin: -1.2rem -1.2rem .4rem; aspect-ratio: 16 / 10; height: auto; object-fit: cover; object-position: left top; display: block; }
+.pz-lede { max-width: 60ch; color: var(--ink-soft); margin: -.6rem 0 1.6rem; font-size: 1.1rem; }
 .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g2, 16px); }
 .pasos li { background: var(--sheet); padding: 1.2rem; border: 1px solid var(--rule); display: grid; gap: .5rem; align-content: start; }
 .pasos b { display: grid; place-items: center; width: 44px; height: 44px; background: var(--red); color: var(--white); font: 900 1.3rem/1 var(--f-display); }
-.que-hay { list-style: none; margin: 0 0 1.4rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px; background: var(--rule); border: 1px solid var(--rule); }
-.que-hay li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--sheet); font-weight: 700; }
-.que-hay li span { width: 44px; height: 44px; flex: none; }
+/* «Qué hay»: una foto por grupo, el nombre en una franja negra al pie, siempre legible */
+.mosaico { list-style: none; margin: 0 0 1.6rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.mosaico li { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--black); }
+.mosaico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--d-slow) var(--ease); }
+.mosaico li:hover img { transform: scale(1.04); } .mosaico .arriba img { object-position: center 8%; }
+.mosaico span { position: absolute; left: 0; bottom: 0; max-width: calc(100% - 16px); background: var(--black); color: var(--white); font: 800 clamp(.9rem, 1.4vw, 1.1rem)/1.2 var(--f-display); padding: .6rem .9rem; border-left: 4px solid var(--red); }
+/* «Lo que la plataforma hace»: numeradas, de 3 en 3 */
+.funciones { list-style: none; margin: 0; padding: 0; counter-reset: fn; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g2, 16px); }
+.funciones li { counter-increment: fn; background: var(--sheet); border: 1px solid var(--rule); padding: 1.2rem; display: grid; gap: .5rem; align-content: start; }
+.funciones li::before { content: counter(fn, decimal-leading-zero); font: 900 1rem/1 var(--f-display); color: var(--accent-text); }
+.funciones h3 { font-size: 1.25rem; line-height: 1.15; } .funciones em { font-style: normal; color: var(--accent-text); } .funciones p { margin: 0; color: var(--ink-soft); }
+.pantalla { margin: 0; border: 1px solid var(--rule); background: var(--sheet); } .pantalla img { display: block; width: 100%; height: auto; }
+/* preguntas frecuentes */
+.faq { display: grid; gap: 4px; max-width: 72ch; }
+.faq details { background: var(--sheet); border: 1px solid var(--rule); border-left: 4px solid var(--ink); }
+.faq details[open] { border-left-color: var(--red); }
+.faq summary { cursor: pointer; padding: 1rem 1.2rem; font-weight: 700; min-height: 48px; }
+.faq details p { margin: 0; padding: 0 1.2rem 1.1rem; color: var(--ink-soft); }
+.cierre .wrap { flex-wrap: wrap; }
+/* en el teléfono: columnas medidas en rem, que crecen con la letra de cada persona (dos a 100 %, una a 200 %), y el nombre bajo la foto */
+@media (max-width: 760px) { .mosaico { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); } .mosaico li { aspect-ratio: auto; display: grid; } .mosaico img { position: static; aspect-ratio: 4 / 3; height: auto; } .mosaico span { position: static; max-width: none; font-size: .85rem; padding: .5rem .6rem; } .mosaico li:last-child:nth-child(odd) { grid-column: 1 / -1; } .mosaico li:last-child:nth-child(odd) img { aspect-ratio: 8 / 3; } .funciones { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mosaico img { transition: none; } .mosaico li:hover img { transform: none; } }
 .horario { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g2, 16px); margin: 0; }
 .horario div { background: var(--sheet); border-left: 4px solid var(--red); padding: 1rem 1.2rem; } .horario dt { font-weight: 700; } .horario dd { margin: .3rem 0 0; color: var(--ink-soft); }
 .saltar { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--white); color: var(--black); padding: 10px 14px; font-weight: 700; } .saltar:focus { top: 8px; }
@@ -816,9 +832,8 @@ dialog.ventana::backdrop { background: rgb(10 12 18 / .55); }
 .compat-i { background: var(--sheet); border: 1px solid var(--rule); border-top: 4px solid var(--red); padding: 1.1rem; } .compat-i h3 { font-size: 1.05rem; margin-bottom: .4rem; } .compat-i p { margin: 0; color: var(--ink-soft); }
 .mc-ico { display: grid; place-items: center; width: 64px; height: 48px; background: var(--tint); color: var(--ink); } .mc-ico svg { width: 36px; height: 36px; } .mc-ico .al { stroke: var(--red); }
 @media (max-width: 760px) { .pz-3, .pasos { grid-template-columns: minmax(0, 1fr); } .hero { grid-template-columns: minmax(0, 1fr); } .hero-iconos { min-height: 220px; } .portada .top nav { display: none; } }
-/* la portada y las funciones: las cuentas demo en una fila; «Qué hay» de 3 en 3; «Entrar» también en el teléfono */
+/* la portada y las funciones: las cuentas demo en una fila; «Entrar» también en el teléfono */
 .hero .accts { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .hero .accts > div { display: flex; flex-direction: row; flex-wrap: wrap; gap: .5rem; }
-.que-hay { grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (max-width: 760px) { .que-hay { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .portada .top .enter { display: inline-flex; padding: 0 .8rem; } .portada .brand > span > span { display: none; } }
 @media (max-width: 480px) { .portada .brand-sep { display: none; } .portada .top img.imago { height: 24px; width: auto; } .portada .brand b { font-size: .82rem; white-space: nowrap; } .portada .brand { gap: .5rem; min-width: 0; } }
 @media (max-width: 760px) { .hero-iconos { order: 2; } }

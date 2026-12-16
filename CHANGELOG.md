@@ -3,6 +3,7 @@
 ## Sin publicar · Entrega final: el catálogo completo, el panel del administrador y la identidad 2026
 
 ### Novedades
+- **La portada, con fotos y más completa** (revisión del autor del 16 de diciembre): fotos libres de Wikimedia Commons en lugar de los dibujos, «Qué hay» en fotos, lo que la plataforma hace, el panel de la bodega, compatibilidad y preguntas frecuentes. La entrada vuelve a la foto del estudio de podcast.
 - **El catálogo completo de la bodega** (508 productos, 965 unidades, 179 lotes, 81 kits, 246 fotos), el que entregó el profesor el 14 de diciembre, en lugar del demo de 30 productos. Los productos sin categoría aparecen en «Sin categoría»; los equipos registrados a la vez con serie y como stock se cuentan solo por sus unidades y lo avisan; los kits sin contenido dicen «Contenido en la descripción».
 - **Sin datos inventados en el portal:** si Firebase no responde, el portal lo dice y ofrece «Reintentar» en vez de mostrar los artículos de la demo.
 - **Documentos para la entrega final:** el PRD 1.2 con la priorización y el estado de cada funcionalidad y las decisiones del autor; cómo se resolvió cada pedido del 2 de diciembre; backlog, deuda técnica, README y AGENTS.md al día; la cuenta de revisión del docente en `docs/activacion.md`.

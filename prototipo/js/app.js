@@ -648,8 +648,8 @@ document.addEventListener('click', e => { const a = e.target.closest('a[href], .
   if (a.classList.contains('volver') || a.getAttribute('href') === location.hash) { e.preventDefault(); sent = null; update('big'); } }, true);
 document.addEventListener('click', e => { if (e.target.closest('[data-cerrar-filtros]')) { const dl = $('#filtros-panel'); if (dl?.open) BA.cerrar(dl); } });
 function loginView() {
-  // Sin fotos de stock: los dibujos de lo que se presta, en blanco sobre negro, con el bloque rojo de la frase
-  const art = `<div class="login-art arte" aria-hidden="true"><div class="arte-ico">${['camara', 'microfono', 'luz', 'tripode', 'visor', 'mezcladora', 'lente', 'auriculares', 'estudio', 'computadora', 'parlante', 'drone'].map(dibujo).join('')}</div><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
+  // La foto del estudio de podcast a sangre, como la portada (revisión del autor del 16 de diciembre), con el bloque rojo de la frase
+  const art = `<div class="login-art"><img src="img/podcast.jpg" alt="" width="960" height="720"><small class="login-credito">Foto: Myotus, CC BY 4.0, Wikimedia Commons</small><div class="login-quote"><p>Préstamo de equipos y espacios del COCOA.</p></div></div>`;
   return `<div class="login">${art}<div class="login-card">
     <div class="pg-top"><a class="volver" href="./">Volver</a></div>
     <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>

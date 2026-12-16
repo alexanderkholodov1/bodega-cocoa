@@ -78,8 +78,8 @@ prototipo/            lo que se publica, tal cual
   js/                 app.js (portal), admin.js, paginas.js, panel.js, tabla.js, gestion.js (panel del administrador),
                       nube.js (Firestore y Auth), catalogo.js (el catálogo del curso), correos.js y reloj.js (avisos y
                       reglas por hora), exportar.js (Excel, CSV, PDF, .ics, PNG), ruta.js, data.js (solo la demo)
-  img/                imagotipo USFQ y las imágenes de la presentación (sin fotos de stock: lo que no tiene foto
-                      del catálogo lleva su dibujo, iconos.js)
+  img/                imagotipo USFQ, las imágenes de la presentación y las fotos libres de la portada y la entrada
+                      (Wikimedia Commons, con créditos); en el catálogo, lo que no tiene foto lleva su dibujo (iconos.js)
 servidor/             el servidor de avisos (Apps Script), con su lógica en nucleo.js
 scripts/              servir, verificar, importar, crear cuentas, probar reglas y avisos, publicar
 docs/                 PRD, backlog, specs, diseño, deuda, visitas y activación
