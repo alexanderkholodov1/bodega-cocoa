@@ -24,7 +24,7 @@ const ERRORES = {
   'auth/wrong-password': 'El correo o la contraseña no coinciden.',
   'auth/user-not-found': 'Esa cuenta aún no está activada. Actívala con «Activar mi cuenta».',
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o crea una contraseña nueva.',
-  'auth/email-already-in-use': 'Esa cuenta ya está activada: entra con tu contraseña.',
+  'auth/email-already-in-use': 'Tu cuenta ya existe: entra con tu contraseña. Si no la tienes, pulsa «¿Olvidaste tu contraseña?» y te llega un enlace para crearla.',
   'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
   'auth/network-request-failed': 'No hay conexión. Revisa tu internet e inténtalo otra vez.',
   'auth/configuration-not-found': 'La bodega todavía no activó el inicio de sesión. Usa una cuenta demo por ahora.',
@@ -58,6 +58,19 @@ export async function activar(email, pass) {
   const { user } = await auth.createUserWithEmailAndPassword(au, correo(email), pass);
   await auth.sendEmailVerification(user);
   await auth.signOut(au);
+}
+// La bodega da de alta a alguien: se crea su usuario con una contraseña al azar que nadie conoce y Firebase le envía el
+// correo «crea tu contraseña» (el de restablecerla). Corre en una segunda instancia de Firebase: la sesión de la bodega
+// no se cierra. Al crear la contraseña desde ese enlace, el correo queda verificado.
+export async function invitar(email) {
+  const { auth, app } = await firebase();
+  const otra = app.initializeApp(app.getApp().options, 'alta-' + Date.now()), au2 = auth.getAuth(otra);
+  au2.languageCode = 'es';
+  try {
+    const azar = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+    await auth.createUserWithEmailAndPassword(au2, correo(email), azar).catch(e => { if (e.code !== 'auth/email-already-in-use') throw e; });
+    await auth.sendPasswordResetEmail(au2, correo(email));
+  } finally { await auth.signOut(au2).catch(() => {}); await app.deleteApp(otra).catch(() => {}); }
 }
 export async function recuperar(email) { const { auth, au } = await firebase(); await auth.sendPasswordResetEmail(au, correo(email)); }
 export async function salir() { const { auth, au } = await firebase(); await auth.signOut(au); }

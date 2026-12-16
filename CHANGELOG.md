@@ -3,6 +3,7 @@
 ## Sin publicar · Entrega final: el catálogo completo, el panel del administrador y la identidad 2026
 
 ### Novedades
+- **Producción con cuentas reales:** `bodega-cocoa.web.app` entra solo con cuentas reales, sin cuentas demo ni datos inventados; el enlace temporal sigue siendo la demostración. Al dar de alta una cuenta, la persona recibe un correo para crear su contraseña.
 - **Revisión del 16 de diciembre:** reportes con el periodo en botones y el reporte completo en Excel y PDF; «Mi reserva» quieta con «Enviar» siempre a la vista; la computadora del laboratorio se elige en su tarjeta; el estudiante no ve los espacios solo para profesores; «Mis reservas» abre en las activas; el QR del comprobante, grande, también en la reserva aprobada; el menú solo con cifras y «Por aprobar» en rojo; la agenda del panel alineada en pantallas medianas.
 - **La portada, con fotos y más completa** (revisión del autor del 16 de diciembre): fotos libres de Wikimedia Commons en lugar de los dibujos, «Qué hay» en fotos, lo que la plataforma hace, el panel de la bodega, compatibilidad y preguntas frecuentes. La entrada vuelve a la foto del estudio de podcast.
 - **El catálogo completo de la bodega** (508 productos, 965 unidades, 179 lotes, 81 kits, 246 fotos), el que entregó el profesor el 14 de diciembre, en lugar del demo de 30 productos. Los productos sin categoría aparecen en «Sin categoría»; los equipos registrados a la vez con serie y como stock se cuentan solo por sus unidades y lo avisan; los kits sin contenido dicen «Contenido en la descripción».

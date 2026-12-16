@@ -672,7 +672,7 @@ function cuentaNueva(f) {
   ui.acctDraft = null;
   const c = { email, name, role, wa: w, state: 'activo', since: f.get('since'), stars: role === 'admin' ? null : 5, incidents: [], created: Date.now(), clave: { estado: 'pendiente', enviada: Date.now() } };
   ui.acctForm = false; ir(href('cuenta', email));
-  if (X.isN()) return X.enNube(nube.guardarCuenta(c), () => toast(`Cuenta creada. ${name} ya puede activarla con su correo.`));
+  if (X.isN()) return X.enNube(nube.guardarCuenta(c).then(() => nube.invitar(email)), () => toast(`Cuenta creada. ${name} recibe en ${email} un correo para crear su contraseña; si no le llega, revisa el correo no deseado o que pulse «¿Olvidaste tu contraseña?» al entrar.`));
   const nu = { id: email, ...c, demo: true }; st().users.push(nu); avisos.bienvenida(nu); save(); update(); toast(`Cuenta creada. ${name.split(' ')[0]} recibe un correo para crear su contraseña (míralo en Avisos); aquí verás cuando la cambie.`);
 }
 

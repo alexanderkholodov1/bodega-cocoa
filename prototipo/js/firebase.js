@@ -10,6 +10,9 @@ const EMULADOR = { apiKey: 'demo-key', projectId: 'demo-bodega-cocoa', authDomai
 export const enEmulador = new URLSearchParams(location.search).get('firebase') === 'emulador'
   || sessionStorage.getItem('bodega-cocoa-firebase') === 'emulador';
 if (enEmulador) sessionStorage.setItem('bodega-cocoa-firebase', 'emulador'); // sigue en el emulador al navegar
+// La producción: el sitio oficial del proyecto (o ?modo=real en el equipo local). Los enlaces temporales son la demo.
+export const PRODUCCION = /^bodega-cocoa\.(web\.app|firebaseapp\.com)$/.test(location.hostname)
+  || new URLSearchParams(location.search).get('modo') === 'real';
 
 let listo;
 export function firebase() {
@@ -19,7 +22,7 @@ export function firebase() {
     const db = fs.getFirestore(a), au = auth.getAuth(a);
     if (enEmulador) { fs.connectFirestoreEmulator(db, '127.0.0.1', 8080); auth.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true }); }
     au.languageCode = 'es';
-    return { fs, auth, db, au };
+    return { fs, auth, db, au, app };
   })();
   return listo;
 }

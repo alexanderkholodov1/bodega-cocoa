@@ -6,6 +6,7 @@
 import { CATEGORIAS, finSemestre, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
 import { cargarCatalogo } from './catalogo.js';
 import * as nube from './nube.js';
+import { PRODUCCION } from './firebase.js';
 import * as A from './admin.js';
 import * as P from './panel.js';
 import * as Rt from './ruta.js';
@@ -49,6 +50,8 @@ function fresh() {
     view: null, me: null, page: 'catalogo', arrivedOnce: false, born: Date.now() };
 }
 let S = load();
+// En la producción no se retoma una sesión demo guardada en este navegador
+if (PRODUCCION) { S.view = null; S.me = null; }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Date.now() - s.born < 6 * 36e5) { const inv = s.inv || A.emptyInv(); return { ...s, inv, outbox: s.outbox || [], eventos: s.eventos || EV.sembrar({ at, workday, items: CAT.items, cast: CAT.cast }), items: A.buildItems(CAT.items, inv) }; } } catch {}
   return fresh();
@@ -349,7 +352,7 @@ function studentView() {
   const c = S.cart, who = me();
   if (sent) { const r = S.res.find(x => x.id === sent) || enviada;
     return `<div class="done"><div class="done-in">${tag('revision')}<h3>Recibimos tu reserva <span class="code">${r.code}</span></h3>
-      <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.</p>
+      <p>Queda por aprobar y sus unidades ya están apartadas: nadie más puede tomarlas. ${PRODUCCION ? 'Cuando la bodega la apruebe, la ves aprobada en «Mis reservas», con tu comprobante.' : 'Te avisamos por correo cuando la bodega la apruebe, con tu comprobante.'}</p>
       <dl class="kv done-res"><div><dt>Retiro</dt><dd>${esc(day(r.from))}, ${hm(r.from)}</dd></div><div><dt>Devolución</dt><dd>${esc(day(r.to))}, ${hm(r.to)}</dd></div>
         <div><dt>Qué</dt><dd>${[...r.lines.map(l => `${esc(item(l.itemId).name)} × ${l.qty}`), ...(r.spaces || []).map(x => `${esc(item(x.itemId).name)}${x.pcs?.length ? ` (${x.pcs.join(', ')})` : ''}`)].join(' · ')}</dd></div></dl>
       <div class="row"><button class="btn" data-act="page" data-id="mis">Ver mis reservas</button><button class="btn-3" data-act="again">Hacer otra reserva</button>${N ? '' : '<button class="btn-2" data-act="to-bodega">Verla llegar a la bodega, como administrador</button>'}</div>
@@ -619,9 +622,10 @@ const DEMO = {
   profesor: { id: 'u-and', view: 'profesor', page: 'catalogo', what: 'Además, los espacios solo para profesores.' },
   bodega: { id: 'u-adm1', view: 'bodega', page: 'panel', what: 'Aprueba, entrega por código y controla la bodega.' },
 };
-// Mientras el portal sea una demostración, solo se entra con las cuentas demo. Las cuentas reales (Firebase Auth,
-// nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
-const CUENTAS_REALES = false;
+// Un mismo sitio, dos casas: en bodega-cocoa.web.app (la producción) se entra solo con cuentas reales (Firebase Auth,
+// nube.js), sin cuentas demo ni datos inventados; el enlace temporal y el equipo local son la demostración.
+// ?modo=real prueba la producción en el equipo local.
+const CUENTAS_REALES = PRODUCCION;
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
 const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos', 'reportes', 'perfil']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos', 'perfil']), CON_ID = new Set(['reserva', 'articulo', 'cuenta']);
 // La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
@@ -661,10 +665,10 @@ function loginView() {
   return `<div class="login">${art}<div class="login-card">
     <div class="pg-top"><a class="volver" href="./">Volver</a></div>
     <h1>Entra a tu cuenta</h1><p class="small">${CUENTAS_REALES ? 'Las cuentas las crea la bodega, con el correo institucional de la USFQ.' : 'Es una demostración: elige una cuenta y entras con un clic.'}</p>
-    <div class="demo-accts"><p>Entra con una cuenta demo</p>
+    ${PRODUCCION ? '' : `<div class="demo-accts"><p>Entra con una cuenta demo</p>
       ${Object.entries(DEMO).map(([k, d]) => { const u = user(d.id);
-        return `<button class="acct-card" data-act="view" data-id="${k}"><b>${k === 'bodega' ? 'Administrador' : k[0].toUpperCase() + k.slice(1)}</b><span>${esc(u.name)}</span><small>${d.what}</small></button>`; }).join('')}</div>
-    ${CUENTAS_REALES ? `<p class="or"><span>o con tu correo institucional</span></p>
+        return `<button class="acct-card" data-act="view" data-id="${k}"><b>${k === 'bodega' ? 'Administrador' : k[0].toUpperCase() + k.slice(1)}</b><span>${esc(u.name)}</span><small>${d.what}</small></button>`; }).join('')}</div>`}
+    ${CUENTAS_REALES ? `${PRODUCCION ? '' : '<p class="or"><span>o con tu correo institucional</span></p>'}
     <form data-form="login" novalidate><label>Correo<input name="email" type="email" autocomplete="username" placeholder="nombre@estud.usfq.edu.ec"></label>
       <label>${activando ? 'Crea tu contraseña' : 'Contraseña'}<input name="pass" type="password" autocomplete="${activando ? 'new-password' : 'current-password'}"></label>
       ${activando ? '<label>Repite la contraseña<input name="pass2" type="password" autocomplete="new-password"></label>' : ''}
@@ -676,7 +680,7 @@ function loginView() {
       <label>Correo<input name="email" type="email" autocomplete="off" placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input name="pass" type="password" autocomplete="off"></label>
       ${loginErr ? `<p class="err" role="alert">${loginErr}</p>` : ''}${loginOk ? `<p class="ok" role="status">${loginOk}</p>` : ''}
       <button class="btn wide">Entrar</button><button type="button" class="link" data-act="forgot-demo">¿Olvidaste tu contraseña?</button></form>`}
-    <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
+    ${PRODUCCION ? '' : '<button class="link" data-act="reset">Reiniciar la demostración</button>'}</div></div>`;
 }
 const myView = () => PG.misReservasView();
 const paginasDe = (u, admin) => admin ? [['panel', 'Panel del día'], ['reservas', 'Reservas', S.res.filter(r => r.state === 'revision').length, 'por aprobar'], ['calendario', 'Calendario'], ['inventario', 'Inventario'], ['cuentas', 'Cuentas'], ['reportes', 'Reportes'], ['avisos', 'Avisos']]
@@ -944,7 +948,7 @@ document.addEventListener('submit', e => {
     return update();
   }
   if (!pass) { loginErr = 'Escribe tu contraseña.'; return update(); }
-  if (u) { loginErr = ''; signIn(u.role === 'admin' ? 'bodega' : u.role, u.id); return update('big'); } // cuenta demo
+  if (u && !PRODUCCION) { loginErr = ''; signIn(u.role === 'admin' ? 'bodega' : u.role, u.id); return update('big'); } // cuenta demo
   if (CAT.fuente !== 'firebase') { loginErr = 'No encontramos esa cuenta. Las cuentas las crea la bodega: escríbele si aún no tienes una.'; return update(); }
   busy = true; loginErr = '';
   nube.entrar(email, pass).then(iniciar).catch(e => { loginErr = nube.mensaje(e); }).finally(() => { busy = false; update(); });
@@ -969,7 +973,7 @@ BA.menuDe(() => {
 
 // portal: ?cuenta=estudiante|profesor|bodega entra directo con esa cuenta demo
 const q = new URLSearchParams(location.search).get('cuenta');
-if ($('#portal') && q && DEMO[q]) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
+if ($('#portal') && q && DEMO[q] && !PRODUCCION) { Rt.sync(); signIn(q); history.replaceState(null, '', location.pathname + location.hash); }
 // Si no se pudo guardar el inventario, se vuelve a lo último que hay en Firebase
 const invRestaurar = () => { S.inv = N?.invRemoto ? JSON.parse(N.invRemoto) : A.emptyInv(); S.items = A.buildItems(CAT.items, S.inv); };
 A.init({ EV, errorFechas, soloProf, foto, confirmar: BA.confirmar, S: () => S, isN: () => !!N, invV: () => N?.invV || 0, invRestaurar, enNube, CAT, render, esc, tag, stars, photo, squares, hm, day, dayLong, when, ago, user, item, usable, freeCount, overlaps, assign, wa, toast,
@@ -988,7 +992,7 @@ function relojDemo() {
     if (t.a === 'vencida') A.avisos.vencida(r); }
   if (hechos.length) save(); return hechos.length;
 }
-relojDemo(); setInterval(() => { if (relojDemo() && S.view) update(); }, 60e3);
+if (!PRODUCCION) { relojDemo(); setInterval(() => { if (relojDemo() && S.view) update(); }, 60e3); }
 Rt.sync(); if (S.view) aplicarRuta();
 landing(); showcase(); render();
 if ($('#portal') && CUENTAS_REALES && CAT.fuente === 'firebase' && !q) nube.sesionAbierta().then(c => c && iniciar(c));

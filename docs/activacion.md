@@ -22,12 +22,17 @@ Las decisiones que no son técnicas son del cliente o de la USFQ; lo técnico ya
    La regla 2 pide al menos dos administradores activos: hace falta una segunda persona de la bodega.
 2. ~~Desplegar las reglas al proyecto real~~ **Hecho el 14 de diciembre** (`firebase deploy --only firestore:rules`,
    después de `npm run probar-reglas`). Si las reglas cambian, se repite.
-3. **Encender las cuentas reales** (`CUENTAS_REALES = true` en `prototipo/js/app.js`). Cambia lo primero que ve la
-   persona (el ingreso), así que también es decisión tuya.
-4. **Dar de alta** a las personas desde «Cuentas». Cada una activa su contraseña con el enlace que Firebase le envía.
+3. ~~Encender las cuentas reales~~ **Hecho el 16 de diciembre:** `PRODUCCION` (`prototipo/js/firebase.js`) las enciende
+   solo en `bodega-cocoa.web.app`: ahí no hay cuentas demo, ni `?cuenta=`, ni datos inventados. El enlace temporal y el
+   equipo local siguen siendo la demostración; `?modo=real` prueba la producción en el equipo local. La primera cuenta de
+   administrador es la de la bodega (su contraseña la tiene el dueño, fuera del repositorio).
+4. **Dar de alta** a las personas desde «Cuentas»: al crear la cuenta, Firebase le envía un correo para crear su
+   contraseña (`invitar` en `nube.js`); al crearla, su correo queda verificado. Probado el 16 de diciembre con el correo
+   del autor. Si no le llega, «¿Olvidaste tu contraseña?» al entrar envía otro.
 5. **Cargar el inventario real**: lo que la bodega agregue o cambie queda guardado; los espacios se crean como artículos de tipo «Espacio».
 6. **Los avisos por correo y las reglas por reloj**: ver «B». Gratis y sin TI: Apps Script con la cuenta del dueño del proyecto.
-7. **Publicar en `bodega-cocoa.web.app`** (con tu palabra) y poner el logo del COCOA cuando llegue.
+7. ~~Publicar en `bodega-cocoa.web.app`~~ **Publicada el 16 de diciembre**, por pedido del autor. Falta el logo del COCOA
+   cuando llegue. Los avisos de reservas por correo (punto 6) aún no salen: la persona ve el estado en «Mis reservas».
 
 ## Los correos, de parte de quién
 

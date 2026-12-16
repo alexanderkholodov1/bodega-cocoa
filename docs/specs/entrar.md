@@ -30,3 +30,9 @@
 - Entrar con `camila.ortega@estud.usfq.edu.ec` y cualquier contraseña lleva al catálogo de Camila.
 - `persona@gmail.com` muestra el error del punto 1; `nadie@usfq.edu.ec`, el del punto 2.
 - Cada botón demo abre su pantalla; en el celular (390 px) las tarjetas de cuenta quedan apiladas y legibles.
+
+## En la producción (16 de diciembre)
+
+En `bodega-cocoa.web.app` (`PRODUCCION` en `js/firebase.js`) no hay cuentas demo, ni «Reiniciar la demostración», ni
+entrada por `?cuenta=`, ni sesión demo guardada en el navegador: solo el formulario con el correo institucional, «Primera
+vez: activar mi cuenta» y «¿Olvidaste tu contraseña?». En la portada se quitan los botones de la demostración (`.solo-demo`).
