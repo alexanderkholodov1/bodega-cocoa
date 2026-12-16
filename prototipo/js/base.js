@@ -1,7 +1,7 @@
 // La base común de todas las páginas: los ajustes de cada persona (tema, letra, movimiento, enlaces, idioma), el menú ☰,
 // «Volver» al lugar exacto de antes, preguntar antes de una acción con consecuencias y el aviso con «Deshacer».
 // No sabe nada de reservas ni de inventario: app.js le pasa lo que necesita (las páginas de cada cuenta, cómo deshacer).
-import { AUTOR } from './autor.js';
+import { AUTOR, contactos } from './autor.js';
 
 // ---------- ajustes: se guardan en este navegador y se aplican antes de dibujar (ver el script del <head>) ----------
 const CLAVE = 'bc-ajustes';
@@ -139,7 +139,7 @@ function cuerpoAjustes() {
       <label class="chk"><input type="checkbox" data-ajuste="subrayar" ${a.subrayar ? 'checked' : ''}><span>Subrayar los enlaces</span></label>
       <label class="chk"><input type="checkbox" data-ajuste="espaciado" ${a.espaciado ? 'checked' : ''}><span>Más espacio entre letras y líneas</span></label>
       <label class="chk"><input type="checkbox" data-ajuste="foco" ${a.foco ? 'checked' : ''}><span>Marcar más fuerte dónde está el teclado</span></label></fieldset>
-    <fieldset class="seg-f"><legend>Idioma</legend><div class="seg3"><label><input type="radio" name="aj-idioma" value="es" checked><span>Español</span></label><label><input type="radio" name="aj-idioma" value="en" data-completa="El portal en inglés"><span>English</span></label></div></fieldset>
+    <fieldset class="seg-f"><legend>Idioma</legend><div class="seg3"><label><input type="radio" name="aj-idioma" value="es" checked><span>Español</span></label><label><input type="radio" name="aj-idioma" value="en" data-completa="El portal en inglés" data-completa-d="Toda la plataforma, los correos y los comprobantes en inglés, para estudiantes de intercambio y profesores visitantes."><span>English</span></label></div></fieldset>
     ${perfil ? `<fieldset class="seg-f"><legend>Tu perfil</legend><a class="btn-3" href="${perfil}" data-cerrar-ajustes>Mi perfil: tus datos y tu WhatsApp</a></fieldset>` : ''}
     <p class="small">Se guardan en este navegador y se aplican en todas las páginas.</p>
     <div class="row grupo"><button class="btn" value="ok">Listo</button><button type="button" class="btn-3" data-ajustes-pred>Volver a lo predeterminado</button></div></form>`;
@@ -165,9 +165,9 @@ function redibujarAjustes() {
 let dCompleta;
 export function versionCompleta(que, mientras = '') {
   if (!dCompleta) { dCompleta = document.createElement('dialog'); dCompleta.id = 'completa'; dCompleta.className = 'ventana'; document.body.append(dCompleta); }
-  dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et"><span class="candado-i" aria-hidden="true"></span>Se desbloquea al seguir trabajando juntos</p><h3>${que}</h3>
-    <p>Es parte de lo que viene para la Bodega COCOA. Si quieren desbloquearla, podemos seguir trabajando juntos.</p>${mientras ? `<p class="small">${mientras}</p>` : ''}
-    <div class="row grupo"><a class="btn" href="${AUTOR.linkedin}" target="_blank" rel="noopener">Hablar con ${AUTOR.nombre.split(' ')[0]}</a><button class="btn-3" value="ok">Seguir viendo</button></div></form>`;
+  dCompleta.innerHTML = `<form method="dialog" class="modal-in completa"><p class="completa-et"><span class="candado-i" aria-hidden="true"></span>Trabajo a futuro</p><h3>${que}</h3>
+    ${mientras ? `<p>${mientras}</p>` : ''}<p class="small">Está prevista para la siguiente etapa de la plataforma. Lo que ves aquí muestra cómo se verá y cómo se usará.</p>
+    <div class="row grupo"><button type="button" class="btn" data-abrir-soporte>Contactar al autor</button><button class="btn-3" value="ok">Entendido</button></div></form>`;
   abrir(dCompleta); dCompleta.querySelector('.btn').focus();
 }
 // Soporte técnico: quién hizo la plataforma y cómo pedirle ayuda (pasar los datos del sistema anterior, ajustes, algo
@@ -177,10 +177,14 @@ export function abrirSoporte() {
   if (!dSoporte) { dSoporte = document.createElement('dialog'); dSoporte.id = 'soporte'; dSoporte.className = 'ventana'; dSoporte.setAttribute('aria-label', 'Soporte técnico'); document.body.append(dSoporte); }
   dSoporte.innerHTML = `<form method="dialog" class="modal-in soporte"><p class="completa-et">Soporte técnico</p><h3>${AUTOR.nombre}</h3>
     <p>Diseñó y construyó la plataforma de la Bodega COCOA. Escríbele para:</p>
-    <ul><li>Pasar en un solo paso los datos del sistema anterior: inventario, cuentas e historial.</li><li>Ajustar la plataforma a cómo trabaja la bodega.</li><li>Avisar de algo que no funciona como esperabas.</li></ul>
-    <div class="row grupo"><a class="btn" href="${AUTOR.linkedin}" target="_blank" rel="noopener">Escribirle en LinkedIn</a><a class="btn-3" href="${AUTOR.portafolio}" target="_blank" rel="noopener">Ver su portafolio</a><button class="btn-3" value="ok">Cerrar</button></div></form>`;
-  if (dMenu?.open) cerrar(dMenu); abrir(dSoporte); dSoporte.querySelector('.btn').focus();
+    <ul><li>Pasar en un solo paso los datos del sistema anterior: inventario, cuentas e historial.</li><li>Sumar lo que está previsto para la siguiente etapa.</li><li>Ajustar la plataforma a cómo trabaja la bodega, o avisar de algo que no funciona.</li></ul>
+    <dl class="kv contacto">${contactos().map(([t, v, h]) => `<div><dt>${t}</dt><dd><a href="${h}" ${h.startsWith('mailto:') ? '' : 'target="_blank" rel="noopener"'}>${v}</a></dd></div>`).join('')}</dl>
+    <div class="row grupo"><a class="btn" href="${contactos()[0][2]}">Escribirle un correo</a><button class="btn-3" value="ok">Cerrar</button></div></form>`;
+  for (const d of [dMenu, dCompleta]) if (d?.open) cerrar(d);
+  abrir(dSoporte); dSoporte.querySelector('.btn').focus();
 }
+// El pie de la portada y de las funciones muestra el contacto del autor desde AUTOR
+for (const el of document.querySelectorAll('[data-autor-contacto]')) el.innerHTML = `Contacto del autor: ${contactos().map(([t, v, h]) => `<a href="${h}" ${h.startsWith('mailto:') ? '' : 'target="_blank" rel="noopener"'} title="${t}">${t === 'Correo' ? v : t}</a>`).join(' · ')}`;
 document.addEventListener('click', e => {
   if (e.target.closest('[data-abrir-soporte]')) { e.preventDefault(); return abrirSoporte(); }
   const c = e.target.closest('[data-completa]'); if (c) { e.preventDefault(); return versionCompleta(c.dataset.completa, c.dataset.completaD || ''); }

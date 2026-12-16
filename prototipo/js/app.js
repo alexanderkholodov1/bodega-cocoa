@@ -143,15 +143,17 @@ const FEATURES = [
   { id: 'responsable', title: 'Cada préstamo <em>tiene responsable</em>', text: 'Calificación a mano en cada devolución, bloqueo hasta devolver y WhatsApp a un toque.', show: 'puntaje' },
   { id: 'reglas', title: 'Las reglas de la bodega, <em>en el sistema</em>', text: '', show: 'reglas' },
 ];
-const ROADMAP = [
-  ['Entrar con la cuenta USFQ', 'Microsoft, coordinado con TI.'],
-  ['Etiquetas QR', 'En cada unidad y en el comprobante: se escanea y listo.'],
-  ['Comprobante sin papel', 'Llega directo a seguridad, sin imprimir.'],
-  ['Calendario de Outlook', 'El retiro y la devolución, en tu calendario.'],
-  ['Qué conviene comprar', 'Estadísticas de uso para invertir el presupuesto donde más se pide.'],
-  ['Mantenimiento preventivo', 'Avisos por horas de uso y por fechas.'],
-  ['Avisos por WhatsApp o Teams', 'Además del correo.'],
-  ['En inglés', 'Los textos ya están reunidos para traducirlos.'],
+const ROADMAP = [ // lo mismo que lleva el candado en el portal (data-completa), en el mismo orden de importancia
+  ['Etiquetas QR en cada pieza', 'Hojas listas para imprimir y pegar, de todo el inventario, por tandas o por unidad; se sabe cuáles ya se imprimieron.'],
+  ['Entregar y devolver con la cámara', 'El celular lee la etiqueta: la plataforma sabe qué pieza exacta sale y vuelve, aunque dos equipos se llamen igual.'],
+  ['Aprobar con el QR del comprobante', 'Quien llega en persona muestra su código y la bodega aprueba y entrega en el momento.'],
+  ['Asistente de WhatsApp', 'Reservar, ver tus reservas y recibir los recordatorios desde WhatsApp.'],
+  ['Panel avanzado de la bodega', 'Plazos, tolerancias, horarios, límites por rol y cierres se ajustan sin tocar código.'],
+  ['Migración en un paso', 'El inventario, las cuentas y el historial del sistema actual pasan a la plataforma de una sola vez.'],
+  ['Entrar con la cuenta USFQ', 'Con Microsoft, coordinado con Tecnología.'],
+  ['Mantenimiento preventivo y compras', 'Avisos por horas de uso, y estadísticas para invertir donde más se pide.'],
+  ['En inglés', 'La plataforma, los correos y los comprobantes, para intercambio y profesores visitantes.'],
+  ['Pruebas con la gente del COCOA', 'Sesiones con estudiantes, profesores y la bodega para pulir cada pantalla con su uso real.'],
 ];
 // Compatibilidad: lo que se probó y cómo (docs/specs/portada.md)
 const COMPAT = [
@@ -169,7 +171,7 @@ function landing() {
   host.innerHTML = FEATURES.map((f, i) => `<article class="tile t-${f.id}" id="f-${f.id}">
     <div class="tile-t"><span class="num"><b class="code">${String(i + 1).padStart(2, '0')}</b></span><h3>${f.title}</h3>${f.text ? `<p>${f.text}</p>` : ''}</div>
     <div class="tile-v"><span class="tone" aria-hidden="true"></span><div class="proof" data-show="${f.show}"></div></div></article>`).join('');
-  const rm = $('#roadmap'); if (rm) rm.innerHTML = ROADMAP.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('');
+  const rm = $('#roadmap'); if (rm) rm.innerHTML = ROADMAP.map(([t, d]) => `<li><b><span class="candado-i" aria-hidden="true"></span>${t}</b><span>${d}</span></li>`).join('');
 }
 
 // ---------- portada: piezas vivas, cada una se puede tocar ----------
@@ -270,7 +272,7 @@ function perfilView() {
   return PG.cabeza('Mi perfil', `${ROL_T[u.role] || u.role} · ${esc(u.email)}`, `<button class="btn-2" data-act="logout">Cambiar de cuenta</button>`) + `<div class="dt-main">${kp}
     <div class="dt"><div class="dt-main"><section class="dc"><header><h2>Tus datos</h2></header><div class="dc-b"><dl class="kv"><div><dt>Nombre</dt><dd>${esc(u.name)}</dd></div><div><dt>Correo</dt><dd>${esc(u.email)}</dd></div>
       <div><dt>Rol</dt><dd>${ROL_T[u.role] || u.role}</dd></div><div><dt>En la bodega desde</dt><dd>${t.desde}</dd></div><div><dt>Estado de la cuenta</dt><dd>${estado}</dd></div></dl>
-      <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button><button type="button" class="btn-3" data-completa="Reservar y recibir avisos por WhatsApp" data-completa-d="Un asistente en WhatsApp para reservar, ver tus reservas y recibir los recordatorios. Mientras tanto, los avisos llegan a tu correo.">Reservar por WhatsApp</button></div></form></div></section></div>
+      <form class="fm" data-form="perfil-wa"><label>WhatsApp <small>la bodega te escribe aquí si falta algo de un préstamo</small><input name="wa" type="tel" value="${esc(u.wa || '')}" placeholder="+593 99 000 0000" autocomplete="tel"></label><div class="row grupo"><button class="btn">Guardar</button><button type="button" class="btn-3" data-completa="Reservar y recibir avisos por WhatsApp" data-completa-d="Un asistente en WhatsApp para reservar, ver tus reservas y recibir los recordatorios. Hoy los avisos llegan a tu correo.">Reservar por WhatsApp</button></div></form></div></section></div>
     <aside class="dt-side"><section class="dc"><header><h2>Ajustes</h2></header><div class="dc-b"><p class="small">Apariencia, tamaño de la letra, movimiento, lectura e idioma. Se guardan en este navegador.</p><div class="grupo"><button class="btn-2" type="button" data-abrir-ajustes>Abrir los ajustes</button></div></div></section>
       ${admin ? `<section class="dc"><header><h2>Tu cuenta en el panel</h2></header><div class="dc-b"><p class="small">Ahí ves tu historial y lo que otros administradores ven de tu cuenta.</p><div class="grupo"><a class="btn-3" href="${Rt.href('cuenta', u.id)}">Ver en Cuentas</a></div></div></section>` : ''}</aside></div></div>`;
 }
@@ -398,7 +400,7 @@ const soloProf = it => it.who === 'profesores' && me().role !== 'profesor';
 // El QR del comprobante: la bodega lo escanea y aprueba la reserva ahí mismo. Llega en la versión completa (candado).
 // Lo usa también paginas.js (Mis reservas y la página de la reserva) por X.qrAprobar.
 const qrAprobar = r => `<figure class="qr-recibo"><div class="candado qr-c"><img class="qr-futuro" src="img/qr-autor.svg" alt="Código QR de la reserva ${esc(r.code)}" width="140" height="140"></div>
-  <figcaption><b>¿Vas en persona?</b><span>Muestra este código en la bodega: lo escanean y aprueban tu reserva ahí mismo.</span><button type="button" class="btn-3 sm" data-completa="Aprobar con el QR del comprobante">Cómo se usa</button></figcaption></figure>`;
+  <figcaption><b>¿Vas en persona?</b><span>Muestra este código en la bodega: lo escanean y aprueban tu reserva ahí mismo.</span><button type="button" class="btn-3 sm" data-completa="Aprobar con el QR del comprobante" data-completa-d="El estudiante muestra este código en la bodega; el administrador lo escanea con su celular y aprueba y entrega la reserva en ese momento.">Cómo se usa</button></figcaption></figure>`;
 
 // Quitar de «Mi reserva» (con × o bajando a 0) se deshace desde el aviso: la línea vuelve a su lugar, con su cantidad
 function quitarLinea(l) {
@@ -651,8 +653,9 @@ function loginView() {
       <button class="btn wide" ${busy ? 'disabled' : ''}>${busy ? 'Un momento…' : activando ? 'Activar mi cuenta' : 'Entrar'}</button>
       ${CAT.fuente === 'firebase' ? `<button type="button" class="link" data-act="activar">${activando ? 'Ya la activé: entrar' : 'Primera vez: activar mi cuenta'}</button>` : ''}
       ${activando ? '' : '<button type="button" class="link" data-act="forgot">¿Olvidaste tu contraseña?</button>'}</form>` : `<p class="or"><span>o con tu correo institucional</span></p>
-    <div class="login-real candado"><label>Correo<input type="email" disabled placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input type="password" disabled></label>
-      <button type="button" class="btn wide" data-completa="Entrar con tu correo institucional">Entrar</button><button type="button" class="link" data-completa="Recuperar la contraseña sin pedirla a la bodega">¿Olvidaste tu contraseña?</button></div>`}
+    <div class="login-real"><p class="small">En la plataforma de la bodega cada persona entra con su correo institucional; si olvida la contraseña, la cambia sola desde aquí. En esta demostración se entra con las cuentas de arriba.</p>
+      <label>Correo<input type="email" disabled placeholder="nombre@estud.usfq.edu.ec"></label><label>Contraseña<input type="password" disabled></label>
+      <button type="button" class="btn wide" disabled>Entrar</button><button type="button" class="link" disabled>¿Olvidaste tu contraseña?</button></div>`}
     <button class="link" data-act="reset">Reiniciar la demostración</button></div></div>`;
 }
 const myView = () => PG.misReservasView();

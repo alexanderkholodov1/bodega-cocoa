@@ -47,7 +47,7 @@ export function etiquetasView() {
     ${filtros}
     <p class="et-n"><b>${sel.length.toLocaleString('es-EC')}</b> ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}${ya ? ` · ${ya} ya ${ya === 1 ? 'impresa' : 'impresas'} antes` : ''}${alc === 'unidad' && !uno ? ' · elige la unidad' : ''}</p>
     ${sel.length ? `<div class="et-grid candado">${vista}</div>${sel.length > 18 ? `<p class="small">Y ${(sel.length - 18).toLocaleString('es-EC')} más en la impresión.</p>` : ''}` : ''}
-    <div class="row grupo"><button class="btn" data-completa="Imprimir las etiquetas QR" ${sel.length ? '' : 'disabled'}>Imprimir ${sel.length.toLocaleString('es-EC')} ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}</button><button class="btn-3" data-completa="Marcar etiquetas como impresas">Marcar como impresas</button></div></div></section>`;
+    <div class="row grupo"><button class="btn" data-completa="Imprimir las etiquetas QR" data-completa-d="Arma las hojas en el formato elegido, con un QR único por pieza, listas para imprimir y pegar. La vista previa muestra cómo quedan." ${sel.length ? '' : 'disabled'}>Imprimir ${sel.length.toLocaleString('es-EC')} ${sel.length === 1 ? 'etiqueta' : 'etiquetas'}</button><button class="btn-3" data-completa="Marcar etiquetas como impresas" data-completa-d="Las etiquetas impresas quedan registradas con su fecha: se ve qué falta imprimir y se reimprime solo la que se dañó.">Marcar como impresas</button></div></div></section>`;
 }
 
 document.addEventListener('change', e => { const k = e.target.dataset?.et; if (!k || !X) return; poner({ [k]: e.target.type === 'checkbox' ? (e.target.checked ? '' : '0') : e.target.value }); });
