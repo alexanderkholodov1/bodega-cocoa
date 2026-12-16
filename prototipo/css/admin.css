@@ -257,7 +257,7 @@ dialog#paleta { border: 1px solid var(--ink); padding: 0; width: min(640px, 94vw
   .t, .t tbody { display: block; }
   .t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .t tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--rule); position: relative; }
-  .t td { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; gap: 8px; height: auto; padding: 0; border: 0; text-align: left !important; }
+  .t td { display: grid; grid-template-columns: minmax(0, min(7.5rem, 38%)) minmax(0, 1fr); overflow-wrap: anywhere; align-items: baseline; gap: 8px; height: auto; padding: 0; border: 0; text-align: left !important; }
   .t td::before { content: attr(data-l); font: 700 var(--t-label)/1.3 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
   .t td.fija { position: static; grid-template-columns: minmax(0, 1fr); font-size: 1rem; background: none !important; } .t td.fija::before { display: none; }
   .t td.t-ck { position: absolute; right: 10px; top: 10px; width: auto; display: block; } .t td.t-ck::before { display: none; }
@@ -424,3 +424,10 @@ small.blk { display: block; color: var(--ink-soft); font-size: .75rem; }
 /* devolución: si la unidad no vuelve, su estado no aplica; si vuelve mal, se pide qué le pasó */
 .dv-u:has(input[name=vuelve]:not(:checked)) .dv-e, .dv-u .dv-d { display: none; }
 .dv-u:has(input[name=vuelve]:checked):has(select option:not([value=ok]):checked) .dv-d { display: flex; grid-column: 1 / -1; }
+
+/* Teléfono: los eventos del calendario se recortan dentro de su celda y las tablas de reportes se desplazan dentro de
+   su tarjeta, nunca la página entera a lo ancho */
+.ev { overflow: hidden; } .ev em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .ev { grid-template-columns: auto minmax(0, auto) minmax(0, 1fr); } .ev > :nth-child(n+4) { grid-column: 1 / -1; } }
+.rep-g > *, .rep { min-width: 0; } .rep .dc-b { overflow-x: auto; grid-template-columns: minmax(0, 1fr); } .rep .dc-b > p { max-width: calc(100vw - 64px); }
+.d-h h2 { white-space: normal; overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }

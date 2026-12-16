@@ -294,7 +294,7 @@ a.acct { display: inline-flex; align-items: center; text-decoration: none; }
 .blocked { background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 700; padding: .9rem 1.1rem; border-radius: var(--r-field); margin-bottom: 1.2rem; }
 .cart { top: 148px; }
 
-.login { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: calc(100svh - 64px); }
+.login { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); min-height: calc(100svh - 64px); }
 .login-art { position: relative; overflow: hidden; display: grid; align-items: end; padding: clamp(24px, 4vw, 56px); background: var(--sunk); }
 .login-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .login-quote { position: relative; display: grid; gap: .8rem; max-width: 18ch; }
@@ -883,7 +883,8 @@ h1, h2, h3, .lede, .crumb, .sub { overflow-wrap: break-word; }
 .busca-n:empty { display: none; }
 /* El número de una pestaña dice qué cuenta: «2 por aprobar» en pantallas anchas; en las angostas, solo el número (el
    texto queda para lectores de pantalla y al pasar el puntero). */
-.count-q { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.count-q { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.count { position: relative; }
 @media (min-width: 1100px) { .pnav .count-q { position: static; width: auto; height: auto; clip-path: none; } }
 .count { display: inline-flex; align-items: center; justify-content: center; gap: .3em; white-space: nowrap; }
 /* Entrega: el campo del código y «Escanear con la cámara» en una fila, sin apretar el botón en tres líneas */
@@ -907,4 +908,11 @@ label:has(> small) > :not(small) { flex: 1 1 100%; } label > small { color: var(
 .archivo-b { display: flex; align-items: center; gap: 12px; cursor: pointer; } .archivo-n { font-weight: 400; color: var(--ink-soft); overflow-wrap: anywhere; }
 .archivo:focus-within .archivo-b .btn-3 { outline: 3px solid var(--focus, var(--red)); outline-offset: 2px; }
 .archivo { position: relative; }
-dd.correo { overflow-wrap: normal; word-break: normal; }
+dd.correo { overflow-wrap: break-word; word-break: normal; }
+
+/* Letra grande en pantalla angosta: un texto que no cabe se parte en vez de empujar la página a lo ancho, y los grupos
+   de botones bajan de línea. «anywhere» solo actúa cuando una palabra sola no cabe en su renglón. */
+p, h1, h2, h3, h4, dd, dt, li, label, small, figcaption, .lbl, .mk span, .mk b { overflow-wrap: anywhere; }
+.wrap, main, .dt, .dt-main, .dt-side, .dc, .dc-b, .login-card, .login-art { min-width: 0; }
+.grupo, .q-acts, .row { flex-wrap: wrap; }
+@media (max-width: 640px) { .btn, .btn-2, .btn-3, .d-h h2, .cat-tabs a { white-space: normal; min-width: 0; } .mini-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); } .cat-tabs { flex-wrap: wrap; } }
