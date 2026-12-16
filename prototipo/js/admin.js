@@ -682,7 +682,10 @@ document.addEventListener('input', e => {
   const f = e.target.closest('form[data-adm-form="acct-new"]'); if (!f || !X || !['email', 'name'].includes(e.target.name)) return;
   const q = normal(e.target.value), out = f.querySelector('.acct-ya'); if (!out) return;
   if (q.length < 3) { out.innerHTML = ''; return; }
-  const ya = st().users.filter(u => normal(`${u.name} ${u.email}`).includes(q)).slice(0, 4);
+  // Cada parte de lo escrito (sin tildes, en cualquier orden; en un correo, las partes separadas por punto o @) basta
+  // con que esté en el nombre o el correo: «ortega camila» y «camila.ortega@» encuentran a Camila Ortega
+  const partes = q.split(/[\s.@_-]+/).filter(x => x.length >= 2 && !['usfq', 'edu', 'ec', 'estud'].includes(x));
+  const ya = partes.length ? st().users.filter(u => { const t = normal(`${u.name} ${u.email}`); return partes.every(x => t.includes(x)); }).slice(0, 4) : [];
   out.innerHTML = ya.length ? `Ya ${ya.length === 1 ? 'existe una cuenta parecida' : 'existen cuentas parecidas'}: ${ya.map(u => `<a href="${href('cuenta', u.id)}">${esc(u.name)}</a> <small>${esc(u.email)}</small>`).join(' · ')}` : '';
 });
 // Lo elegido en un buscador del panel (buscador.js) entra como una acción más
