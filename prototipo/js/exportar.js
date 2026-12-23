@@ -15,7 +15,9 @@ export const fechaArchivo = () => { const d = new Date(), p = n => String(n).pad
 
 // ---------- CSV ----------
 export function csv(cols, filas, sep = ';') {
-  const celda = v => { const s = txt(v); return /["\n\r;,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // Excel y Hojas de cálculo ejecutan como fórmula lo que empieza con = + - @ (o tabulador): se antepone un apóstrofo, salvo los
+  // números y los teléfonos que empiezan con +. Un nombre de artículo o de persona con «=HYPERLINK(…)» no debe poder ejecutar nada.
+  const celda = v => { let s = txt(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+([.,]\d+)?$/.test(s) && !/^\+\d[\d ()-]{6,}$/.test(s)) s = `'${s}`; return /["\n\r;,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const out = [cols, ...filas].map(r => r.map(celda).join(sep)).join('\r\n');
   return new Blob(['\ufeff' + out], { type: 'text/csv;charset=utf-8' });
 }

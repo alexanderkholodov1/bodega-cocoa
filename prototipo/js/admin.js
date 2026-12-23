@@ -165,7 +165,7 @@ function simVence() {
   u.incidents = [...(u.incidents || []), { d: 0, type: 'vencida', text: `Devolución vencida (${r.code})`, delta: -0.5 }];
   if (u.stars != null) u.stars = clamp(u.stars - 0.5);
   if (u.state === 'activo') u.state = 'bloqueado';
-  avisos.vencida(r); save(); update(); toast(`${r.code} venció: la cuenta de ${u.name} queda bloqueada hasta que devuelva, y ${u.name.split(' ')[0]} y los administradores reciben un correo.`);
+  avisos.vencida(r); save(); update(); toast(`${r.code} venció: la cuenta de ${u.name} queda bloqueada hasta que devuelva, y ${((u.name || u.email || '').split(' '))[0]} y los administradores reciben un correo.`);
 }
 
 // ---------- modificar una reserva entera (regla 19) ----------
@@ -422,7 +422,7 @@ function form(kind, id, f, el) {
     case 'inc-add': { const u = user(id), [nombre, delta] = INCIDENCIAS[f.get('type')], texto = String(f.get('text') || '').trim();
       const patch = { incidents: [...(u.incidents || []), { d: 0, type: f.get('type'), text: texto ? `${nombre}: ${texto}` : nombre, delta }] };
       if (u.stars != null) patch.stars = clamp(u.stars + delta);
-      return patchUser(u, patch, `Incidencia registrada: ${nombre} (${coma(delta)}). Puntaje de ${u.name.split(' ')[0]}: ${coma(patch.stars)}.`); }
+      return patchUser(u, patch, `Incidencia registrada: ${nombre} (${coma(delta)}). Puntaje de ${((u.name || u.email || '').split(' '))[0]}: ${coma(patch.stars)}.`); }
     case 'acct-susp': { const u = user(id), motivo = String(f.get('motivo') || '').trim(); ui.acctErr = '';
       if (!puedeQuitarAdmin(u)) return;
       if (!motivo) { ui.acctErr = 'Escribe el motivo: la persona lo ve al entrar.'; ui.acctOpen = id; return update(); }

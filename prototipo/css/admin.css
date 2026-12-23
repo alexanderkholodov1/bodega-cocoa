@@ -241,3 +241,22 @@ dialog#paleta { border: 1px solid var(--ink); padding: 0; width: min(640px, 94vw
 .d-h { flex-wrap: wrap; row-gap: 6px; } .d-card { overflow: hidden; }
 .db-side .d-h { flex-wrap: wrap; } .db-side .d-h .d-key { order: 3; flex: 1 0 100%; margin: 0; } .db-side .d-h .icon { margin-left: auto; white-space: nowrap; }
 @media (min-width: 1281px) and (max-height: 800px) { .rk li:nth-child(n+3) { display: none; } }
+.t .ph-none.th { display: grid; place-items: center; padding: 3px; background: var(--tint); } .t .ph-none.th .ic { width: 70%; height: 100%; } .lineas .ph-none { padding: 2px; } .lineas .ph-none .ic { width: 70%; }
+
+/* Con el dedo: zonas de toque de al menos 24 px (WCAG 2.2 AA, 2.5.8) y casillas más grandes, sin mover nada de lugar */
+@media (pointer: coarse) {
+  .t .t-ck { width: 52px; } .t .t-ck input { width: 22px; height: 22px; }
+  .t td a, .t th .t-sort, .t td .mono { position: relative; } .t td a::after, .t th .t-sort::after { content: ''; position: absolute; inset: -13px -6px; }
+  .t th .t-sort { min-height: 0; }
+  .pnav .tabs a, .t-bar .btn-2, .t-bar button { min-height: 40px; }
+  .ev { min-width: 28px; }
+}
+:root[data-theme="dark"] .btn, :root[data-theme="dark"] a.btn { color: var(--white); } :root[data-theme="dark"] .btn.sm { color: var(--white); }
+
+/* Reflujo a 320 px y con texto ampliado (WCAG 1.4.10): ninguna pantalla pide desplazarse de lado */
+.seg2 { flex-wrap: wrap; max-width: 100%; } .cv-tools, .cv-bar { flex-wrap: wrap; row-gap: 8px; }
+.hero { overflow-x: clip; } .hero-t, .hero-t > * { min-width: 0; } .hero-t h1, .hero-t p { overflow-wrap: anywhere; } .accts, .accts > * { min-width: 0; }
+.login-card, .login-card > * { min-width: 0; } .login .acct-card { min-width: 0; overflow-wrap: anywhere; }
+button, .btn, .btn-2 { max-width: 100%; }
+.ev { overflow: hidden; } .ev * { min-width: 0; overflow-wrap: anywhere; }
+.lineas li, .lineas .nm, .nm a, .nm small { min-width: 0; overflow-wrap: anywhere; } .lineas li { flex-wrap: wrap; }

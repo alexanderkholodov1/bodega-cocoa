@@ -54,7 +54,11 @@ a { color: var(--link); }
 
 /* fotos */
 .ph { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-print); background: var(--sunk); }
-.ph-none { display: grid; place-content: center; text-align: center; gap: .2rem; padding: 1rem; background: var(--sunk); color: var(--ink-soft); }
+.ph-none { display: grid; place-content: center; justify-items: center; text-align: center; gap: .5rem; padding: 1rem; color: var(--ink-soft);
+  background: radial-gradient(120% 90% at 50% 0%, var(--white) 0%, var(--sunk) 70%); container-type: inline-size; }
+.ph-none .ic { width: clamp(28px, 46cqw, 140px); height: auto; color: color-mix(in srgb, var(--ink-soft) 70%, var(--sunk)); opacity: .9; }
+.ph-none small { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+@container (max-width: 90px) { .ph-none small { display: none; } .ph-none { padding: .25rem; } .ph-none .ic { width: 62%; } }
 .ph-none span { font: 800 1.15rem/1.15 var(--f-display); color: var(--ink); }
 
 /* portada: secciones */
@@ -422,7 +426,7 @@ h1, h2, h3, h4 { font-weight: 900; letter-spacing: -.01em; }
 .crumb { font: 700 .74rem/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .hero { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100svh - 64px); }
 .hero-t { background: var(--paper); display: grid; align-content: center; gap: 1.4rem; padding: clamp(28px, 6vw, 88px); }
-.hero h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1; font-weight: 900; letter-spacing: -.02em; }
+.hero h1 { font-size: clamp(1.7rem, 5.4vw, 4.6rem); overflow-wrap: anywhere; hyphens: auto; line-height: 1; font-weight: 900; letter-spacing: -.02em; }
 .hero .sub { font: 900 clamp(1.2rem, 2vw, 1.6rem)/1.2 var(--f-display); color: var(--accent-text); }
 .hero p.lede { max-width: 34ch; color: var(--ink-soft); }
 .hero-p { position: relative; min-height: 320px; background: var(--black); }
@@ -432,7 +436,7 @@ h1, h2, h3, h4 { font-weight: 900; letter-spacing: -.01em; }
 .accts div { display: flex; flex-wrap: wrap; gap: .5rem; }
 .acct.main { background: var(--red); color: var(--white); border-color: var(--red); }
 .acct.main:hover { background: var(--red-text); }
-@media (max-width: 860px) { .hero { grid-template-columns: 1fr; min-height: 0; } .hero-p { order: -1; min-height: 24svh; } .hero-t { gap: 1rem; padding-block: 24px 32px; } }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; } .hero-p { order: -1; min-height: 24svh; } .hero-t { gap: 1rem; padding-block: 24px 32px; } }
 
 /* bloques rojos a todo el ancho con flecha diagonal */
 .block { background: var(--red); color: var(--white); }
@@ -483,7 +487,7 @@ footer.site b { color: var(--white); }
 h1, h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
 .code { font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .stars-bg { color: var(--field-border); }
-:root[data-theme="dark"] .stars-bg { color: var(--rule-strong); }
+:root[data-theme="dark"] .stars-bg { color: #8A8A8A; }
 
 /* login: la frase va en un bloque rojo sobre la foto, siempre legible */
 .login-art { position: sticky; top: 64px; overflow: hidden; }
@@ -616,3 +620,14 @@ dialog#modal:has(.ficha) { max-width: min(760px, 96vw); }
 }
 /* En el celular las cuatro pestañas del administrador van en una fila que se desliza, para no tapar el contenido */
 @media (max-width: 640px) { .pnav .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .pnav .tabs button { flex: none; } }
+
+.solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Reflujo en pantallas muy angostas y con texto ampliado */
+.mini-card, .mini-lab, .mini-card > *, .mini-lab > * { min-width: 0; } .code, .stepper.sm { flex-wrap: wrap; max-width: 100%; overflow-wrap: anywhere; }
+li, ul { min-width: 0; } #theme { white-space: nowrap; }
+
+/* Encabezado: se acomoda en dos líneas antes que salirse de la pantalla */
+.top .wrap { flex-wrap: wrap; row-gap: .4rem; min-width: 0; } .top .wrap > * { min-width: 0; } .brand { min-width: 0; flex: 0 1 auto; }
+@media (max-width: 480px) { .top .wrap { gap: .5rem .7rem; } .top #theme, .top .proto { padding-inline: .6rem; } .brand b { font-size: .9rem; } }
+@media (max-width: 360px) { .top .proto, .top .enter { display: none; } .brand-sep { display: none; } }

@@ -114,6 +114,7 @@ const descripcion = (d, c) => [R.q.get(P(d) + 'q') ? `texto «${R.q.get(P(d) + '
 function exportar(id, fmt) {
   const { d, c } = REG[id], sel = SEL[id] || new Set(), amb = AMBITO[id] === 'todo' ? 'todo' : AMBITO[id] === 'sel' && sel.size ? 'sel' : 'vis';
   const filas = amb === 'todo' ? d.filas : amb === 'sel' ? d.filas.filter(r => sel.has(d.clave(r))) : c.filas;
+  if (!filas.length) return X.toast('No hay filas para exportar con estos filtros. Quita algún filtro o elige «Todo, sin filtros».');
   if (fmt.startsWith('ex:')) return d.exportes[+fmt.slice(3)].fn(filas, { descripcion: descripcion(d, c) });
   const { cols, filas: rows } = datosExport(d, filas);
   const nombre = `${d.archivo || E.nombreSeguro(d.titulo)}-${E.fechaArchivo()}${amb === 'vis' && c.act.length + (c.tokens.length ? 1 : 0) ? '-filtrado' : amb === 'sel' ? '-seleccion' : ''}`;
@@ -136,6 +137,8 @@ document.addEventListener('click', e => {
   if (!b) {
     if (abierto && !e.target.closest('.t-panel')) cerrar();
     const tr = e.target.closest('tr[data-href]');
+    const ck = e.target.closest('td.t-ck');
+    if (ck && !e.target.closest('input')) { ck.querySelector('input')?.click(); return; } // tocar cerca de la casilla la marca, no abre la fila
     if (tr && !e.target.closest('a,button,input,select,label,textarea')) location.hash = tr.dataset.href;
     return;
   }

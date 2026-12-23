@@ -43,7 +43,7 @@ export function agenda(dias, { px = 44, compacto = false, destacar } = {}) {
       <i class="ag-off" style="top:0;height:${y(OPEN)}px" aria-hidden="true"></i><i class="ag-off" style="top:${y(CLOSE)}px;height:${alto - y(CLOSE)}px" aria-hidden="true"></i>
       ${evs.map(e => { const r = e.r, u = user(r.userId), late = r.state === 'vencida' && e.k === 'dev', pend = r.state === 'revision';
         return `<a class="ev ev-${e.k}${late ? ' late' : ''}${pend ? ' pend' : ''}" href="${href('reserva', r.id)}" style="top:${e.y}px;height:${EV - 3}px;left:calc(${e.c / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)" title="${esc(`${e.k === 'ret' ? 'Retiro' : 'Devolución'} ${hm(e.t)} · ${u.name} · ${lista(r, item).join(', ')}`)}">
-          <span class="ev-t">${hm(e.t)}<em>${e.k === 'ret' ? (r.state === 'revision' ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve'}</em></span><b>${esc(compacto ? u.name.split(' ')[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; }).join('')}
+          <span class="ev-t">${hm(e.t)}<em>${e.k === 'ret' ? (r.state === 'revision' ? 'Por aprobar' : ['curso', 'vencida'].includes(r.state) ? 'Retirada' : 'Retira') : late ? 'Vencida' : 'Devuelve'}</em></span><b>${esc(compacto ? ((u.name || u.email || '').split(' '))[0] : u.name)}</b>${compacto ? '' : `<small>${esc(resumen(r, item))}</small>`}</a>`; }).join('')}
       ${hoy && m >= G0 && m <= G1 ? `<i class="ag-now" style="top:${y(m)}px" aria-label="Ahora, ${hm(ahora)}"><b>${hm(ahora)}</b></i>` : ''}</div>`;
   };
   return `<div class="ag${compacto ? ' compacto' : ''}" style="--cols:${dias.length}" data-px="${px}" data-ahora="${hoyY(px)}">

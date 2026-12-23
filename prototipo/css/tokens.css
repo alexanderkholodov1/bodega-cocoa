@@ -29,7 +29,7 @@
 }
 :root[data-theme="dark"] {
   --paper: #141414; --sheet: #1E1E1E; --ink: #F4F4F4; --ink-soft: #C2C2C2; --rule: #333333; --rule-strong: #5A5A5A; --sunk: #2A2A2A;
-  --accent-text: #FF6B70; --link: #FF6B70; --focus: #F4F4F4; --field-border: #7A7A7A; --avail: #F4F4F4; --star: #FF6B70;
+  --accent-text: #FF6B70; --red-text: #FF6B70; --link: #FF6B70; --focus: #F4F4F4; --field-border: #7A7A7A; --avail: #F4F4F4; --star: #FF6B70;
   --st-review: #C2C2C2; --st-review-bg: #1E1E1E; --st-approved: #F4F4F4; --st-approved-bg: #1E1E1E;
   --st-active: #F4F4F4; --st-active-bg: #2E2E2E; --st-overdue: #FF6B70; --st-overdue-bg: #3A1A1C;
   --st-returned: #C2C2C2; --st-returned-bg: #2A2A2A; --st-rejected: #C2C2C2; --st-rejected-bg: #2A2A2A;

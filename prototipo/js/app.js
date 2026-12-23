@@ -5,6 +5,7 @@
 // El catálogo del portal sale de catalogo.js: el del curso, desde Firebase, o el inventado de la demo.
 import { CATEGORIAS, FIN_SEMESTRE, seedItems, seedUsers, seedReservations, workday, at, iso, DEMO_CAST } from './data.js';
 import { cargarCatalogo } from './catalogo.js';
+import { icono, svg, sinFoto } from './iconos.js';
 import * as nube from './nube.js';
 import * as A from './admin.js';
 import * as P from './panel.js';
@@ -52,7 +53,8 @@ addEventListener('storage', e => { if (N || e.key !== KEY || !e.newValue) return
 });
 
 const item = id => S.items.find(i => i.id === id);
-const user = id => S.users.find(u => u.id === id) || { id, name: id, email: id, role: 'estudiante', state: 'activo', stars: null, incidents: [] };
+// Una cuenta sin nombre (un documento incompleto) se muestra con su correo; una que ya no existe, con el correo de la reserva: la pantalla nunca se rompe.
+const user = id => { const u = S.users.find(x => x.id === id); return !u ? { id, name: id, email: id, role: 'estudiante', state: 'activo', stars: null, incidents: [] } : u.name && u.email ? u : { ...u, name: u.name || u.email || id, email: u.email || id }; };
 const me = () => user(S.me || 'u-cam');
 const overlaps = (r, from, to) => r.from < to && from < (r.state === 'vencida' || r.state === 'curso' ? Math.max(r.to, Date.now() + 864e5) : r.to);
 
@@ -100,18 +102,19 @@ function squares(free, total) {
   const n = total;
   return `<span class="sq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < free ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-// Una foto que no carga (la carpeta de fotos no está, el enlace venció) se cambia por el recuadro neutro: nunca un ícono roto.
+// Una foto que no carga (la carpeta de fotos no está, el enlace venció) o que no existe se cambia por el ícono del tipo de objeto: nunca un ícono roto.
 const FOTOS_ROTAS = new Set();
 const photo = (it, cls = '') => { const src = it.src ? it.src : it.img ? `img/${it.img}` : '';
   return src && !FOTOS_ROTAS.has(src)
-    ? `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720">`
-    : `<div class="ph ph-none ${cls}" role="img" aria-label="${esc(it.name)}, sin foto todavía"><small>Foto de la bodega, pronto</small></div>`; };
+    ? `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(it.alt)}" loading="lazy" width="960" height="720" data-nombre="${esc(it.name)}" data-ic="${icono(it)}">`
+    : sinFoto(it, cls); };
 document.addEventListener('error', e => {
   const i = e.target; if (!(i instanceof HTMLImageElement) || !i.classList.contains('ph')) return;
   FOTOS_ROTAS.add(i.getAttribute('src'));
-  const d = document.createElement('div'); d.className = i.className.replace('ph', 'ph ph-none'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${i.alt}, sin foto todavía`); d.innerHTML = '<small>Foto de la bodega, pronto</small>'; i.replaceWith(d);
+  const d = document.createElement('div'); d.className = i.className.replace(/\bph\b/, 'ph ph-none'); d.dataset.ic = i.dataset.ic; d.setAttribute('role', 'img');
+  d.setAttribute('aria-label', `${i.dataset.nombre || i.alt}, sin foto todavía`); d.innerHTML = `${svg(i.dataset.ic)}<small>Sin foto todavía</small>`; i.replaceWith(d);
 }, true);
-const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${u.name.split(' ')[0]}, te escribimos de la Bodega COCOA.`)}`;
+const wa = u => `https://wa.me/?text=${encodeURIComponent(`Hola ${((u.name || u.email || '').split(' '))[0]}, te escribimos de la Bodega COCOA.`)}`;
 
 let toastT;
 function toast(msg) {
@@ -243,7 +246,7 @@ function receipt(r, compact = false) {
     <dl><div><dt>Quién</dt><dd>${esc(u.name)}</dd></div><div><dt>Para qué</dt><dd>${esc(r.motivo)}</dd></div>
     <div><dt>Retiro</dt><dd>${dayLong(r.from)}, ${hm(r.from)}</dd></div><div><dt>Devolución</dt><dd>${dayLong(r.to)}, ${hm(r.to)}</dd></div></dl>
     <table><thead><tr><th>Artículo</th><th>Unidades</th></tr></thead><tbody>${rows}</tbody></table>
-    <footer><div class="sign"><span>Sello de la bodega</span></div><div class="sign"><span>Firma de ${esc(u.name.split(' ')[0])}</span></div>
+    <footer><div class="sign"><span>Sello de la bodega</span></div><div class="sign"><span>Firma de ${esc(((u.name || u.email || '').split(' '))[0])}</span></div>
     <p>Aprobó ${esc(r.approvedBy || 'la bodega')}</p></footer><div class="colorbar" aria-hidden="true"></div></article>`;
 }
 
@@ -284,7 +287,7 @@ function studentView() {
         : free ? `<button class="btn" data-act="add" data-id="${it.id}">Añadir a mi reserva</button>` : `<button class="btn-2" data-act="later">Ver otras fechas</button>`}
       ${!N && it.id === CAT.cast.audio && free === 1 && !S.rival ? `<button class="sim" data-act="rival">Simular: otra persona la reserva ahora</button>` : ''}</div></article>`;
   }).join('') || `<p class="empty">Nada coincide con «${esc(query)}». Prueba con otra palabra o mira todo el catálogo.</p>`;
-  return `<div class="shop"><div class="cat">
+  return `<div class="shop"><div class="cat"><h1 class="solo-lector">Catálogo de la Bodega COCOA</h1>
     <div class="when"><label>Retiro<span><input type="date" name="fromD" value="${dateIn(c.from)}">${timeSel('fromT', c.from)}</span></label>
       <label>Devolución<span><input type="date" name="toD" value="${dateIn(c.to)}">${timeSel('toT', c.to)}</span></label>
       <label class="search">Buscar<input type="search" name="q" value="${esc(query)}" placeholder="Cámara, micrófono, estudio…"></label></div>
@@ -383,7 +386,8 @@ const DEMO = {
 };
 // Mientras el portal sea una demostración, solo se entra con las cuentas demo. Las cuentas reales (Firebase Auth,
 // nube.js) quedan listas detrás de este interruptor: el dueño decide cuándo se encienden.
-const CUENTAS_REALES = false;
+// Solo en los emuladores locales (?firebase=emulador&reales) se puede probar el modo con cuentas reales; en el sitio publicado siempre es false.
+const CUENTAS_REALES = false || (new URLSearchParams(location.search).get('firebase') === 'emulador' && new URLSearchParams(location.search).has('reales'));
 let loginErr = '', forgotSent = false, activando = false, loginOk = '';
 const PAGINAS_ADMIN = new Set(['panel', 'reservas', 'reserva', 'calendario', 'inventario', 'unidades', 'articulo', 'cuentas', 'cuenta', 'avisos']), PAGINAS_USUARIO = new Set(['catalogo', 'mis', 'reserva', 'avisos']);
 // La dirección manda: #/inventario?estado=mant abre el inventario ya filtrado. Si no sirve para esta cuenta, se va al inicio de la cuenta.
@@ -436,6 +440,7 @@ async function iniciar(c) {
   const admin = c.role === 'admin';
   S.inv ||= A.emptyInv(); S = { ...S, users: [c], res: [], me: c.id, view: admin ? 'bodega' : c.role, page: admin ? 'panel' : 'catalogo', cart: { ...S.cart, lines: [] } };
   sent = null; open = null; errors = {}; activando = false; loginErr = ''; loginOk = '';
+  aplicarRuta(); // si se llegó por un enlace (del correo, de un favorito), se abre esa página y no el inicio
   const off1 = await nube.escuchar(c, ({ users, res }) => { if (!N) return; S.users = users; S.res = res; update(); });
   const off2 = await nube.escucharDisponibilidad(m => { if (!N) return; N.holds = m; update(); });
   const off3 = await nube.escucharInventario(({ inv, v }) => { if (!N) return; N.invV = v; S.inv = inv || A.emptyInv(); N.invRemoto = JSON.stringify(S.inv); S.items = A.buildItems(CAT.items, S.inv); update(); });
